@@ -92,11 +92,46 @@ uv run harness --model Qwen3.6-35B-A3B-NVFP4 --test test0
 uv run harness --model Qwen3.6-35B-A3B-NVFP4 --test all --harness all
 ```
 
-### 4. Standalone Tool & Trivia Benchmarks
+### 4. Concurrency Scaling (`concurrency-sweep`)
+Launches every enabled vLLM model and measures combined decode throughput with
+[llama-benchy](https://github.com/eugr/llama-benchy) at concurrency 1–4
+(pp=2048, tg=256, 3 runs):
+
+```bash
+# Sweep all enabled vLLM models
+uv run concurrency-sweep
+
+# Re-measure one model
+uv run concurrency-sweep --model Qwen3.6-35B-A3B-NVFP4 --runs 5
+```
+
+Results are merged into `site/results/concurrency-scaling.json` with a readable
+summary in `site/results/concurrency-scaling.md`. Raw llama-benchy reports and
+logs are kept under `eval/runs/concurrency-sweep/`.
+
+`diffusiongemma` emits its whole response in one chunk, so llama-benchy cannot
+measure an inter-token decode interval. The sweep instead runs it without
+`--exact-tg`, with `ignore_eos=true` and a warm prefix cache, and reports
+effective throughput (`concurrency × tg / slowest TTFR`). This needs the
+llama-benchy prompt-reuse patch in `eval/patches/`.
+
+### 5. Standalone Tool & Trivia Benchmarks
 ```bash
 uv run trivia
 uv run simplebench --limit 3
-uv run benchmark --model Qwen3.8-27B-NVFP4-xhigh --runs 2
+uv run benchmark --model Qwen3.8-27B-NVFP4-low --runs 2
+```
+
+`benchmark` also has a concurrency sweep over a four-prompt matrix: one prose
+description plus `refactor`, `tests`, and `translate` tasks that ask for
+code-only output. Each prompt gets its own warmup, and the reported throughput
+is the mean across prompts.
+
+```bash
+uv run benchmark --model Qwen3.8-27B-NVFP4-low \
+  --concurrency 1 2 3 4 --runs 2 --context-pressure 0 \
+  --speculative-config '{"method":"mtp","num_speculative_tokens":4}' \
+  --json-output /tmp/code-mtp4.json
 ```
 
 ### OpenRouter Models
@@ -118,7 +153,7 @@ uv run eval --model DeepSeek-V4.1-Flash-1017-OpenRouter
 Each OpenRouter evaluation records `cost_usd`, the sum of OpenRouter's
 `usage.cost` across every request in the run.
 
-### 5. Live Reasoning Matrix
+### 6. Live Reasoning Matrix
 ```bash
 # Fast suite: normal invocation never runs the live model matrix
 uv run test
@@ -130,7 +165,7 @@ uv run test full
 uv run test full --models all --samples 5
 ```
 
-### 6. Results & Web Dashboard
+### 7. Results & Web Dashboard
 ```bash
 # Spot failure patterns across runs
 uv run test-analyzer

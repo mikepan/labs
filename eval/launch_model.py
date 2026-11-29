@@ -199,8 +199,7 @@ def run_sanity_test(model_id: str, base_url: str = API_BASE_URL, reasoning_effor
 def check_kv_cache_concurrency(
     host: str = REMOTE_HOST,
     container_name: str = "vllm_node",
-    min_concurrency: float = 2.0,
-    max_concurrency: float = 2.1,
+    min_concurrency: float = 4.0,
 ) -> float | None:
     """Extract and validate the Maximum concurrency reported by vLLM in container logs."""
     res = run_remote(f"docker logs {container_name}", host=host)
@@ -220,10 +219,10 @@ def check_kv_cache_concurrency(
     concurrency_val = float(matches[-1])
     logger.info("[kv-cache-check] Detected Maximum concurrency: %.2fx", concurrency_val)
 
-    if min_concurrency <= concurrency_val <= max_concurrency:
-        logger.info("✓ Maximum concurrency is within expected range [%.2f, %.2f] (got %.2fx)", min_concurrency, max_concurrency, concurrency_val)
+    if concurrency_val >= min_concurrency:
+        logger.info("✓ Maximum concurrency meets minimum %.2fx (got %.2fx)", min_concurrency, concurrency_val)
     else:
-        logger.warning("⚠ Maximum concurrency %.2fx is OUTSIDE expected range [%.2f, %.2f]", concurrency_val, min_concurrency, max_concurrency)
+        logger.warning("⚠ Maximum concurrency %.2fx is BELOW minimum %.2fx", concurrency_val, min_concurrency)
 
     return concurrency_val
 

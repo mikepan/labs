@@ -760,6 +760,19 @@ function getScatterAxisMax(value) {
   return Math.ceil(value / step) * step;
 }
 
+// Pseudo-log (symlog) scale: linear near zero, logarithmic past the threshold.
+// It keeps fast runs readable without squeezing the slow end as hard as log.
+const PSEUDO_LOG_LINEAR_MIN = 50;
+const PSEUDO_LOG_TICKS = [10, 30, 100, 300, 1000, 3000];
+
+function pseudoLog(value) {
+  return Math.sign(value) * Math.log10(1 + Math.abs(value) / PSEUDO_LOG_LINEAR_MIN);
+}
+
+function pseudoLogInverse(value) {
+  return Math.sign(value) * PSEUDO_LOG_LINEAR_MIN * (10 ** Math.abs(value) - 1);
+}
+
 const CLOSED_WEIGHT_PATH = 'M15.26 0 A6.18 6.18 0 0 1 24 8.74 L20.74 12 L24 15.26 A6.18 6.18 0 0 1 15.26 24 L12 20.74 L8.74 24 A6.18 6.18 0 0 1 0 15.26 L3.26 12 L0 8.74 A6.18 6.18 0 0 1 8.74 0 L12 3.26 Z';
 const CLOSED_WEIGHT_SYMBOL = `path://${CLOSED_WEIGHT_PATH}`;
 const CLOSED_WEIGHT_LEGEND_PATH = 'M15.36 0 A6.11 6.11 0 0 1 24 8.64 L20.64 12 L24 15.36 A6.11 6.11 0 0 1 15.36 24 L12 20.64 L8.64 24 A6.11 6.11 0 0 1 0 15.36 L3.36 12 L0 8.64 A6.11 6.11 0 0 1 8.64 0 L12 3.36 Z';
@@ -777,9 +790,12 @@ function renderTopScatterChart(evaluations, viewMode = 'time', colorMode = 'base
   // 1. Prepare raw data points. The axis domain is derived from all evaluations
   // so switching the weight filter never rescales the chart.
   const allMetrics = evaluations.map(extractEvalMetrics);
+  const isTimeView = viewMode === 'time';
   const timeMax = Math.max(0, ...allMetrics.map(m => m.timeMin));
   const memoryMax = Math.max(0, ...allMetrics.filter(m => m.runMemGb > 0).map(m => m.runMemGb));
-  const xMax = getScatterAxisMax(viewMode === 'time' ? timeMax : memoryMax);
+  const xMax = getScatterAxisMax(memoryMax);
+  const timeAxisMax = pseudoLog(getScatterAxisMax(timeMax));
+  const timeTicks = PSEUDO_LOG_TICKS.map(pseudoLog).filter(t => t <= timeAxisMax);
 
   const rawPoints = [];
   allMetrics.forEach((m, idx) => {
@@ -788,7 +804,7 @@ function renderTopScatterChart(evaluations, viewMode = 'time', colorMode = 'base
     if (viewMode === 'size' && isClosedWeight) return;
 
     const yVal = m.intelligence;
-    const xVal = viewMode === 'time' ? m.timeMin : m.runMemGb;
+    const xVal = isTimeView ? pseudoLog(m.timeMin) : m.runMemGb;
     if (xVal !== undefined && yVal !== undefined) {
       rawPoints.push({
         id: idx,
@@ -908,8 +924,8 @@ function renderTopScatterChart(evaluations, viewMode = 'time', colorMode = 'base
     };
   });
 
-  // Frontier is drawn behind the model points using raw values, so axis
-  // scaling does not change which models are non-dominated.
+  // The frontier uses the plotted (transformed) coordinates; the scale is
+  // monotonic, so it does not change which models are non-dominated.
   const paretoSeries = {
     id: 'pareto-frontier',
     name: 'Pareto frontier',
@@ -923,7 +939,7 @@ function renderTopScatterChart(evaluations, viewMode = 'time', colorMode = 'base
     z: 1
   };
 
-  const xAxisName = viewMode === 'time' ? 'Total Completion Time (min)' : 'Memory / VRAM Size (GB, local only)';
+  const xAxisName = isTimeView ? 'Total Completion Time (min, pseudo-log scale)' : 'Memory / VRAM Size (GB, local only)';
   const isEmpty = rawPoints.length === 0;
 
   const option = {
@@ -975,7 +991,7 @@ function renderTopScatterChart(evaluations, viewMode = 'time', colorMode = 'base
       type: 'value',
       name: xAxisName,
       min: 0,
-      max: xMax,
+      max: isTimeView ? timeAxisMax : xMax,
       nameLocation: 'middle',
       nameGap: isNarrow ? 30 : 32,
       nameTextStyle: { color: '#94a3b8', fontFamily: 'system-ui, -apple-system, sans-serif', fontSize: isNarrow ? 11 : 12 },
@@ -984,7 +1000,11 @@ function renderTopScatterChart(evaluations, viewMode = 'time', colorMode = 'base
       axisLabel: {
         color: '#64748b',
         fontFamily: 'system-ui, -apple-system, sans-serif',
-        fontSize: isNarrow ? 11 : 12
+        fontSize: isNarrow ? 11 : 12,
+        ...(isTimeView ? {
+          customValues: timeTicks,
+          formatter: (value) => Math.round(pseudoLogInverse(value))
+        } : {})
       }
     },
     yAxis: {
@@ -1302,15 +1322,25 @@ function formatModelCardTooltip(evalRecord) {
     </span>
   `;
 
+  const config = (label, val) => `
+    <div class="model-tip-config">
+      <span class="model-tip-config-key">${escapeHtml(label)}</span>
+      <span class="model-tip-config-value">${escapeHtml(val || '—')}</span>
+    </div>
+  `;
+
   return `
     <div class="model-tip">
       <div class="model-tip-name">${escapeHtml(m.modelName)}</div>
 
+      <div class="model-tip-configs">
+        ${config('Harness', m.harnessName)}
+        ${config('Reasoning effort', m.reasoning)}
+      </div>
+
       <div class="model-tip-settings">
-        ${setting('Harness', m.harnessName)}
         ${setting('Server', m.llmServer)}
         ${setting('Speculative', m.speculativeDecoding)}
-        ${setting('Reasoning', m.reasoning)}
         ${setting('KV Cache', m.kvQuant)}
         ${setting('Context', contextDisplay)}
       </div>

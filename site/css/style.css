@@ -494,6 +494,42 @@ header {
   font-weight: 600;
 }
 
+.model-tip-configs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.model-tip-config {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 8px;
+  border: 1px solid rgba(249, 115, 22, 0.28);
+  border-radius: var(--radius-sm);
+  background: rgba(249, 115, 22, 0.07);
+}
+
+.model-tip-config-key {
+  display: block;
+  color: var(--accent-amber);
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.model-tip-config-value {
+  display: block;
+  overflow: hidden;
+  color: #7c2d12;
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .model-tip-settings {
   display: flex;
   flex-wrap: wrap;

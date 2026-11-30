@@ -115,7 +115,38 @@ measure an inter-token decode interval. The sweep instead runs it without
 effective throughput (`concurrency × tg / slowest TTFR`). This needs the
 llama-benchy prompt-reuse patch in `eval/patches/`.
 
-### 5. Standalone Tool & Trivia Benchmarks
+### 5. Direct-Benchmark Runtime Sweep
+Times the full non-harness workload (trivia → simplebench → tool-eval-bench) at
+c16, c8, c4, c2 and c1. Each enabled vLLM model is launched once and swept
+through every level before the next model starts:
+
+```bash
+# Sweep all enabled vLLM models
+uv run runtime-sweep
+
+# Re-run or resume one model
+uv run runtime-sweep --model Qwen3.8-Flash-Next-FP4-Local --resume
+```
+
+Results are checkpointed to `site/results/runtime-sweep.json` after every
+level, with a chart in `runtime-sweep.png` and a report in
+`runtime-sweep.md`. Raw per-test results are kept under
+`eval/runs/runtime-sweep/`.
+
+The current accepted reference run is archived as
+`site/results/runtime-sweep-baseline.{json,md,png}`; compare later sweeps
+against those numbers.
+
+```bash
+# Compare the latest run against the archived baseline
+uv run runtime-compare --model Qwen3.8-Flash-Next-FP4-Local \
+  --baseline-label MTP2 --current-label MTP3
+```
+
+This writes `runtime-sweep-comparison.{json,md,png}` with per-level time,
+throughput, score, and per-test deltas.
+
+### 6. Standalone Tool & Trivia Benchmarks
 ```bash
 uv run trivia
 uv run simplebench --limit 3
@@ -153,7 +184,7 @@ uv run eval --model DeepSeek-V4.1-Flash-1017-OpenRouter
 Each OpenRouter evaluation records `cost_usd`, the sum of OpenRouter's
 `usage.cost` across every request in the run.
 
-### 6. Live Reasoning Matrix
+### 7. Live Reasoning Matrix
 ```bash
 # Fast suite: normal invocation never runs the live model matrix
 uv run test
@@ -165,7 +196,7 @@ uv run test full
 uv run test full --models all --samples 5
 ```
 
-### 7. Results & Web Dashboard
+### 8. Results & Web Dashboard
 ```bash
 # Spot failure patterns across runs
 uv run test-analyzer

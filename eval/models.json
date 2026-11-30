@@ -66,8 +66,7 @@
     ]
   },
   "Inkling-2-Mini": {
-    "image": "vllm-node",
-    "model-arg": "vllm serve thinkingmachines/Inkling-2-Mini --tensor-parallel-size 1 --max-model-len 262144 --enable-prefix-caching --reasoning-parser inkling --enable-auto-tool-choice --tool-call-parser inkling --max-num-seqs 4",
+    "model-arg": "vllm serve thinkingmachines/Inkling-2-Mini --tensor-parallel-size 1 --max-model-len 262144 --enable-prefix-caching --reasoning-parser inkling --enable-auto-tool-choice --tool-call-parser inkling --max-num-seqs 16",
     "model-arg-speculative": "--speculative-config '{\"method\":\"dspark\",\"num_speculative_tokens\":7,\"draft_sample_method\":\"probabilistic\"}'",
     "model-arg-platform": "--kv-cache-dtype fp8 --kv-cache-memory-bytes 36294000000",
     "model-arg-env": "",
@@ -98,7 +97,7 @@
     ]
   },
   "diffusiongemma-26B-A4B-IT-NVFP4": {
-    "model-arg": "vllm serve nvidia/diffusiongemma-26B-A4B-IT-NVFP4 --enable-prefix-caching --max-num-batched-tokens 8192 --trust-remote-code --attention-backend TRITON_ATTN --enable-auto-tool-choice --tool-call-parser gemma4 --reasoning-parser gemma4 --override-generation-config '{\"max_new_tokens\": null}' --default-chat-template-kwargs '{\"enable_thinking\":true}' --max-num-seqs 4",
+    "model-arg": "vllm serve nvidia/diffusiongemma-26B-A4B-IT-NVFP4 --enable-prefix-caching --max-num-batched-tokens 8192 --trust-remote-code --attention-backend TRITON_ATTN --enable-auto-tool-choice --tool-call-parser gemma4 --reasoning-parser gemma4 --override-generation-config '{\"max_new_tokens\": null}' --default-chat-template-kwargs '{\"enable_thinking\":true}' --max-num-seqs 16",
     "model-arg-speculative": "--diffusion-config '{\"canvas_length\":256}'",
     "model-arg-kv-quant": "--kv-cache-dtype fp8",
     "model-arg-platform": "--load-format fastsafetensors  --kv-cache-memory-bytes 20400000000 --async-scheduling",
@@ -110,7 +109,7 @@
     "no-sampling": true
   },
   "Qwen3.6-35B-A3B-NVFP4": {
-    "model-arg": "vllm serve nvidia/Qwen3.6-35B-A3B-NVFP4 --enable-prefix-caching --max-num-batched-tokens 8192 --trust-remote-code --moe-backend marlin --reasoning-parser qwen3 --enable-auto-tool-choice --tool-call-parser qwen3_coder --generation-config auto --max-num-seqs 4",
+    "model-arg": "vllm serve nvidia/Qwen3.6-35B-A3B-NVFP4 --enable-prefix-caching --max-num-batched-tokens 8192 --trust-remote-code --moe-backend marlin --reasoning-parser qwen3 --enable-auto-tool-choice --tool-call-parser qwen3_coder --generation-config auto --max-num-seqs 16",
     "model-arg-speculative": "--speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":2}'",
     "model-arg-kv-quant": "--kv-cache-dtype fp8",
     "model-arg-platform": "--attention-backend flashinfer --load-format fastsafetensors  --kv-cache-memory-bytes 13680000000 --async-scheduling",
@@ -121,7 +120,7 @@
     ]
   },
   "Qwen3.6-27B-NVFP4": {
-    "model-arg": "vllm serve nvidia/Qwen3.6-27B-NVFP4 --enable-prefix-caching --max-num-batched-tokens 8192 --trust-remote-code --reasoning-parser qwen3 --enable-auto-tool-choice --tool-call-parser qwen3_coder --max-num-seqs 4",
+    "model-arg": "vllm serve nvidia/Qwen3.6-27B-NVFP4 --enable-prefix-caching --max-num-batched-tokens 8192 --trust-remote-code --reasoning-parser qwen3 --enable-auto-tool-choice --tool-call-parser qwen3_coder --max-num-seqs 16",
     "model-arg-speculative": "--speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":5}'",
     "model-arg-kv-quant": "--kv-cache-dtype fp8",
     "model-arg-platform": "--load-format fastsafetensors  --kv-cache-memory-bytes 42500000000 --async-scheduling",
@@ -132,7 +131,7 @@
     ]
   },
   "Qwen3.8-27B-NVFP4": {
-    "model-arg": "vllm serve nvidia/Qwen3.8-27B-NVFP4 --enable-prefix-caching --enable-chunked-prefill --max-num-batched-tokens 8192 --trust-remote-code --reasoning-parser qwen3 --tool-call-parser qwen3_xml --enable-auto-tool-choice --max-num-seqs 4",
+    "model-arg": "vllm serve nvidia/Qwen3.8-27B-NVFP4 --enable-prefix-caching --enable-chunked-prefill --max-num-batched-tokens 8192 --trust-remote-code --reasoning-parser qwen3 --tool-call-parser qwen3_xml --enable-auto-tool-choice --max-num-seqs 16",
     "model-arg-speculative": "--speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":4}'",
     "model-arg-kv-quant": "--kv-cache-dtype fp8",
     "model-arg-platform": "--attention-backend flashinfer --load-format auto --kv-cache-memory-bytes 41517256188 --async-scheduling",
@@ -144,7 +143,7 @@
   },
   "Qwen3.8-27B-FP8": {
     "disabled": true,
-    "model-arg": "vllm serve Qwen/Qwen3.8-27B-FP8 --enable-prefix-caching --max-num-batched-tokens 8192 --trust-remote-code --reasoning-parser qwen3 --enable-auto-tool-choice --tool-call-parser qwen3_coder --max-num-seqs 4",
+    "model-arg": "vllm serve Qwen/Qwen3.8-27B-FP8 --enable-prefix-caching --max-num-batched-tokens 8192 --trust-remote-code --reasoning-parser qwen3 --enable-auto-tool-choice --tool-call-parser qwen3_coder --max-num-seqs 16",
     "model-arg-speculative": "--speculative-config '{\"method\":\"dflash\",\"model\":\"z-lab/Qwen3.8-27B-DFlash2\",\"num_speculative_tokens\":8}'",
     "model-arg-kv-quant": "--kv-cache-dtype fp8",
     "model-arg-platform": "--attention-backend flashinfer --load-format auto --kv-cache-memory-bytes 43700000000 --async-scheduling",
@@ -156,7 +155,7 @@
   },
   "Qwen3.8-27B-AWQ-INT4": {
     "disabled": true,
-    "model-arg": "vllm serve cyankiwi/Qwen3.8-27B-AWQ-INT4 --enable-prefix-caching --max-num-batched-tokens 8192 --trust-remote-code --reasoning-parser qwen3 --tool-call-parser qwen3_xml --enable-auto-tool-choice --max-num-seqs 4",
+    "model-arg": "vllm serve cyankiwi/Qwen3.8-27B-AWQ-INT4 --enable-prefix-caching --max-num-batched-tokens 8192 --trust-remote-code --reasoning-parser qwen3 --tool-call-parser qwen3_xml --enable-auto-tool-choice --max-num-seqs 16",
     "model-arg-speculative": "--speculative-config '{\"method\":\"dflash\",\"model\":\"z-lab/Qwen3.8-27B-DFlash2\",\"num_speculative_tokens\":7}'",
     "model-arg-kv-quant": "--kv-cache-dtype fp8",
     "model-arg-platform": "--load-format auto --kv-cache-memory-bytes 43000000000 --async-scheduling",
@@ -168,8 +167,8 @@
   },
   "Qwen3.8-Flash-Next-FP4-Local": {
     "image": "vllm-node-b12x",
-    "model-arg": "vllm serve nvidia/Qwen3.8-Flash-Next-FP4-Local --enable-prefix-caching --enable-chunked-prefill --max-num-batched-tokens 8192 --trust-remote-code --reasoning-parser qwen3 --tool-call-parser qwen3_xml --enable-auto-tool-choice --mamba-cache-mode align --dtype bfloat16 --quantization modelopt_mixed --block-size 16 --linear-backend b12x --moe-backend b12x --no-enable-flashinfer-autotune --mm-encoder-tp-mode data --compilation-config '{\"pass_config\":{\"fuse_act_quant\":true}}' --gdn-decode-kernel b12x --max-num-seqs 4",
-    "model-arg-speculative": "--speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":2}'",
+    "model-arg": "vllm serve nvidia/Qwen3.8-Flash-Next-FP4-Local --enable-prefix-caching --enable-chunked-prefill --max-num-batched-tokens 8192 --trust-remote-code --reasoning-parser qwen3 --tool-call-parser qwen3_xml --enable-auto-tool-choice --mamba-cache-mode align --dtype bfloat16 --quantization modelopt_mixed --block-size 16 --linear-backend b12x --moe-backend b12x --no-enable-flashinfer-autotune --mm-encoder-tp-mode data --compilation-config '{\"pass_config\":{\"fuse_act_quant\":true}}' --gdn-decode-kernel b12x --max-num-seqs 16",
+    "model-arg-speculative": "--speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":3}'",
     "model-arg-kv-quant": "--kv-cache-dtype fp8",
     "model-arg-platform": "--load-format b12x --kv-cache-memory-bytes 21400000000 --async-scheduling",
     "model-arg-env": "VLLM_PLE_TABLE_MEMORY=disk B12X_DISK_BACKEND=io_uring CUTE_DSL_ARCH=sm_121a SAFETENSORS_FAST_GPU=1 VLLM_WORKER_MULTIPROC_METHOD=spawn VLLM_SSM_CONV_STATE_LAYOUT=DS VLLM_USE_AOT_COMPILE=1 VLLM_USE_MEGA_AOT_ARTIFACT=1 VLLM_USE_V2_MODEL_RUNNER=1 B12X_POLICY_MODE=auto VLLM_MXFP8_LM_HEAD=1 VLLM_B12X_MOE_FP4_LAYER_MAX_INPUT_SCALE=w13 VLLM_B12X_MOE_FP4_FORCE_A16=1 B12X_W4A16_A4_PREFILL=1",
@@ -179,7 +178,7 @@
     ]
   },
   "Muse-Glimmer-30B-NVFP4-W4A4": {
-    "model-arg": "vllm serve Inferact/Muse-Glimmer-30B-NVFP4-W4A4 --enable-prefix-caching --max-num-batched-tokens 8192 --generation-config auto --reasoning-parser muse_glimmer --enable-auto-tool-choice --tool-call-parser muse_glimmer --max-num-seqs 4",
+    "model-arg": "vllm serve Inferact/Muse-Glimmer-30B-NVFP4-W4A4 --enable-prefix-caching --max-num-batched-tokens 8192 --generation-config auto --reasoning-parser muse_glimmer --enable-auto-tool-choice --tool-call-parser muse_glimmer --max-num-seqs 16",
     "model-arg-speculative": "--speculative-config '{\"method\":\"dflash\",\"model\":\"meta-models/Muse-Glimmer-30B-assistant\",\"num_speculative_tokens\":15}'",
     "model-arg-kv-quant": "--kv-cache-dtype fp8",
     "model-arg-platform": "--attention-backend flashinfer --kv-cache-memory-bytes 8600000000 --async-scheduling",
@@ -190,7 +189,7 @@
     ]
   },
   "Nemotron-3.5-Lightning-30B-A3B-NVFP4": {
-    "model-arg": "vllm serve nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-NVFP4 --enable-prefix-caching --max-num-batched-tokens 8192 --moe-backend marlin --mamba-backend flashinfer --mamba-ssm-cache-dtype float16 --enable-mamba-cache-stochastic-rounding --mamba-cache-philox-rounds 5 --reasoning-parser nemotron_v3 --enable-auto-tool-choice --tool-call-parser qwen3_xml --max-num-seqs 4",
+    "model-arg": "vllm serve nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-NVFP4 --enable-prefix-caching --max-num-batched-tokens 8192 --moe-backend marlin --mamba-backend flashinfer --mamba-ssm-cache-dtype float16 --enable-mamba-cache-stochastic-rounding --mamba-cache-philox-rounds 5 --reasoning-parser nemotron_v3 --enable-auto-tool-choice --tool-call-parser qwen3_xml --max-num-seqs 16",
     "model-arg-speculative": "--speculative-config '{\"method\":\"dspark\",\"model\":\"nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-NVFP4-DSpark\",\"num_speculative_tokens\":7}'",
     "model-arg-kv-quant": "--kv-cache-dtype fp8",
     "model-arg-platform": "--load-format auto --kv-cache-memory-bytes 14754800000 --async-scheduling",
@@ -202,7 +201,7 @@
   },
   "Nemotron-3-Super-120B-A12B-NVFP4": {
     "disabled": true,
-    "model-arg": "vllm serve nvidia/NVIDIA-Nemotron-3-Super-120B-A12B-NVFP4 --moe-backend cutlass --trust-remote-code --enable-prefix-caching --enable-auto-tool-choice --tool-call-parser qwen3_coder --reasoning-parser nemotron_v3 --mamba-ssm-cache-dtype float16 --attention-backend TRITON_ATTN --max-num-seqs 4 --max-num-batched-tokens 8192",
+    "model-arg": "vllm serve nvidia/NVIDIA-Nemotron-3-Super-120B-A12B-NVFP4 --moe-backend cutlass --trust-remote-code --enable-prefix-caching --enable-auto-tool-choice --tool-call-parser qwen3_coder --reasoning-parser nemotron_v3 --mamba-ssm-cache-dtype float16 --attention-backend TRITON_ATTN --max-num-seqs 16 --max-num-batched-tokens 8192",
     "model-arg-speculative": "--speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":4}'",
     "model-arg-kv-quant": "--kv-cache-dtype fp8",
     "model-arg-platform": "--load-format auto --kv-cache-memory-bytes 7750000000 --async-scheduling",

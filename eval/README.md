@@ -168,8 +168,9 @@ uv run benchmark --model Qwen3.8-27B-NVFP4-low \
 ### OpenRouter Models
 Remote models use a host-side gateway: the API key stays on the host, while the
 sandbox only reaches the gateway over the LAN. OpenRouter models run with the
-same concurrency as local ones (`opencode` and `pi` in parallel; direct
-benchmarks at 4 concurrent questions unless `--sequential` is passed).
+same concurrency as local ones: `opencode` and `pi` run in parallel, each with
+two test workers in separate sandboxes (four test sandboxes total); direct
+benchmarks run 4 concurrent questions unless `--sequential` is passed.
 
 ```bash
 export OPENROUTER_API_KEY='sk-or-v1-...'

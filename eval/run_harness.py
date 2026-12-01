@@ -21,6 +21,7 @@ import copy
 import importlib.util
 import logging
 import os
+import shutil
 import sys
 import tempfile
 import time
@@ -65,6 +66,9 @@ logger = setup_logger("run_harness")
 
 # Benchmarks that run directly against the OpenAI endpoint, outside any agent sandbox.
 DIRECT_BENCHMARKS = (TRIVIA_TEST_KEY, TOOL_EVAL_TEST_KEY, SIMPLEBENCH_TEST_KEY)
+
+# Tests run concurrently within each harness, each in its own isolated sandbox.
+TEST_WORKERS = 2
 
 
 # =====================================================================
@@ -218,7 +222,7 @@ def run_test_suite_on_agent(
     llm_base_url: str = API_BASE_URL,
     provider: str = "vllm",
 ) -> dict[str, Any]:
-    """Execute all test specs sequentially against an agent harness."""
+    """Execute the given test specs sequentially in one sandbox."""
     h_logger = get_harness_logger(harness_name) if harness_name else logger
     stage_dir = tempfile.mkdtemp(prefix="eval_artifacts_")
     eval_id = str(uuid.uuid4())
@@ -623,10 +627,47 @@ def run_test_suite_on_agent(
     }
 
 
-def _sandbox_name(harness_name: str, is_openrouter: bool) -> str:
-    """Use a unique sandbox per OpenRouter worker so concurrent runs cannot collide."""
-    base = f"workspace-runner-{harness_name}"
-    return f"{base}-{uuid.uuid4().hex}" if is_openrouter else base
+def _sandbox_name(harness_name: str) -> str:
+    """Use a unique sandbox per test worker so concurrent runs cannot collide."""
+    return f"workspace-runner-{harness_name}-{uuid.uuid4().hex}"
+
+
+def _merge_suite_outputs(
+    partials: list[dict[str, Any]],
+    model_name: str,
+    test_order: list[str],
+) -> dict[str, Any]:
+    """Merge per-worker suite outputs into one evaluation for the harness."""
+    eval_id = str(uuid.uuid4())
+    stage_dir = tempfile.mkdtemp(prefix="eval_artifacts_")
+    tests: dict[str, Any] = {}
+    summaries: dict[str, Any] = {}
+    start_times: list[str] = []
+    end_times: list[str] = []
+
+    for partial in partials:
+        trace = partial["suite_trace"]
+        tests.update(trace["tests"])
+        summaries.update(partial["test_results_summary"])
+        start_times.append(trace["start_time"])
+        end_times.append(trace["end_time"])
+        worker_stage = partial.get("stage_dir")
+        if worker_stage and os.path.isdir(worker_stage):
+            shutil.copytree(worker_stage, stage_dir, dirs_exist_ok=True)
+            shutil.rmtree(worker_stage, ignore_errors=True)
+
+    return {
+        "eval_id": eval_id,
+        "suite_trace": {
+            "eval_id": eval_id,
+            "model": model_name,
+            "start_time": min(start_times),
+            "end_time": max(end_times),
+            "tests": {name: tests[name] for name in test_order if name in tests},
+        },
+        "test_results_summary": {name: summaries[name] for name in test_order if name in summaries},
+        "stage_dir": stage_dir,
+    }
 
 
 def _log_openrouter_cost(proxy: OpenRouterProxy | None) -> None:
@@ -646,7 +687,7 @@ def main():
     parser.add_argument("--model", required=True, help="Model name (e.g. qwen/Qwen3.6-27B-FP8)")
     parser.add_argument("--test", default="all", help="Specific test to run (e.g. 'test0', 'tool-eval-bench', or 'all', default: all)")
     parser.add_argument("--harness", default="all", help="Harness name (e.g. 'pi', 'opencode', or 'all', default: all)")
-    parser.add_argument("--sequential", action="store_true", help="Run harnesses one at a time and direct benchmarks one question at a time")
+    parser.add_argument("--sequential", action="store_true", help="Run harnesses and tests one at a time, and direct benchmarks one question at a time")
     parser.add_argument("--reasoning", default=None, help="Reasoning effort override (e.g. 'low', 'medium', 'xhigh', 'off')")
     parser.add_argument("--base-url", default=None, help=f"LLM base URL override (default: {API_BASE_URL})")
     parser.add_argument("--memory-gb", type=float, default=None, help="Measured runtime GPU memory in GB")
@@ -760,25 +801,44 @@ def main():
         def run_single_harness(harness_name: str) -> tuple[str, str, dict[str, Any]]:
             h_logger = get_harness_logger(harness_name)
             harness_version = harnesses_cfg.get(harness_name, {}).get("version", "unknown")
-            driver = get_driver(harness_name)
+            test_workers = 1 if args.sequential else TEST_WORKERS
+            chunks = [test_specs[i::test_workers] for i in range(test_workers)]
+            chunks = [chunk for chunk in chunks if chunk]
+
             h_logger.info("==================================================")
-            h_logger.info("STARTING %s HARNESS (%s) FOR MODEL: %s (Reasoning Effort: %s, Tests: %s)",
-                          harness_name.upper(), type(driver).__name__, args.model, reasoning_effort,
-                          [t[1].name for t in test_specs])
+            h_logger.info("STARTING %s HARNESS FOR MODEL: %s (Reasoning Effort: %s, Tests: %s, Workers: %d)",
+                          harness_name.upper(), args.model, reasoning_effort,
+                          [t[1].name for t in test_specs], len(chunks))
             h_logger.info("==================================================")
 
-            sandbox = SandboxClient(name=_sandbox_name(harness_name, is_openrouter))
-            sandbox.ensure()
-            try:
-                evaluation_output = run_test_suite_on_agent(
+            sandboxes: list[SandboxClient] = []
+
+            def run_chunk(chunk: list[tuple[str, Any]]) -> dict[str, Any]:
+                driver = get_driver(harness_name)
+                sandbox = SandboxClient(name=_sandbox_name(harness_name))
+                sandboxes.append(sandbox)
+                sandbox.ensure()
+                return run_test_suite_on_agent(
                     model_name=args.model,
-                    test_specs=test_specs,
+                    test_specs=chunk,
                     driver=driver,
                     sandbox=sandbox,
                     reasoning_effort=reasoning_effort,
                     harness_name=harness_name,
                     llm_base_url=sandbox_base_url,
                     provider="openrouter" if is_openrouter else "vllm",
+                )
+
+            try:
+                if len(chunks) == 1:
+                    partials = [run_chunk(chunks[0])]
+                else:
+                    with concurrent.futures.ThreadPoolExecutor(max_workers=len(chunks)) as executor:
+                        futures = [executor.submit(run_chunk, chunk) for chunk in chunks]
+                        partials = [f.result() for f in futures]
+
+                evaluation_output = _merge_suite_outputs(
+                    partials, args.model, [spec.name for _, spec in test_specs]
                 )
 
                 # Attach pre-computed direct-API benchmark results (deep copy for thread safety)
@@ -788,7 +848,8 @@ def main():
 
                 return harness_name, harness_version, evaluation_output
             finally:
-                sandbox.remove()
+                for sandbox in sandboxes:
+                    sandbox.remove()
 
         results: list[tuple[str, str, dict[str, Any]]] = []
         if len(target_harnesses) == 1 or args.sequential:

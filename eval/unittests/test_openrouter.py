@@ -65,12 +65,9 @@ class TestModelMetadata(unittest.TestCase):
 
 
 class TestSandboxNaming(unittest.TestCase):
-    def test_local_sandbox_name_is_stable(self):
-        self.assertEqual(_sandbox_name("pi", is_openrouter=False), "workspace-runner-pi")
-
-    def test_openrouter_sandbox_names_are_unique(self):
-        first = _sandbox_name("pi", is_openrouter=True)
-        second = _sandbox_name("pi", is_openrouter=True)
+    def test_sandbox_names_are_unique_per_worker(self):
+        first = _sandbox_name("pi")
+        second = _sandbox_name("pi")
         self.assertNotEqual(first, second)
         self.assertTrue(first.startswith("workspace-runner-pi-"))
 

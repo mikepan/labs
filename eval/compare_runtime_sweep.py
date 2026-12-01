@@ -277,6 +277,7 @@ def main() -> None:
     parser.add_argument("--baseline", type=Path, default=DEFAULT_BASELINE, help=f"Baseline JSON (default: {DEFAULT_BASELINE})")
     parser.add_argument("--current", type=Path, default=DEFAULT_CURRENT, help=f"Current JSON (default: {DEFAULT_CURRENT})")
     parser.add_argument("--model", default="all", help="Model name substring, comma list, or 'all' (default: all)")
+    parser.add_argument("--concurrency", type=int, nargs="+", default=None, help="Levels to compare (default: all baseline levels)")
     parser.add_argument("--baseline-label", default="baseline", help="Baseline config label (default: baseline)")
     parser.add_argument("--current-label", default="current", help="Current config label (default: current)")
     parser.add_argument("--out-prefix", default=DEFAULT_PREFIX, help=f"Output prefix in site/results (default: {DEFAULT_PREFIX})")
@@ -285,7 +286,7 @@ def main() -> None:
     baseline_models = load_models(args.baseline)
     current_models = load_models(args.current)
     baseline_data = json.loads(args.baseline.read_text(encoding="utf-8"))
-    levels = sorted(baseline_data["parameters"]["concurrency"])
+    levels = sorted(args.concurrency) if args.concurrency else sorted(baseline_data["parameters"]["concurrency"])
     comparison = {
         "generated_at": datetime.now().astimezone().isoformat(timespec="seconds"),
         "baseline": {"label": args.baseline_label, "file": str(args.baseline)},

@@ -442,12 +442,17 @@ def markdown_report(summary: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def write_outputs(summary: dict[str, Any]) -> None:
+def write_outputs(
+    summary: dict[str, Any],
+    summary_file: Path = SUMMARY_FILE,
+    report_file: Path = REPORT_FILE,
+    chart_file: Path = CHART_FILE,
+) -> None:
     """Persist the JSON checkpoint, report, and chart after every level."""
-    SUMMARY_FILE.parent.mkdir(parents=True, exist_ok=True)
-    SUMMARY_FILE.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
-    REPORT_FILE.write_text(markdown_report(summary), encoding="utf-8")
-    plot_sweep(summary)
+    summary_file.parent.mkdir(parents=True, exist_ok=True)
+    summary_file.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    report_file.write_text(markdown_report(summary), encoding="utf-8")
+    plot_sweep(summary, chart_file)
 
 
 def main() -> None:
@@ -460,6 +465,8 @@ def main() -> None:
     parser.add_argument("--reasoning", default=None, help="Override reasoning effort for every model")
     parser.add_argument("--resume", action="store_true", help="Skip (model, level) pairs already marked ok")
     parser.add_argument("--force", action="store_true", help="Re-measure every level of the selected models")
+    parser.add_argument("--spec-json", default=None, help="Override --speculative-config for selected models (JSON object)")
+    parser.add_argument("--out-prefix", default="runtime-sweep", help="Result file prefix in site/results (default: runtime-sweep)")
     parser.add_argument("--keep-alive", action="store_true", help="Leave the last model running")
     parser.add_argument("--v", dest="verbose", action="store_true", help="Verbose logging")
     args = parser.parse_args()
@@ -468,6 +475,17 @@ def main() -> None:
         logger.setLevel(logging.DEBUG)
 
     prevent_system_sleep()
+
+    spec = None
+    if args.spec_json:
+        try:
+            spec = json.loads(args.spec_json)
+        except json.JSONDecodeError as exc:
+            logger.error("Invalid --spec-json: %s", exc)
+            sys.exit(1)
+        if not isinstance(spec, dict):
+            logger.error("--spec-json must be a JSON object")
+            sys.exit(1)
 
     targets = vllm_models()
     if args.model != "all":
@@ -488,22 +506,27 @@ def main() -> None:
             TOOL_EVAL_TEST_KEY: len(ALL_SCENARIOS_WITH_HARDMODE),
         },
     }
+    if spec:
+        parameters["spec_override"] = spec
+    summary_file = SUMMARY_FILE.parent / f"{args.out_prefix}.json"
+    report_file = SUMMARY_FILE.parent / f"{args.out_prefix}.md"
+    chart_file = SUMMARY_FILE.parent / f"{args.out_prefix}.png"
     summary: dict[str, Any] = {
         "generated_at": datetime.now().astimezone().isoformat(timespec="seconds"),
         "endpoint": API_BASE_URL,
         "parameters": parameters,
         "models": [],
     }
-    if args.resume and SUMMARY_FILE.is_file():
+    if args.resume and summary_file.is_file():
         try:
-            prior = json.loads(SUMMARY_FILE.read_text(encoding="utf-8"))
+            prior = json.loads(summary_file.read_text(encoding="utf-8"))
         except json.JSONDecodeError:
             prior = {}
         if prior.get("parameters") == parameters:
             summary = prior
-            logger.info("Resuming from %s (%d model records)", SUMMARY_FILE, len(summary["models"]))
+            logger.info("Resuming from %s (%d model records)", summary_file, len(summary["models"]))
         else:
-            logger.info("Ignoring %s: parameters changed", SUMMARY_FILE)
+            logger.info("Ignoring %s: parameters changed", summary_file)
 
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     raw_root = RAW_DIR / stamp
@@ -546,13 +569,14 @@ def main() -> None:
             logger.info("=" * 70)
             logger.info("MODEL %d/%d: %s (%s, effort: %s)", index, len(targets), name, alias, effort)
             logger.info("=" * 70)
-            ok, weight = ensure_model_running(
-                name, {**cfg, "reasoning_effort": effort}, verbose=args.verbose
-            )
+            run_cfg = {**cfg, "reasoning_effort": effort}
+            if spec:
+                run_cfg["model-arg-speculative"] = f"--speculative-config '{json.dumps(spec)}'"
+            ok, weight = ensure_model_running(name, run_cfg, verbose=args.verbose)
             if not ok:
                 record["status"] = "failed"
                 record["error"] = "model failed to launch or pass readiness checks"
-                write_outputs(summary)
+                write_outputs(summary, summary_file, report_file, chart_file)
                 continue
             launched = True
             logger.info("Serving as %s", weight)
@@ -572,13 +596,13 @@ def main() -> None:
                     record["status"] = "partial"
                 else:
                     record["status"] = "failed"
-                write_outputs(summary)
+                write_outputs(summary, summary_file, report_file, chart_file)
 
             if record["status"] == "ok":
                 record["error"] = None
             else:
                 record["error"] = record["error"] or "one or more concurrency levels failed"
-            write_outputs(summary)
+            write_outputs(summary, summary_file, report_file, chart_file)
     finally:
         if not args.keep_alive and launched:
             stop_model()
@@ -586,7 +610,7 @@ def main() -> None:
     successes = sum(1 for model in summary["models"] if model["status"] == "ok")
     logger.info(
         "Wrote %s and %s (%d/%d models complete)",
-        SUMMARY_FILE, REPORT_FILE, successes, len(summary["models"]),
+        summary_file, report_file, successes, len(summary["models"]),
     )
     sys.exit(0 if successes == len(summary["models"]) else 1)
 

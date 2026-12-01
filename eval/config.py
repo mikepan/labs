@@ -53,7 +53,7 @@ DEFAULT_TOOL_EVAL_TIMEOUT_SECONDS = 600   # Request timeout per scenario in seco
 DEFAULT_TOOL_EVAL_MAX_POINTS = 40.0      # Normalized maximum score points
 
 # Direct Benchmark Defaults
-DEFAULT_DIRECT_BENCHMARK_PARALLEL = 4    # Concurrent questions; direct tests themselves still run sequentially
+DEFAULT_DIRECT_BENCHMARK_PARALLEL = 16    # Concurrent questions; direct tests themselves still run sequentially
 
 # Data & Config Paths (Path objects)
 MODELS_CONFIG_FILE = REPO_ROOT / "eval" / "models.json"

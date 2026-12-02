@@ -213,6 +213,7 @@ python3 -m http.server 8080 --directory site
 - **In-Memory RAM Assertions**: Zero-disk footprint prevents agent inspection or solution leakage.
 - **Dynamic Asset Streaming**: Injects files on-the-fly without host volume mounts.
 - **Strict Network Guards**: Preflight checks enforce firewall isolation from public internet.
+- **Degenerate Output Guard**: Sandbox-side stream monitors abort models that fall into tight repetition loops (repeated punctuation, lines, or short patterns).
 - **Pluggable Drivers**: `HarnessDriver` unifies CLI and RPC agents (OpenCode, Pi) into standard `TurnData`.
 - **Lifecycle Automation**: Automated vLLM deployment, `/v1/models` probing, and `--keep-alive` support.
 - **Sleep Prevention**: Engages `caffeinate` to protect long overnight runs from macOS sleep.

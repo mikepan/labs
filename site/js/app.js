@@ -35,10 +35,8 @@ function extractEvalMetrics(e) {
   const testsObj = e.test_results || {};
   const tests = Object.values(testsObj);
 
-  const totalTimeSec = tests.reduce((acc, t) => acc + (t.run_time_sec || 0), 0);
-  const timeMin = tests.length > 0
-    ? Math.round(totalTimeSec / 60)
-    : 0;
+  const totalTimeSec = Number(e.wall_time_sec) || 0;
+  const timeMin = Math.round(totalTimeSec / 60);
 
   const totalTokensIn = tests.reduce((acc, t) => acc + (Number(t.tokens_in) || 0), 0) || (Number(e.tokens_in) || 0);
   const totalTokensOut = tests.reduce((acc, t) => acc + (Number(t.tokens_out) || 0), 0) || (Number(e.tokens_out) || 0);
@@ -399,14 +397,13 @@ function renderHarnessPieCharts(evaluations) {
     }
 
     harnessStats[normHarness].evalCount += 1;
+    harnessStats[normHarness].totalTimeSec += Number(e.wall_time_sec || 0);
 
     const tests = Object.values(e.test_results || {});
     tests.forEach(t => {
       const earned = Number(t.earned_score || 0);
       const max = Number(t.max_score || 0);
-      const sec = Number(t.run_time_sec || 0);
 
-      harnessStats[normHarness].totalTimeSec += sec;
       if (max > 0 && earned >= max) {
         harnessStats[normHarness].tasksCompleted += 1;
       }
@@ -939,7 +936,7 @@ function renderTopScatterChart(evaluations, viewMode = 'time', colorMode = 'base
     z: 1
   };
 
-  const xAxisName = isTimeView ? 'Total Completion Time (min, pseudo-log scale)' : 'Memory / VRAM Size (GB, local only)';
+  const xAxisName = isTimeView ? 'Total Completion Time (min, pseudo-log scale)' : 'Memory with 4x Full Length KV Cache (GB)';
   const isEmpty = rawPoints.length === 0;
 
   const option = {
@@ -1349,11 +1346,11 @@ function formatModelCardTooltip(evalRecord) {
 
       ${row('Intelligence', `${Number(m.intelligence).toFixed(1)}%`)}
       ${row('Task Speed', `${Number(m.taskSpeed).toFixed(1)} tasks/hr`)}
-      ${row('Token Speed', `${tokenSpeed.toFixed(1)} tok/s`, ' title="Average output tokens per second over total run time"')}
+      ${row('Token Speed', `${tokenSpeed.toFixed(1)} tok/s`, ' title="Total output tokens per second over total wall-clock duration"')}
       ${row('Completion Time', `${m.timeMin} min`)}
       ${m.llmServer === 'OpenRouter'
-        ? row('Run Cost', costDisplay || 'N/A')
-        : row('Memory Use', m.memoryGb > 0 ? `${m.memoryGb} GB` : 'Cloud (N/A)')}
+      ? row('Run Cost', costDisplay || 'N/A')
+      : row('Memory Use', m.memoryGb > 0 ? `${m.memoryGb} GB` : 'Cloud (N/A)')}
       ${row('Tokens In / Out', `${formatTokensK(m.tokensIn)} / ${formatTokensK(m.tokensOut)}`)}
     </div>
   `;

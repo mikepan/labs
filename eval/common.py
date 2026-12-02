@@ -4,6 +4,7 @@ eval.common - Shared helpers, logging formatters, and utility functions.
 
 from __future__ import annotations
 
+import inspect
 import json
 import logging
 import os
@@ -129,6 +130,31 @@ def _nudge_preview(value: Any, limit: int = 180) -> str:
     """Collapse and truncate a value for the one-line nudge message."""
     text = " ".join(str(value).split()) if value is not None else ""
     return text if len(text) <= limit else text[: limit - 1] + "…"
+
+
+def _is_degenerate_output(text: str) -> bool:
+    """Detect tight generation loops without flagging normal indentation or separators."""
+    tail = text[-600:]
+    tail300 = tail[-300:]
+    if (
+        len(tail300) >= 300
+        and any(c not in " \t\r\n" for c in tail300)
+        and len(set(tail300)) <= 3
+    ):
+        return True
+    for period in range(2, 65):
+        if len(tail) < period * 20:
+            continue
+        unit = tail[-period:]
+        if not unit.strip():
+            continue
+        if tail[-period * 20:] == unit * 20:
+            return True
+    return False
+
+
+# Injected into the sandbox-side bridges so they can abort mid-stream.
+REPETITION_GUARD_SOURCE = inspect.getsource(_is_degenerate_output)
 
 
 def build_stuck_nudge(tool: str, arguments: Any, result: Any) -> str:

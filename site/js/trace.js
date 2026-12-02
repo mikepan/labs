@@ -134,7 +134,7 @@ function renderExecutiveSummary(data) {
 
   const testsObj = data.tests || {};
   const testsList = Object.values(testsObj);
-  const totalTimeSec = testsList.reduce((acc, t) => acc + (t.duration_seconds || 0), 0);
+  const totalTimeSec = Number(data.wall_time_sec) || 0;
 
   let grandTotalTokensIn = 0;
   let grandTotalTokensOut = 0;

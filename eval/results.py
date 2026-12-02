@@ -164,6 +164,7 @@ def _build_benchmark_fields(
     avg_completion: float,
     task_speed: float,
     intel_density: float,
+    wall_time_sec: float,
     cost_usd: float | None = None,
 ) -> dict[str, Any]:
     """Build the common field set shared by suite_trace and benchmark record."""
@@ -185,6 +186,7 @@ def _build_benchmark_fields(
         "intelligence": avg_completion,
         "task_speed": task_speed,
         "intelligence_density": intel_density,
+        "wall_time_sec": round(wall_time_sec, 2),
     }
     if cost_usd is not None:
         fields["cost_usd"] = round(cost_usd, 6)
@@ -196,6 +198,7 @@ def save_evaluation_results(
     harness_name: str,
     harness_version: str,
     evaluation_output: dict[str, Any],
+    wall_time_sec: float,
     base_url: str = API_BASE_URL,
     memory_gb: float | None = None,
     results_dir: str = RESULTS_DIR,
@@ -221,7 +224,10 @@ def save_evaluation_results(
             if item.endswith(".log"):
                 shutil.copy2(src, os.path.join(eval_dir, item))
             elif os.path.isdir(src):
-                shutil.copytree(src, os.path.join(artifacts_dir, item), symlinks=True, dirs_exist_ok=True)
+                shutil.copytree(
+                    src, os.path.join(artifacts_dir, item),
+                    symlinks=True, dirs_exist_ok=True, copy_function=shutil.copy,
+                )
             else:
                 shutil.copy2(src, os.path.join(artifacts_dir, item))
         shutil.rmtree(stage_root, ignore_errors=True)
@@ -232,16 +238,14 @@ def save_evaluation_results(
         reasoning_effort=reasoning_effort, model_config=model_config,
     )
     total_completion = 0.0
-    total_time = 0.0
     num_tests = len(test_results_summary)
     for t_data in test_results_summary.values():
         e_score = t_data.get("earned_score", 0.0)
         m_score = t_data.get("max_score", 1.0)
         total_completion += (e_score / m_score * 100.0) if m_score > 0 else 100.0
-        total_time += t_data.get("run_time_sec", 1.0)
 
     avg_completion = round(total_completion / num_tests, 1) if num_tests > 0 else 0.0
-    task_speed = round((num_tests / (total_time / 3600.0)), 1) if total_time > 0 else 1.0
+    task_speed = round(num_tests / (wall_time_sec / 3600.0), 1) if wall_time_sec > 0 else 1.0
     model_mem = meta["memory_gb"]
     intel_density = round(avg_completion / model_mem, 3) if model_mem > 0 else 0.0
 
@@ -249,7 +253,7 @@ def save_evaluation_results(
     benchmark_date = suite_trace["start_time"].split("T")[0]
     common = _build_benchmark_fields(
         eval_id, meta, benchmark_date, harness_name, harness_version,
-        avg_completion, task_speed, intel_density, cost_usd=total_cost_usd,
+        avg_completion, task_speed, intel_density, wall_time_sec, cost_usd=total_cost_usd,
     )
 
     suite_trace.update(common)

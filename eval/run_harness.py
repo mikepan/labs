@@ -35,6 +35,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from eval.common import (
+    _is_degenerate_output,
     get_harness_logger,
     setup_logger,
     load_harnesses_config,
@@ -325,6 +326,8 @@ def run_test_suite_on_agent(
                     idle_timeout=step_idle_seconds,
                     reasoning_effort=reasoning_effort,
                 )
+                if _is_degenerate_output("".join(turn.text)):
+                    raise RuntimeError("Degenerate repetitive output detected in completed turn")
             except Exception as e:
                 if is_network_error(e):
                     is_ok, net_err = sandbox.check_backend_connectivity(llm_base_url)
@@ -364,16 +367,23 @@ def run_test_suite_on_agent(
                 if e is not None:
                     step_elapsed = round(time.time() - step_t0, 2)
                     step_end_iso = datetime.now(timezone.utc).isoformat()
-                    is_timeout = isinstance(e, TimeoutError) or "timeout" in str(e).lower() or "timed out" in str(e).lower()
-                    fail_reason = "TIMEOUT" if is_timeout else "ERROR"
-                    if is_timeout:
-                        err_str = str(e)
-                        if "stalled" in err_str.lower() or "idle" in err_str.lower() or "activity" in err_str.lower():
-                            friendly_msg = err_str
+                    raw_err = str(e)
+                    is_degenerate = "degenerate repetitive output detected" in raw_err.lower()
+                    is_timeout = not is_degenerate and (
+                        isinstance(e, TimeoutError) or "timeout" in raw_err.lower() or "timed out" in raw_err.lower()
+                    )
+                    fail_reason = "DEGENERATE" if is_degenerate else ("TIMEOUT" if is_timeout else "ERROR")
+                    if is_degenerate:
+                        friendly_msg = (
+                            "Model output degenerated into a repetitive loop; "
+                            "the turn was aborted and this step failed."
+                        )
+                    elif is_timeout:
+                        if "stalled" in raw_err.lower() or "idle" in raw_err.lower() or "activity" in raw_err.lower():
+                            friendly_msg = raw_err
                         else:
                             friendly_msg = f"Step execution exceeded max ceiling of {step_timeout_seconds}s ({step_elapsed}s elapsed)"
                     else:
-                        raw_err = str(e)
                         if "Traceback (most recent call last):" in raw_err:
                             raw_err = raw_err.strip().splitlines()[-1]
                         friendly_msg = f"Driver error: {raw_err}"
@@ -381,7 +391,7 @@ def run_test_suite_on_agent(
                     h_logger.warning("  ✗ Step %d %s (%.2fs): %s",
                                      idx + 1, fail_reason, step_elapsed, friendly_msg)
 
-                    if is_timeout:
+                    if is_timeout or is_degenerate:
                         _abort_and_settle(driver, sandbox, session_id)
 
                     # Recover partial messages from the session to capture what the agent did
@@ -423,7 +433,22 @@ def run_test_suite_on_agent(
                     partial_response = "\n".join(partial_turn.text).strip() if partial_turn and partial_turn.text else ""
                     eval_res = evaluate_step_in_sandbox(sandbox, test_path, idx, test_ws, response=partial_response)
                     eval_res["aborted"] = f"{fail_reason}: {friendly_msg}"
-                    if eval_res.get("passed"):
+                    if is_degenerate:
+                        # A degenerate generation is an infrastructure-level failure, even if
+                        # the partial workspace happens to satisfy the step assertions.
+                        eval_res["passed"] = False
+                        eval_res["score"] = 0
+                        eval_res["check_results"] = [{
+                            "passed": False,
+                            "message": friendly_msg,
+                            "details": raw_err,
+                        }] + eval_res.get("check_results", [])
+                        step_score = 0
+                        h_logger.warning("  ✗ Step %d FAILED (0/%d pts) (%.2fs)", idx + 1, step_point, step_elapsed)
+                        for cr in eval_res["check_results"]:
+                            if not cr.get("passed"):
+                                h_logger.warning("    - Failure: %s", cr.get("message"))
+                    elif eval_res.get("passed"):
                         step_score = step_point
                         passed_steps += 1
                         h_logger.warning("  ⚠ Step %d %s, but workspace checks passed (+%d/%d pts)",
@@ -451,6 +476,7 @@ def run_test_suite_on_agent(
                         context_used_pct=step_context_used_pct,
                         used_hint=False,
                         events=partial_events,
+                        compactions=partial_turn.compactions if partial_turn else [],
                         evaluation=eval_res,
                         duration_seconds=step_elapsed,
                     ).to_dict())
@@ -563,6 +589,7 @@ def run_test_suite_on_agent(
                 context_used_pct=step_context_used_pct,
                 used_hint=used_hint,
                 events=turn.events,
+                compactions=turn.compactions,
                 evaluation=eval_res,
                 duration_seconds=step_elapsed,
             ).to_dict())
@@ -653,7 +680,9 @@ def _merge_suite_outputs(
         end_times.append(trace["end_time"])
         worker_stage = partial.get("stage_dir")
         if worker_stage and os.path.isdir(worker_stage):
-            shutil.copytree(worker_stage, stage_dir, dirs_exist_ok=True)
+            shutil.copytree(
+                worker_stage, stage_dir, symlinks=True, dirs_exist_ok=True, copy_function=shutil.copy
+            )
             shutil.rmtree(worker_stage, ignore_errors=True)
 
     return {
@@ -744,10 +773,12 @@ def main():
             ),
         }
         # One direct test at a time: each test fans out across its own questions.
+        direct_t0 = time.perf_counter()
         direct_outputs = {
             key: runner() for key, runner in direct_runners.items()
             if args.test in ("all", key)
         }
+        direct_wall_sec = round(time.perf_counter() - direct_t0, 2)
 
         # If only running a direct benchmark, save results standalone without a sandbox harness
         if args.test in DIRECT_BENCHMARKS:
@@ -777,6 +808,7 @@ def main():
                     harness_name=harness_name,
                     harness_version=harness_version,
                     evaluation_output=evaluation_output,
+                    wall_time_sec=direct_wall_sec,
                     base_url=host_base_url,
                     memory_gb=args.memory_gb,
                     reasoning_effort=reasoning_effort,
@@ -799,6 +831,7 @@ def main():
         ensure_sandbox_policy_isolated([proxy.lan_ip] if proxy else None)
 
         def run_single_harness(harness_name: str) -> tuple[str, str, dict[str, Any]]:
+            harness_t0 = time.perf_counter()
             h_logger = get_harness_logger(harness_name)
             harness_version = harnesses_cfg.get(harness_name, {}).get("version", "unknown")
             test_workers = 1 if args.sequential else TEST_WORKERS
@@ -846,6 +879,10 @@ def main():
                     evaluation_output["test_results_summary"][key] = copy.deepcopy(output["summary"])
                     evaluation_output["suite_trace"]["tests"][key] = copy.deepcopy(output["trace"])
 
+                evaluation_output["wall_time_sec"] = round(
+                    direct_wall_sec + time.perf_counter() - harness_t0, 2
+                )
+
                 return harness_name, harness_version, evaluation_output
             finally:
                 for sandbox in sandboxes:
@@ -869,6 +906,7 @@ def main():
                 harness_name=harness_name,
                 harness_version=harness_version,
                 evaluation_output=evaluation_output,
+                wall_time_sec=evaluation_output["wall_time_sec"],
                 base_url=host_base_url,
                 memory_gb=args.memory_gb,
                 reasoning_effort=reasoning_effort,

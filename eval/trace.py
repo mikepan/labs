@@ -40,6 +40,7 @@ class TurnData:
     reasoning: list[str] = field(default_factory=list)
     text: list[str] = field(default_factory=list)
     events: list[dict[str, Any]] = field(default_factory=list)
+    compactions: list[dict[str, Any]] = field(default_factory=list)
     tokens_in: int = 0
     tokens_out: int = 0
     peak_context_tokens: int = 0
@@ -51,6 +52,7 @@ class TurnData:
         self.reasoning.extend(other.reasoning)
         self.text.extend(other.text)
         self.events.extend(other.events)
+        self.compactions.extend(other.compactions)
         self.raw_messages.extend(other.raw_messages)
         self.tokens_in += other.tokens_in
         self.tokens_out += other.tokens_out
@@ -74,6 +76,7 @@ class StepTrace:
     context_used_pct: float = 0.0
     used_hint: bool = False
     events: list[dict[str, Any]] = field(default_factory=list)
+    compactions: list[dict[str, Any]] = field(default_factory=list)
     evaluation: dict[str, Any] = field(default_factory=dict)
     duration_seconds: float = 0.0
 

@@ -15,6 +15,7 @@ import unittest
 
 UNIT_MODULE = "eval.unittests.test_eval_pipeline"
 OPENROUTER_MODULE = "eval.unittests.test_openrouter"
+REPETITION_MODULE = "eval.unittests.test_repetition_guard"
 LIVE_MODULE = "eval.unittests.reasoning_live"
 
 
@@ -25,6 +26,7 @@ def build_suite(
     loader = unittest.TestLoader()
     suite = loader.loadTestsFromName(UNIT_MODULE)
     suite.addTests(loader.loadTestsFromName(OPENROUTER_MODULE))
+    suite.addTests(loader.loadTestsFromName(REPETITION_MODULE))
     if mode == "full":
         from eval.unittests import reasoning_live
 

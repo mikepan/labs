@@ -14,7 +14,12 @@ import time
 from datetime import datetime, timezone
 from typing import Any
 
-from eval.common import build_stuck_nudge, setup_logger, load_models
+from eval.common import (
+    REPETITION_GUARD_SOURCE,
+    build_stuck_nudge,
+    setup_logger,
+    load_models,
+)
 from eval.results import resolve_model_info
 from eval.config import (
     DEFAULT_COMPACTION_KEEP_RECENT_TOKENS,
@@ -317,6 +322,8 @@ PROVIDER = "{self.provider_id}"
 DEFAULT_MODEL = "{active_model}"
 REASONING_EFFORT = "{effort_str}"
 
+{REPETITION_GUARD_SOURCE}
+
 sessions = {{}}
 sessions_lock = threading.Lock()
 
@@ -425,6 +432,9 @@ class PiSession:
             events = []
             text_chunks = []
             reasoning_chunks = []
+            recent_output = ""
+            compactions = []
+            pending_compaction = None
             tool_calls_map = {{}}
             tokens_in = 0
             tokens_out = 0
@@ -488,6 +498,20 @@ class PiSession:
                         ame = event.get("assistantMessageEvent", {{}})
                         ame_type = ame.get("type")
                         delta = ame.get("delta", "")
+                        if ame_type in ("text_delta", "thinking_delta"):
+                            recent_output = (recent_output + delta)[-1200:]
+                            if _is_degenerate_output(recent_output):
+                                sample = recent_output[-1200:]
+                                sys.stderr.write(
+                                    "[pi_server] Degenerate repetitive output detected; aborting turn: "
+                                    + repr(sample[-300:]) + "\\n"
+                                )
+                                try:
+                                    self.proc.stdin.write(json.dumps({{"type": "abort"}}) + "\\n")
+                                    self.proc.stdin.flush()
+                                except Exception:
+                                    pass
+                                raise RuntimeError("Degenerate repetitive output detected in model output: " + repr(sample))
                         if ame_type == "text_delta":
                             text_chunks.append(delta)
                         elif ame_type == "thinking_delta":
@@ -507,6 +531,22 @@ class PiSession:
                                 sys.stderr.write(f"[pi_server] Pi stuck in active processing state, resetting process...\\n")
                                 self._start_process()
                             raise RuntimeError(f"Pi prompt command rejected: {{err_msg}}")
+
+                    elif e_type == "compaction_start":
+                        pending_compaction = dict(
+                            timestamp=datetime.now(timezone.utc).isoformat(),
+                            reason=event.get("reason"),
+                        )
+
+                    elif e_type == "compaction_end":
+                        result = event.get("result") or dict()
+                        compactions.append(dict(
+                            timestamp=(pending_compaction or dict()).get("timestamp") or datetime.now(timezone.utc).isoformat(),
+                            reason=event.get("reason") or (pending_compaction or dict()).get("reason"),
+                            summary=result.get("summary") or "",
+                            details=result,
+                        ))
+                        pending_compaction = None
 
                     elif e_type == "agent_start":
                         agent_started = True
@@ -659,7 +699,7 @@ class PiSession:
                 uncommitted_tool_calls = {{
                     cid: tc for cid, tc in tool_calls_map.items() if cid not in seen_tool_ids
                 }}
-                if uncommitted_tool_calls or (not partial_msgs and (text_chunks or reasoning_chunks)):
+                if uncommitted_tool_calls or text_chunks or reasoning_chunks:
                     parts = []
                     if reasoning_chunks:
                         parts.append({{"type": "thinking", "thinking": "".join(reasoning_chunks)}})
@@ -740,6 +780,7 @@ class PiSession:
                 "text": text_list,
                 "tool_calls": tool_calls_list,
                 "events": norm_events,
+                "compactions": compactions,
                 "tokens_in": tokens_in,
                 "tokens_out": tokens_out,
                 "peak_context_tokens": peak_context_tokens,
@@ -942,6 +983,7 @@ except Exception:
             reasoning=turn_dict.get("reasoning", []),
             text=turn_dict.get("text", []),
             events=turn_dict.get("events", []),
+            compactions=turn_dict.get("compactions", []),
             tokens_in=turn_dict.get("tokens_in", 0),
             tokens_out=turn_dict.get("tokens_out", 0),
             peak_context_tokens=turn_dict.get("peak_context_tokens", 0),

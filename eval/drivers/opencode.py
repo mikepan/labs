@@ -12,7 +12,13 @@ import time
 from datetime import datetime, timezone
 from typing import Any
 
-from eval.common import build_stuck_nudge, normalize_reasoning_effort, reasoning_request_params, setup_logger
+from eval.common import (
+    REPETITION_GUARD_SOURCE,
+    build_stuck_nudge,
+    normalize_reasoning_effort,
+    reasoning_request_params,
+    setup_logger,
+)
 from eval.results import resolve_model_info
 from eval.config import (
     DEFAULT_CONTEXT_WINDOW,
@@ -171,6 +177,8 @@ class OpenCodeDriver(HarnessDriver):
             "model": model_payload,
         })
         script = f"""import urllib.request, urllib.error, socket, json, sys, os, time, threading
+from datetime import datetime, timezone
+{REPETITION_GUARD_SOURCE}
 payload = sys.stdin.read().encode('utf-8')
 req = urllib.request.Request(
     'http://127.0.0.1:{self.port}/session/{session_id}/message',
@@ -191,6 +199,22 @@ def mark_activity():
 
 handled_questions = set()
 question_lock = threading.Lock()
+
+def abort_session():
+    try:
+        req_a = urllib.request.Request(
+            'http://127.0.0.1:{self.port}/session/{session_id}/abort',
+            data=b'{{}}',
+            headers={{'Content-Type': 'application/json'}},
+            method='POST',
+        )
+        with urllib.request.urlopen(req_a, timeout=5.0) as resp_a:
+            resp_a.read()
+    except Exception as e:
+        sys.stderr.write(f"[abort] failed: {{e}}\\n")
+
+output_state = {{"tail": "", "sample": None, "aborted": False, "compactions": [], "pending_compaction": None}}
+output_lock = threading.Lock()
 
 def answer_pending_questions():
     try:
@@ -254,8 +278,55 @@ def sse_watcher():
                     line = stream.readline()
                     if not line:
                         break
-                    if line.strip():
-                        mark_activity()
+                    stripped = line.strip()
+                    if not stripped:
+                        continue
+                    mark_activity()
+                    if not stripped.startswith(b'data:'):
+                        continue
+                    try:
+                        event = json.loads(stripped[5:].decode('utf-8', 'ignore'))
+                    except Exception:
+                        continue
+                    event_type = event.get('type', '')
+                    if 'compact' in event_type.lower():
+                        props = event.get('properties') or dict()
+                        result = props.get('result') or dict()
+                        summary = props.get('summary') or props.get('text') or result.get('summary') or ''
+                        if not isinstance(summary, str):
+                            summary = json.dumps(summary)
+                        now_iso = datetime.now(timezone.utc).isoformat()
+                        if 'start' in event_type.lower():
+                            output_state['pending_compaction'] = dict(
+                                timestamp=now_iso, reason=props.get('reason')
+                            )
+                        elif summary or 'end' in event_type.lower() or 'complete' in event_type.lower():
+                            pending = output_state.get('pending_compaction') or dict()
+                            output_state['compactions'].append(dict(
+                                timestamp=pending.get('timestamp') or now_iso,
+                                reason=props.get('reason') or pending.get('reason'),
+                                summary=summary,
+                                type=event_type,
+                                details=props,
+                            ))
+                            output_state['pending_compaction'] = None
+                        continue
+                    if event_type != 'message.part.delta':
+                        continue
+                    props = event.get('properties') or {{}}
+                    if props.get('field') != 'text':
+                        continue
+                    delta = props.get('delta') or ''
+                    if not delta:
+                        continue
+                    with output_lock:
+                        output_state['tail'] = (output_state['tail'] + delta)[-1200:]
+                        if output_state['sample'] is None and _is_degenerate_output(output_state['tail']):
+                            output_state['sample'] = output_state['tail'][-1200:]
+                    if output_state['sample'] is not None and not output_state['aborted']:
+                        output_state['aborted'] = True
+                        sys.stderr.write("[repetition] Degenerate output detected; aborting session\\n")
+                        abort_session()
         except Exception:
             time.sleep(1.0)
 
@@ -293,6 +364,11 @@ if os.path.exists(log_path):
 
 while not done_event.wait(timeout=1.0):
     now = time.time()
+
+    sample = output_state.get("sample")
+    if sample is not None:
+        print("ERROR:Degenerate repetitive output detected: " + repr(sample), file=sys.stderr)
+        sys.exit(1)
 
     # 1. Check server log growth
     if os.path.exists(log_path):
@@ -345,17 +421,7 @@ while not done_event.wait(timeout=1.0):
                                 "output": tool_output if isinstance(tool_output, str) else json.dumps(tool_output, default=str),
                             }}
                             sys.stderr.write(f"[nudge] Same tool result repeated {{repeated_tool_count}}x; aborting and nudging\\n")
-                            try:
-                                req_a = urllib.request.Request(
-                                    'http://127.0.0.1:{self.port}/session/{session_id}/abort',
-                                    data=b'{{}}',
-                                    headers={{'Content-Type': 'application/json'}},
-                                    method='POST',
-                                )
-                                with urllib.request.urlopen(req_a, timeout=5.0) as resp_a:
-                                    resp_a.read()
-                            except Exception as e:
-                                sys.stderr.write(f"[nudge] abort failed: {{e}}\\n")
+                            abort_session()
                             time.sleep(0.5)
                             print("__JSON_START__" + json.dumps({{"intervention": intervention}}) + "__JSON_END__")
                             sys.exit(0)
@@ -379,8 +445,20 @@ while not done_event.wait(timeout=1.0):
         print(f"TIMEOUT:Agent stalled: No activity received for {{idle_elapsed:.1f}}s (idle timeout of {{int({idle_timeout})}}s based on max prefill)", file=sys.stderr)
         sys.exit(1)
 
+sample = output_state.get("sample")
+if sample is not None:
+    print("ERROR:Degenerate repetitive output detected: " + repr(sample), file=sys.stderr)
+    sys.exit(1)
+
 if 'data' in result:
-    print("__JSON_START__" + result['data'] + "__JSON_END__")
+    try:
+        payload = json.loads(result['data'])
+    except Exception:
+        payload = dict()
+    if not isinstance(payload, dict):
+        payload = dict(data=payload)
+    payload['_compactions'] = output_state.get('compactions', [])
+    print("__JSON_START__" + json.dumps(payload) + "__JSON_END__")
     sys.exit(0)
 elif 'type' in err_result:
     err_body = str(err_result.get('msg', ''))
@@ -406,6 +484,8 @@ elif 'type' in err_result:
         else:
             step_messages = [agent_response]
         turn = self._parse_turn(step_messages, step_start_iso) if step_messages else TurnData()
+        if isinstance(agent_response, dict):
+            turn.compactions = agent_response.get("_compactions", [])
 
         if allow_nudge and intervention:
             nudge = build_stuck_nudge(

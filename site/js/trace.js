@@ -287,6 +287,24 @@ function renderTestTabsAndTimeline(data, preferredTestKey) {
   renderTestStepsTimeline(testsObj[activeTestKey]);
 }
 
+function renderCompactions(compactions) {
+  if (!Array.isArray(compactions) || compactions.length === 0) return '';
+
+  return `
+    <div class="compaction-list">
+      ${compactions.map((c, i) => `
+        <details class="compaction-card" open>
+          <summary class="compaction-summary-line">
+            <span class="compaction-label">Compaction ${i + 1}</span>
+            ${c.reason ? `<span class="compaction-reason">${escapeHtml(c.reason)}</span>` : ''}
+          </summary>
+          <pre class="compaction-output">${escapeHtml(c.summary || 'No summary captured')}</pre>
+        </details>
+      `).join('')}
+    </div>
+  `;
+}
+
 function renderTestStepsTimeline(testData) {
   const feed = document.getElementById('timeline-feed');
   if (!testData) {
@@ -354,6 +372,8 @@ function renderTestStepsTimeline(testData) {
           </div>
         </header>
 
+        ${renderCompactions(step.compactions)}
+
         <!-- Step Body (3-Column Layout: Col 1 Icon, Col 2 Content, Col 3 Evaluation Results) -->
         <div class="step-body">
           <div class="step-columns-wrapper">
@@ -389,6 +409,9 @@ function renderTestStepsTimeline(testData) {
                 </div>
 
                 <div class="eval-panel-body">
+                  ${step.evaluation && step.evaluation.aborted ? `
+                    <div class="eval-abort-note">${escapeHtml(step.evaluation.aborted)}</div>
+                  ` : ''}
                   ${checks.length > 0 ? `
                     <div class="eval-assertions-summary">
                       Procedural Assertions: <strong>${checks.filter(c => c.passed).length}/${checks.length} Passed</strong>

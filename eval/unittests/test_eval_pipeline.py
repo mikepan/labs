@@ -321,6 +321,7 @@ class TestEvaluationPipeline(unittest.TestCase):
                 "final_score": 100,  # score that ignored timed out tests
                 "total_points": 156,
                 "max_points": 156,
+                "excluded_scenarios": [f"TC-{i:02d}" for i in range(79, 89)],
                 "scenario_results": scenario_results,
             }
         }
@@ -328,15 +329,15 @@ class TestEvaluationPipeline(unittest.TestCase):
         wall_time = 312.45
         parsed = parse_tool_eval_output(mock_bench_data, wall_time_sec=wall_time, max_normalized_points=40.0)
 
-        # 156 earned points out of 176 total points -> normalized to 40 points: 156/176 * 40 = 35 (rounded to int)
+        # Infrastructure failures are excluded from the denominator: 156/156 -> 40 points.
         self.assertEqual(parsed["earned_points"], 156)
-        self.assertEqual(parsed["max_benchmark_points"], 176)
-        self.assertEqual(parsed["normalized_earned_score"], 35)
+        self.assertEqual(parsed["max_benchmark_points"], 156)
+        self.assertEqual(parsed["normalized_earned_score"], 40)
         self.assertEqual(parsed["wall_time_sec"], 312.45)
 
         summary = parsed["summary"]
         self.assertEqual(summary["name"], "tool-eval-bench")
-        self.assertEqual(summary["earned_score"], 35)
+        self.assertEqual(summary["earned_score"], 40)
         self.assertEqual(summary["max_score"], 40)
         self.assertEqual(summary["run_time_sec"], 312.45)
         self.assertEqual(summary["tokens_in"], 88 * 100)
@@ -344,14 +345,16 @@ class TestEvaluationPipeline(unittest.TestCase):
 
         trace = parsed["trace"]
         self.assertEqual(trace["name"], "tool-eval-bench")
-        self.assertEqual(trace["earned_score"], 35)
+        self.assertEqual(trace["earned_score"], 40)
         self.assertEqual(trace["max_score"], 40)
         self.assertEqual(trace["passed_steps"], 78)
-        self.assertEqual(trace["total_steps"], 88)
+        self.assertEqual(trace["total_steps"], 78)
         self.assertEqual(trace["duration_seconds"], 312.45)
         self.assertEqual(len(trace["steps"]), 88)
         self.assertTrue(trace["steps"][0]["evaluation"]["passed"])
-        self.assertFalse(trace["steps"][78]["evaluation"]["passed"])
+        excluded_step = trace["steps"][78]
+        self.assertTrue(excluded_step["evaluation"]["passed"])
+        self.assertEqual(excluded_step["max_score"], 0)
 
     def test_07_tool_eval_results_saving_integration(self) -> None:
         """Verify full evaluation saving with tool-eval-bench included matches benchmark-data schema."""

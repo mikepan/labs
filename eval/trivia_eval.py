@@ -320,25 +320,35 @@ def run_trivia_benchmark(
             step_t0 = time.perf_counter()
             step_start_iso = datetime.now(timezone.utc).isoformat()
 
-            try:
-                resp_content, _, usage = send_chat_completion(
-                    base_url=base_url,
-                    model=server_model_id,
-                    messages=messages,
-                    reasoning_effort=reasoning_effort,
-                )
+            request_error = None
+            for attempt in range(3):
+                try:
+                    resp_content, _, usage = send_chat_completion(
+                        base_url=base_url,
+                        model=server_model_id,
+                        messages=messages,
+                        reasoning_effort=reasoning_effort,
+                    )
+                    request_error = None
+                    break
+                except Exception as e:
+                    request_error = e
+                    logger.warning("Request failed at Q%d (attempt %d/3): %s", idx + 1, attempt + 1, e)
+                    time.sleep(2)
+
+            if request_error is not None:
+                logger.error("Request failed at Q%d: %s", idx + 1, request_error)
+                resp_content = ""
+                usage = {}
+                step_tokens_in = 0
+                step_tokens_out = 0
+            else:
                 step_tokens_in = usage.get("prompt_tokens", 0)
                 step_tokens_out = usage.get("completion_tokens", 0)
                 tokens_in += step_tokens_in
                 tokens_out += step_tokens_out
                 peak = max(peak, step_tokens_in)
                 messages.append({"role": "assistant", "content": resp_content})
-            except Exception as e:
-                logger.error("Request failed at Q%d: %s", idx + 1, e)
-                resp_content = ""
-                usage = {}
-                step_tokens_in = 0
-                step_tokens_out = 0
 
             step_dur = round(time.perf_counter() - step_t0, 2)
             step_end_iso = datetime.now(timezone.utc).isoformat()

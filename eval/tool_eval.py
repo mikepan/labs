@@ -52,16 +52,20 @@ def parse_tool_eval_output(
     """
     scores = data.get("scores", {})
     scenario_results = scores.get("scenario_results", [])
-    max_benchmark_points = len(scenario_results) * 2 if scenario_results else 176
+    # The runner drops endpoint-incompatible scenarios (e.g. tool_choice=required
+    # not enforced) from both numerator and denominator. Mirror that here.
+    excluded_scenarios = set(scores.get("excluded_scenarios") or [])
+    gradable_results = [r for r in scenario_results if r.get("scenario_id") not in excluded_scenarios]
+    max_benchmark_points = int(scores.get("max_points") or len(gradable_results) * 2 or 176)
 
-    earned_points = sum(r.get("points", 0) for r in scenario_results) if scenario_results else scores.get("total_points", 0)
+    earned_points = int(scores["total_points"]) if "total_points" in scores else sum(r.get("points", 0) for r in gradable_results)
     normalized_earned_score = int(round((earned_points / max_benchmark_points) * max_normalized_points)) if max_benchmark_points else 0
     normalized_max_score = int(round(max_normalized_points))
 
     tokens_in = sum(r.get("prompt_tokens", 0) for r in scenario_results) or scores.get("total_tokens", 0)
     tokens_out = sum(r.get("completion_tokens", 0) for r in scenario_results)
-    passed_steps = sum(1 for r in scenario_results if str(r.get("status", "")).lower() == "pass" or r.get("points", 0) == 2)
-    total_steps = len(scenario_results) or 88
+    passed_steps = sum(1 for r in gradable_results if str(r.get("status", "")).lower() == "pass" or r.get("points", 0) == 2)
+    total_steps = len(gradable_results) or 88
 
     # Build scenario step traces for interactive timeline visualization in trace.html
     step_traces = []
@@ -69,7 +73,8 @@ def parse_tool_eval_output(
         sc_id = r.get("scenario_id", f"TC-{idx + 1:02d}")
         sc_points = r.get("points", 0)
         sc_status = str(r.get("status", "")).lower()
-        is_passed = (sc_status == "pass") or (sc_points > 0)
+        excluded = sc_id in excluded_scenarios
+        is_passed = not excluded and ((sc_status == "pass") or (sc_points > 0))
         sc_dur = r.get("duration_seconds", 0.0)
         sc_prompt = r.get("expected_behavior") or r.get("summary") or f"Scenario {sc_id}"
         sc_events = []
@@ -87,9 +92,9 @@ def parse_tool_eval_output(
             "step_index": idx,
             "step_name": f"{sc_id}: {r.get('summary', '') or sc_prompt}",
             "prompt": sc_prompt,
-            "point": 2,
+            "point": 0 if excluded else 2,
             "earned_score": sc_points,
-            "max_score": 2,
+            "max_score": 0 if excluded else 2,
             "start_time": "",
             "end_time": "",
             "tokens_in": r.get("prompt_tokens", 0),
@@ -99,11 +104,13 @@ def parse_tool_eval_output(
             "used_hint": False,
             "events": sc_events,
             "evaluation": {
-                "passed": is_passed,
+                "passed": True if excluded else is_passed,
                 "score": sc_points,
                 "check_results": [{
-                    "passed": is_passed,
-                    "message": r.get("summary") or r.get("note") or f"Status: {sc_status} ({sc_points}/2 pts)",
+                    "passed": True if excluded else is_passed,
+                    "message": f"Excluded from scoring: {r.get('summary') or sc_id}" if excluded else (
+                        r.get("summary") or r.get("note") or f"Status: {sc_status} ({sc_points}/2 pts)"
+                    ),
                     "details": r.get("note") or "",
                 }],
             },

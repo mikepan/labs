@@ -1419,6 +1419,66 @@ footer a:hover {
   border-radius: 4px;
 }
 
+.compaction-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin: 0.75rem 1rem 0;
+}
+
+.compaction-card {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 8px;
+  padding: 0.6rem 0.8rem;
+}
+
+.compaction-summary-line {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  color: #92400e;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.compaction-label {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.compaction-reason {
+  color: #b45309;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.compaction-output {
+  margin: 0.65rem 0 0;
+  padding: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  line-height: 1.55;
+  color: var(--text-main);
+}
+
+.eval-abort-note {
+  margin-bottom: 0.65rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 6px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
 .eval-assertions-summary {
   font-size: 0.875rem;
   line-height: 1.5;

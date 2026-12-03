@@ -27,9 +27,10 @@ DEFAULT_TEMPLATE_TAG = "eval-base-harness:latest"
 DEFAULT_OPENCODE_PORT = 4096
 DEFAULT_PI_PORT = 4097
 
-# Timeout Defaults (in minutes)
+# Timeout Defaults
 DEFAULT_MAX_STEP_TIMEOUT_MINUTES = 60     # Safety maximum ceiling per step
-DEFAULT_IDLE_TIMEOUT_MINUTES = 5       # Max cold prefill + reasoning baseline at high context
+DEFAULT_IDLE_TIMEOUT_SECONDS = 200        # Max gap between model events before nudging or aborting
+DEFAULT_TOOL_TIMEOUT_SECONDS = 600        # Max runtime for a single tool execution
 DEFAULT_API_TIMEOUT_SECONDS = 30        # Standard internal API timeout for in-sandbox services
 
 # Evaluation & Scoring Defaults

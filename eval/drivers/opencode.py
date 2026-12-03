@@ -22,7 +22,8 @@ from eval.common import (
 from eval.results import resolve_model_info
 from eval.config import (
     DEFAULT_CONTEXT_WINDOW,
-    DEFAULT_IDLE_TIMEOUT_MINUTES,
+    DEFAULT_IDLE_TIMEOUT_SECONDS,
+    DEFAULT_TOOL_TIMEOUT_SECONDS,
     DEFAULT_MAX_OUTPUT_TOKENS,
     DEFAULT_MAX_STEP_TIMEOUT_MINUTES,
     DEFAULT_NUDGE_REPEAT_THRESHOLD,
@@ -152,9 +153,10 @@ class OpenCodeDriver(HarnessDriver):
         prompt: str,
         model_name: str,
         timeout: int = int(DEFAULT_MAX_STEP_TIMEOUT_MINUTES * 60),
-        idle_timeout: int = int(DEFAULT_IDLE_TIMEOUT_MINUTES * 60),
+        idle_timeout: int = DEFAULT_IDLE_TIMEOUT_SECONDS,
         reasoning_effort: str | None = None,
         allow_nudge: bool = True,
+        tool_timeout: int = DEFAULT_TOOL_TIMEOUT_SECONDS,
     ) -> TurnData:
         """Send prompt to OpenCode, monitor activity with idle timeout, and return normalized TurnData."""
         # Get message count before sending
@@ -331,6 +333,7 @@ def sse_watcher():
             time.sleep(1.0)
 
 seen_tool_ids = set()
+running_tools = {{}}
 last_tool_signature = None
 repeated_tool_count = 0
 intervention = None
@@ -399,9 +402,14 @@ while not done_event.wait(timeout=1.0):
                         if part.get("type") != "tool":
                             continue
                         state = part.get("state", {{}})
+                        call_id = part.get("callID")
+                        if call_id:
+                            if state.get("status") == "running":
+                                running_tools.setdefault(call_id, now)
+                            else:
+                                running_tools.pop(call_id, None)
                         if state.get("status") not in ("completed", "error"):
                             continue
-                        call_id = part.get("callID")
                         if not call_id or call_id in seen_tool_ids:
                             continue
                         seen_tool_ids.add(call_id)
@@ -441,7 +449,12 @@ while not done_event.wait(timeout=1.0):
         print(f"TIMEOUT:Step execution exceeded maximum ceiling of {{int({timeout} // 60)}} minutes ({{total_elapsed:.1f}}s elapsed)", file=sys.stderr)
         sys.exit(1)
 
-    if idle_elapsed > {idle_timeout}:
+    if running_tools:
+        oldest_tool = min(running_tools.values())
+        if now - oldest_tool > {tool_timeout}:
+            print(f"TIMEOUT:Tool execution exceeded {tool_timeout}s without completing", file=sys.stderr)
+            sys.exit(1)
+    elif idle_elapsed > {idle_timeout}:
         print(f"TIMEOUT:Agent stalled: No activity received for {{idle_elapsed:.1f}}s (idle timeout of {{int({idle_timeout})}}s based on max prefill)", file=sys.stderr)
         sys.exit(1)
 

@@ -48,7 +48,7 @@ from eval.common import (
 from eval.config import (
     API_BASE_URL,
     DEFAULT_HINT_SCORE_FACTOR,
-    DEFAULT_IDLE_TIMEOUT_MINUTES,
+    DEFAULT_IDLE_TIMEOUT_SECONDS,
     DEFAULT_MAX_STEP_TIMEOUT_MINUTES,
     DEFAULT_DIRECT_BENCHMARK_PARALLEL,
     TESTS_DIR,
@@ -302,7 +302,7 @@ def run_test_suite_on_agent(
             step_name = step.name or f"Step {idx + 1}"
             step_point = step.point
             step_timeout_seconds = int(DEFAULT_MAX_STEP_TIMEOUT_MINUTES * 60)
-            step_idle_seconds = int(DEFAULT_IDLE_TIMEOUT_MINUTES * 60)
+            step_idle_seconds = DEFAULT_IDLE_TIMEOUT_SECONDS
 
             h_logger.info("--- [Step %d/%d] %s (point=%s, timeout=%ss, idle_timeout=%ss) ---",
                           idx + 1, len(test_obj.steps), step_name, step_point, step_timeout_seconds, step_idle_seconds)

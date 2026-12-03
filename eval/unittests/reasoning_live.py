@@ -29,7 +29,7 @@ from eval.common import (
 )
 from eval.config import (
     API_BASE_URL,
-    DEFAULT_IDLE_TIMEOUT_MINUTES,
+    DEFAULT_IDLE_TIMEOUT_SECONDS,
     DEFAULT_MAX_STEP_TIMEOUT_MINUTES,
 )
 from eval.drivers import get_driver
@@ -227,7 +227,7 @@ class TestReasoningEffortLive(unittest.TestCase):
                                 prompt,
                                 active_model,
                                 timeout=int(DEFAULT_MAX_STEP_TIMEOUT_MINUTES * 60),
-                                idle_timeout=int(DEFAULT_IDLE_TIMEOUT_MINUTES * 60),
+                                idle_timeout=DEFAULT_IDLE_TIMEOUT_SECONDS,
                                 reasoning_effort=effort,
                             )
                         except Exception as exc:

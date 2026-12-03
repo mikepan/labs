@@ -24,7 +24,8 @@ from eval.results import resolve_model_info
 from eval.config import (
     DEFAULT_COMPACTION_KEEP_RECENT_TOKENS,
     DEFAULT_CONTEXT_WINDOW,
-    DEFAULT_IDLE_TIMEOUT_MINUTES,
+    DEFAULT_IDLE_TIMEOUT_SECONDS,
+    DEFAULT_TOOL_TIMEOUT_SECONDS,
     DEFAULT_MAX_OUTPUT_TOKENS,
     DEFAULT_MAX_STEP_TIMEOUT_MINUTES,
     DEFAULT_NUDGE_REPEAT_THRESHOLD,
@@ -106,9 +107,11 @@ class PiDriver(HarnessDriver):
         prompt: str,
         model_name: str,
         timeout: int = int(DEFAULT_MAX_STEP_TIMEOUT_MINUTES * 60),
-        idle_timeout: int = int(DEFAULT_IDLE_TIMEOUT_MINUTES * 60),
+        idle_timeout: int = DEFAULT_IDLE_TIMEOUT_SECONDS,
         reasoning_effort: str | None = None,
         allow_nudge: bool = True,
+        tool_timeout: int = DEFAULT_TOOL_TIMEOUT_SECONDS,
+        allow_idle_nudge: bool = True,
     ) -> TurnData:
         """Send prompt to Pi, wait for completion, return normalized TurnData."""
         step_start_iso = datetime.now(timezone.utc).isoformat()
@@ -116,6 +119,8 @@ class PiDriver(HarnessDriver):
             "prompt": prompt,
             "timeout": timeout,
             "idle_timeout": idle_timeout,
+            "tool_timeout": tool_timeout,
+            "allow_idle_nudge": allow_idle_nudge,
         })
         script = f"""import urllib.request, urllib.error, socket, json, sys
 payload = sys.stdin.read().encode('utf-8')
@@ -150,6 +155,29 @@ except Exception as e:
         response_data = sandbox.exec_python_json(script, stdin=payload_json, label="Pi message")
         turn_dict = response_data.get("turn", response_data)
         turn = self._turn_dict_to_turndata(turn_dict, step_start_iso)
+
+        idle_nudge = turn_dict.get("idle_nudge") if isinstance(turn_dict, dict) else None
+        if allow_idle_nudge and idle_nudge:
+            nudge = "hello?? continue the previous instruction"
+            logger.warning("Model idle for %ss; nudging agent: %s", idle_timeout, nudge)
+            turn.events.append({
+                "type": "user",
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "content": nudge,
+            })
+            nudge_turn = self.send_prompt(
+                sandbox,
+                session_id,
+                nudge,
+                model_name,
+                timeout=timeout,
+                idle_timeout=idle_timeout,
+                reasoning_effort=reasoning_effort,
+                allow_nudge=allow_nudge,
+                tool_timeout=tool_timeout,
+                allow_idle_nudge=False,
+            )
+            turn.merge(nudge_turn)
 
         intervention = turn_dict.get("intervention") if isinstance(turn_dict, dict) else None
         if allow_nudge and intervention:
@@ -308,8 +336,8 @@ EOF
 import http.server
 import json
 import os
+import queue
 import re
-import select
 import subprocess
 import sys
 import threading
@@ -385,6 +413,16 @@ class PiSession:
             bufsize=1,
             env=env,
         )
+        self.events_queue = queue.Queue()
+        threading.Thread(target=self._read_stdout, args=(self.proc.stdout, self.events_queue), daemon=True).start()
+
+    def _read_stdout(self, stdout, events_queue):
+        """Continuously drain pi stdout into a queue so buffered lines are never missed."""
+        try:
+            for line in stdout:
+                events_queue.put(line)
+        except Exception:
+            pass
 
     def abort(self):
         try:
@@ -395,21 +433,21 @@ class PiSession:
             pass
 
     def _drain_output(self, timeout_sec=0.2):
-        """Drain any leftover stdout data to prevent RPC message desynchronization."""
-        if not self.proc or not self.proc.stdout:
-            return
+        """Drain buffered stdout lines to prevent RPC message desynchronization."""
+        end = time.time() + timeout_sec
         while True:
-            rlist, _, _ = select.select([self.proc.stdout], [], [], timeout_sec)
-            if not rlist:
+            remaining = end - time.time()
+            if remaining <= 0:
                 break
-            line = self.proc.stdout.readline()
-            if not line:
+            try:
+                line = self.events_queue.get(timeout=remaining)
+            except queue.Empty:
                 break
             line_str = line.strip()
             if line_str:
                 sys.stderr.write(f"[pi_rpc_drain] {{line_str[:200]}}\\n")
 
-    def send_prompt(self, prompt, timeout=7200, idle_timeout=360):
+    def send_prompt(self, prompt, timeout=7200, idle_timeout=200, tool_timeout=600, allow_idle_nudge=True):
         with self.lock:
             if not self.proc or self.proc.poll() is not None:
                 sys.stderr.write(f"[pi_server] Respawning died pi process\\n")
@@ -450,6 +488,8 @@ class PiSession:
             repeated_tool_count = 0
             intervention = None
             nudge_deadline = None
+            idle_nudged = False
+            idle_nudge_deadline = None
             try:
                 while True:
                     if nudge_deadline is not None and time.time() > nudge_deadline:
@@ -462,19 +502,45 @@ class PiSession:
                         self._start_process()
                         raise TimeoutError(f"Pi execution exceeded maximum ceiling of {{timeout // 60}} minutes ({{elapsed:.1f}}s elapsed).")
 
-                    if idle_elapsed > idle_timeout:
-                        sys.stderr.write(f"[pi_server] Idle timeout reached ({{idle_elapsed:.1f}}s > {{idle_timeout}}s with no progress), resetting process\\n")
-                        self._start_process()
-                        raise TimeoutError(f"Agent stalled: No activity received for {{idle_elapsed:.1f}}s (idle timeout of {{idle_timeout}}s based on max prefill).")
+                    if idle_nudge_deadline is not None and time.time() > idle_nudge_deadline:
+                        sys.stderr.write("[pi_server] Idle nudge did not settle; returning partial turn\\n")
+                        break
 
-                    # Non-blocking or timed read
-                    rlist, _, _ = select.select([self.proc.stdout], [], [], 1.0)
-                    if not rlist:
+                    running_tools = [tc for tc in tool_calls_map.values() if tc.get("status") == "running"]
+                    if idle_nudged:
+                        pass
+                    elif running_tools:
+                        oldest_tool = min(tc.get("start_time", start_time) for tc in running_tools)
+                        if time.time() - oldest_tool > tool_timeout:
+                            sys.stderr.write(f"[pi_server] Tool execution exceeded {{tool_timeout}}s without completing; aborting\\n")
+                            try:
+                                self.proc.stdin.write(json.dumps({{"type": "abort"}}) + "\\n")
+                                self.proc.stdin.flush()
+                            except Exception:
+                                pass
+                            raise TimeoutError(f"Tool execution exceeded {{tool_timeout}}s without completing.")
+                    elif idle_elapsed > idle_timeout:
+                        if allow_idle_nudge:
+                            idle_nudged = True
+                            idle_nudge_deadline = time.time() + 15
+                            sys.stderr.write(f"[pi_server] Model idle for {{idle_elapsed:.1f}}s; nudging agent to continue\\n")
+                            try:
+                                self.proc.stdin.write(json.dumps({{"type": "abort"}}) + "\\n")
+                                self.proc.stdin.flush()
+                            except Exception:
+                                pass
+                        else:
+                            sys.stderr.write(f"[pi_server] Idle timeout reached ({{idle_elapsed:.1f}}s > {{idle_timeout}}s with no progress), resetting process\\n")
+                            self._start_process()
+                            raise TimeoutError(f"Agent stalled: No activity received for {{idle_elapsed:.1f}}s (idle timeout of {{idle_timeout}}s based on max prefill).")
+
+                    # Timed read from the reader thread (avoids select-on-buffered-stdout races)
+                    try:
+                        line = self.events_queue.get(timeout=1.0)
+                    except queue.Empty:
                         if self.proc.poll() is not None:
                             raise RuntimeError(f"Pi process exited prematurely with code {{self.proc.returncode}}")
                         continue
-
-                    line = self.proc.stdout.readline()
                     if not line:
                         if self.proc.poll() is not None:
                             raise RuntimeError(f"Pi process closed stdout with code {{self.proc.returncode}}")
@@ -789,6 +855,7 @@ class PiSession:
                     "content": [{{"type": "text", "text": full_text}}] if full_text else [],
                 }}],
                 "intervention": intervention,
+                "idle_nudge": idle_nudged,
             }}
 
             self.turns.append(turn_data)
@@ -873,10 +940,12 @@ class RequestHandler(http.server.BaseHTTPRequestHandler):
             if not prompt and "parts" in data:
                 prompt = "\\n".join(p.get("text", "") for p in data.get("parts", []) if p.get("type") == "text")
             timeout = int(data.get("timeout", 7200))
-            idle_timeout = int(data.get("idle_timeout", 360))
+            idle_timeout = int(data.get("idle_timeout", 200))
+            tool_timeout = int(data.get("tool_timeout", 600))
+            allow_idle_nudge = bool(data.get("allow_idle_nudge", True))
 
             try:
-                turn = session.send_prompt(prompt, timeout=timeout, idle_timeout=idle_timeout)
+                turn = session.send_prompt(prompt, timeout=timeout, idle_timeout=idle_timeout, tool_timeout=tool_timeout, allow_idle_nudge=allow_idle_nudge)
                 self._send_json({{"status": "ok", "turn": turn}})
             except TimeoutError as te:
                 self.send_error(504, str(te))

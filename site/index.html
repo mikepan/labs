@@ -151,8 +151,16 @@
         <!-- Top Chart 2: Task Speed Leaderboard -->
         <div class="chart-card">
           <div class="chart-header">
-            <h3 class="chart-title">Task Speed Leaderboard</h3>
-            <p class="chart-desc">Comparing execution speed (tasks/hr) across evaluated model configurations.</p>
+            <div class="chart-header-left">
+              <h3 class="chart-title">Task Speed Leaderboard</h3>
+              <p class="chart-desc">Completion-weighted speed (solved-task equivalents/hr) across evaluated model configurations.</p>
+            </div>
+            <div class="chart-header-right">
+              <div class="toggle-group">
+                <button type="button" class="toggle-btn" id="speed-frontier-toggle" aria-pressed="false"
+                  title="Include API-hosted frontier models (OpenRouter) in the ranking">Include frontier models</button>
+              </div>
+            </div>
           </div>
           <div id="chart-model-speed" class="chart-container chart-container--compact"></div>
         </div>
@@ -371,9 +379,9 @@
               <li><strong>Automated Verification:</strong> Deterministic checks include git diff line verification,
                 file-format assertions, syntax validation, automated unit tests, and exact-answer scoring for Trivia and
                 SimpleBench.</li>
-              <li><strong>Task Speed (Tasks/hr):</strong> Throughput — the eight-task suite divided by total wall-clock
-                run time. It measures how quickly a configuration gets through the fixed workload, not how many tasks
-                it solves correctly.</li>
+              <li><strong>Task Speed (Tasks/hr):</strong> Completion-weighted throughput — the eight-task suite's
+                average completion score divided by total wall-clock run time. A configuration only earns speed for
+                the work it actually solves, so failing fast does not rank well.</li>
               <li><strong>Intelligence Density (Score/GB):</strong> Measures model size efficiency by normalizing
                 average task score against peak run memory consumption.</li>
               <li><strong>Trace Logging:</strong> Every evaluation run generates an execution trace

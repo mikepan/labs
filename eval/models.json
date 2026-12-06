@@ -1,5 +1,5 @@
 {
-  "Gemini-4-Hydrogen-OpenRouter": {
+  "Gemini-4-Hydrogen": {
     "disabled": true,
     "provider": "openrouter",
     "model-id": "google/gemini-4-hydrogen",
@@ -21,7 +21,7 @@
       "medium"
     ]
   },
-  "Claude-Sonnet-5.5-OpenRouter": {
+  "Claude-Sonnet-5.5": {
     "disabled": true,
     "provider": "openrouter",
     "model-id": "anthropic/claude-sonnet-5.5",
@@ -43,7 +43,7 @@
       "high"
     ]
   },
-  "DeepSeek-V4.1-Flash-1017-OpenRouter": {
+  "DeepSeek-V4.1-Flash-1017": {
     "disabled": true,
     "provider": "openrouter",
     "model-id": "deepseek/deepseek-v4.1-flash-1017",

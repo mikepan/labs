@@ -104,7 +104,7 @@
           "task_speed": {
             "type": "number",
             "minimum": 0,
-            "description": "Task throughput in tasks/hr"
+            "description": "Completion-weighted task throughput in solved-equivalent tasks/hr"
           },
           "intelligence_density": {
             "type": "number",

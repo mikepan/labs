@@ -153,16 +153,52 @@ uv run simplebench --limit 3
 uv run benchmark --model Qwen3.8-27B-NVFP4-low --runs 2
 ```
 
-`benchmark` also has a concurrency sweep over a four-prompt matrix: one prose
-description plus `refactor`, `tests`, and `translate` tasks that ask for
-code-only output. Each prompt gets its own warmup, and the reported throughput
-is the mean across prompts.
+`benchmark` also has a concurrency sweep over a sixteen-prompt Kotlin matrix:
+four sources (the Android camera app plus algorithms, coroutines, and Compose
+fixtures) each paired with `describe`, `refactor`, `tests`, and `translate`
+instructions. Every level covers the whole matrix, but each concurrent slot
+gets a distinct prompt; at `c16` one batch is the entire prompt set instead of
+sixteen copies of the same prefix. The reported throughput is the combined
+decode rate across every batch at that level.
 
 ```bash
-uv run benchmark --model Qwen3.8-27B-NVFP4-low \
-  --concurrency 1 2 3 4 --runs 2 --context-pressure 0 \
-  --speculative-config '{"method":"mtp","num_speculative_tokens":4}' \
-  --json-output /tmp/code-mtp4.json
+uv run benchmark --model Qwen3.8-27B-NVFP4-low --reasoning low --no-speculative \
+  --concurrency 1 4 16 --runs 2 --context-pressure 0 \
+  --json-output /tmp/code-c16.json
+```
+
+Limit the matrix with `--prompt`, for example
+`--prompt camera-refactor algorithms-tests`.
+
+### 7. Prose vs Code Workload Scaling
+Launches a model without speculative decoding and runs the Kotlin prompt
+benchmark at c1, c2, c4, c8, c16 and c32 twice: once for prose `describe` prompts and
+once for code `refactor`/`tests`/`translate` prompts. The two direct runs share
+one chart:
+
+```bash
+uv run workload-compare --model Qwen3.8-27B-NVFP4-low
+```
+
+This writes `site/results/workload-scaling.{json,md,png}`. Render the square
+dark-mode summary card from the same JSON with:
+
+```bash
+uv run workload-card
+```
+
+It writes `blog/workload-scaling-card.{html,png}` (1600×1600).
+
+### 8. MTP Draft-Token Scaling
+Runs the mixed 16-prompt Kotlin workload at each concurrency level for MTP
+draft-token counts 1, 2 and 3, then renders the shared card against the no-MTP
+baseline:
+
+```bash
+uv run mtp-sweep --mtp 1 2 3
+uv run workload-card --summary site/results/mtp-scaling.json \
+  --html blog/mtp-scaling-card.html \
+  --png blog/mtp-scaling-card.png
 ```
 
 ### OpenRouter Models
@@ -176,16 +212,16 @@ benchmarks run 4 concurrent questions unless `--sequential` is passed.
 export OPENROUTER_API_KEY='sk-or-v1-...'
 
 # Direct benchmark smoke test
-uv run harness --model DeepSeek-V4.1-Flash-1017-OpenRouter --test simplebench --harness pi
+uv run harness --model DeepSeek-V4.1-Flash-1017 --test simplebench --harness pi
 
 # Full evaluation (all harnesses, all tests)
-uv run eval --model DeepSeek-V4.1-Flash-1017-OpenRouter
+uv run eval --model DeepSeek-V4.1-Flash-1017
 ```
 
 Each OpenRouter evaluation records `cost_usd`, the sum of OpenRouter's
 `usage.cost` across every request in the run.
 
-### 7. Live Reasoning Matrix
+### 9. Live Reasoning Matrix
 ```bash
 # Fast suite: normal invocation never runs the live model matrix
 uv run test
@@ -197,7 +233,7 @@ uv run test full
 uv run test full --models all --samples 5
 ```
 
-### 8. Results & Web Dashboard
+### 10. Results & Web Dashboard
 ```bash
 # Spot failure patterns across runs
 uv run test-analyzer

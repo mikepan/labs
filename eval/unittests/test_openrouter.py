@@ -53,7 +53,7 @@ class TestModelMetadata(unittest.TestCase):
             "memory-gb": 0,
         }
         meta = get_model_metadata(
-            "DeepSeek-V4.1-Flash-1017-OpenRouter",
+            "DeepSeek-V4.1-Flash-1017",
             base_url="http://127.0.0.1:1",
             reasoning_effort="high",
             model_config=config,

@@ -103,6 +103,17 @@ function initDashboard(data) {
   renderHarnessPieCharts(evaluations);
   renderLeaderboard(models);
 
+  // Toggle frontier (API-hosted) models in the task speed ranking.
+  const frontierToggle = document.getElementById('speed-frontier-toggle');
+  if (frontierToggle) {
+    frontierToggle.addEventListener('click', () => {
+      const includeFrontier = frontierToggle.getAttribute('aria-pressed') !== 'true';
+      frontierToggle.setAttribute('aria-pressed', String(includeFrontier));
+      frontierToggle.classList.toggle('active', includeFrontier);
+      renderModelSpeedChart(evaluations, includeFrontier);
+    });
+  }
+
   // Bind toggle buttons for Top Scatter Chart (Time View vs Size View)
   const viewToggleGroup = document.getElementById('scatter-view-toggle') || document.getElementById('scatter-toggle-group');
   if (viewToggleGroup) {
@@ -348,12 +359,13 @@ function renderRankingBarChart(containerId, evaluations, options) {
   });
 }
 
-function renderModelSpeedChart(evaluations) {
+function renderModelSpeedChart(evaluations, includeFrontier = false) {
   renderRankingBarChart('chart-model-speed', evaluations, {
     metricKey: 'taskSpeed',
     yAxisName: 'Task Speed',
     gradientColors: ['#ea580c', '#fb923c'],
-    hoverColor: '#c2410c'
+    hoverColor: '#c2410c',
+    filterFn: m => includeFrontier || !isFrontierModel(m)
   });
 }
 
@@ -775,6 +787,13 @@ const CLOSED_WEIGHT_SYMBOL = `path://${CLOSED_WEIGHT_PATH}`;
 const CLOSED_WEIGHT_LEGEND_PATH = 'M15.36 0 A6.11 6.11 0 0 1 24 8.64 L20.64 12 L24 15.36 A6.11 6.11 0 0 1 15.36 24 L12 20.64 L8.64 24 A6.11 6.11 0 0 1 0 15.36 L3.36 12 L0 8.64 A6.11 6.11 0 0 1 8.64 0 L12 3.36 Z';
 const CLOSED_WEIGHT_LEGEND_SYMBOL = `path://${CLOSED_WEIGHT_LEGEND_PATH}`;
 
+/**
+ * Frontier models are API-hosted runs (OpenRouter) rather than locally served weights.
+ */
+function isFrontierModel(metric) {
+  return String(metric.llmServer || '').toLowerCase() === 'openrouter';
+}
+
 function renderTopScatterChart(evaluations, viewMode = 'time', colorMode = 'base_model', weightsMode = 'open') {
   const chartEl = document.getElementById('chart-top-scatter');
   const chart = getOrCreateChart(chartEl);
@@ -796,7 +815,7 @@ function renderTopScatterChart(evaluations, viewMode = 'time', colorMode = 'base
 
   const rawPoints = [];
   allMetrics.forEach((m, idx) => {
-    const isClosedWeight = String(m.llmServer || '').toLowerCase() === 'openrouter';
+    const isClosedWeight = isFrontierModel(m);
     const isSelected = weightsMode === 'all' || weightsMode === (isClosedWeight ? 'closed' : 'open');
     if (viewMode === 'size' && isClosedWeight) return;
 
@@ -983,7 +1002,7 @@ function renderTopScatterChart(evaluations, viewMode = 'time', colorMode = 'base
     },
     grid: isNarrow
       ? { left: 8, right: 16, top: 30, bottom: 58, containLabel: true }
-      : { left: '4%', right: 260, bottom: '12%', top: '8%', containLabel: true },
+      : { left: '4%', right: 320, bottom: '12%', top: '8%', containLabel: true },
     xAxis: {
       type: 'value',
       name: xAxisName,

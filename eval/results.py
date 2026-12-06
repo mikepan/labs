@@ -245,7 +245,8 @@ def save_evaluation_results(
         total_completion += (e_score / m_score * 100.0) if m_score > 0 else 100.0
 
     avg_completion = round(total_completion / num_tests, 1) if num_tests > 0 else 0.0
-    task_speed = round(num_tests / (wall_time_sec / 3600.0), 1) if wall_time_sec > 0 else 1.0
+    solved_equiv = total_completion / 100.0
+    task_speed = round(solved_equiv / (wall_time_sec / 3600.0), 1) if wall_time_sec > 0 else 0.0
     model_mem = meta["memory_gb"]
     intel_density = round(avg_completion / model_mem, 3) if model_mem > 0 else 0.0
 

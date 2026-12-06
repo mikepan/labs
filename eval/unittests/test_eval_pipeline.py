@@ -966,6 +966,24 @@ class TestGitChangeAssert(unittest.TestCase):
         self.assertTrue(git_changes("a.txt", "D").evaluate(self.ws).passed)
 
 
+class TestKotlinPromptMatrix(unittest.TestCase):
+    """The serving benchmark must expose one distinct Kotlin prompt per c16 slot."""
+
+    def test_matrix_has_unique_named_prompts(self):
+        from eval.launch_benchmark import load_prompts
+
+        prompts = load_prompts()
+        names = [prompt["name"] for prompt in prompts]
+        self.assertGreaterEqual(len(names), 16)
+        self.assertEqual(len(names), len(set(names)))
+
+    def test_c16_batch_uses_distinct_prompts(self):
+        from eval.launch_benchmark import load_prompts, select_prompts
+
+        selected = select_prompts(load_prompts(), 16)
+        self.assertEqual(len({prompt["name"] for prompt in selected}), 16)
+
+
 class TestStuckNudge(unittest.TestCase):
     """The loop nudge must name the repeated action and its unchanged result."""
 

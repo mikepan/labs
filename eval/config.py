@@ -12,6 +12,7 @@ REMOTE_HOST = "mike@spark"
 REMOTE_VLLM_DIR = "~/apps/spark-vllm-docker"
 REMOTE_VLLM_IMAGE = "vllm-node"
 API_BASE_URL = "http://spark:8000"
+SYSTEM_CONFIG = "NVIDIA DGX Spark · GB10 · 128 GB unified memory · CUDA 13.0 · vLLM 0.34"
 
 # OpenRouter Configuration
 OPENROUTER_API_BASE = "https://openrouter.ai/api"

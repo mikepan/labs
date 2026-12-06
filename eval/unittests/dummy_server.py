@@ -114,6 +114,7 @@ class DummyServerHandler(http.server.BaseHTTPRequestHandler):
 class ThreadedHTTPServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
     daemon_threads = True
     allow_reuse_address = True
+    request_queue_size = 128
 
 
 def start_dummy_server(host: str = "0.0.0.0", port: int = 0) -> tuple[http.server.HTTPServer, str]:

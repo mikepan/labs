@@ -2,6 +2,414 @@
   "$schema": "../../eval/benchmark-data.schema.json",
   "evaluations": [
     {
+      "eval_id": "520ad9a5-2fa2-48e5-862f-a449be274c8e",
+      "name": "Qwen4-35B-A3B-NVFP4-low",
+      "company": "local-inference-lab",
+      "base_model": "Qwen4-35B-A3B-NVFP4",
+      "kv_quant": "FP8",
+      "context_length": 524288,
+      "memory_gb": 90.5,
+      "benchmark_date": "2026-12-07",
+      "llm_server": "vLLM",
+      "speculative_decoding": "mtp",
+      "harness": "pi",
+      "harness_version": "1.6.0",
+      "reasoning": "low",
+      "launch_config": "vllm serve local-inference-lab/Qwen4-35B-A3B-NVFP4 --enable-prefix-caching --max-num-batched-tokens 4096 --trust-remote-code --tokenizer-mode qwen4 --reasoning-parser qwen4 --tool-call-parser qwen4 --enable-auto-tool-choice --max-num-seqs 16",
+      "intelligence": 86.4,
+      "task_speed": 14.0,
+      "intelligence_density": 0.955,
+      "wall_time_sec": 1771.87,
+      "test_results": {
+        "multilingual_science_presentation": {
+          "name": "multilingual_science_presentation",
+          "earned_score": 8,
+          "max_score": 8,
+          "run_time_sec": 354.43,
+          "tokens_in": 223931,
+          "tokens_out": 13921,
+          "peak_context_tokens": 16542,
+          "context_used_pct": 3.16
+        },
+        "data_analytics": {
+          "name": "data_analytics",
+          "earned_score": 10,
+          "max_score": 10,
+          "run_time_sec": 124.06,
+          "tokens_in": 127895,
+          "tokens_out": 4336,
+          "peak_context_tokens": 10829,
+          "context_used_pct": 2.07
+        },
+        "kotlin_code": {
+          "name": "kotlin_code",
+          "earned_score": 10,
+          "max_score": 10,
+          "run_time_sec": 335.38,
+          "tokens_in": 448170,
+          "tokens_out": 11018,
+          "peak_context_tokens": 34225,
+          "context_used_pct": 6.53
+        },
+        "normal_map_classification": {
+          "name": "normal_map_classification",
+          "earned_score": 10,
+          "max_score": 10,
+          "run_time_sec": 1071.84,
+          "tokens_in": 1836859,
+          "tokens_out": 30797,
+          "peak_context_tokens": 100010,
+          "context_used_pct": 19.08
+        },
+        "chess_movegen": {
+          "name": "chess_movegen",
+          "earned_score": 6,
+          "max_score": 10,
+          "run_time_sec": 679.42,
+          "tokens_in": 505221,
+          "tokens_out": 27853,
+          "peak_context_tokens": 33298,
+          "context_used_pct": 6.35
+        },
+        "trivia": {
+          "name": "trivia",
+          "earned_score": 16.8,
+          "max_score": 20.0,
+          "run_time_sec": 102.14,
+          "tokens_in": 81108,
+          "tokens_out": 18872,
+          "peak_context_tokens": 2501,
+          "context_used_pct": 0.0
+        },
+        "tool-eval-bench": {
+          "name": "tool-eval-bench",
+          "earned_score": 35,
+          "max_score": 40,
+          "run_time_sec": 187.56,
+          "tokens_in": 487641,
+          "tokens_out": 36064,
+          "peak_context_tokens": 0,
+          "context_used_pct": 0.0
+        },
+        "simplebench": {
+          "name": "simplebench",
+          "earned_score": 12.0,
+          "max_score": 20.0,
+          "run_time_sec": 83.93,
+          "tokens_in": 2418,
+          "tokens_out": 10384,
+          "peak_context_tokens": 336,
+          "context_used_pct": 0.0
+        }
+      }
+    },
+    {
+      "eval_id": "9610f2a6-a862-40b8-bdc2-878473cba0b8",
+      "name": "Qwen4-35B-A3B-NVFP4-low",
+      "company": "local-inference-lab",
+      "base_model": "Qwen4-35B-A3B-NVFP4",
+      "kv_quant": "FP8",
+      "context_length": 524288,
+      "memory_gb": 90.5,
+      "benchmark_date": "2026-12-07",
+      "llm_server": "vLLM",
+      "speculative_decoding": "mtp",
+      "harness": "opencode cli",
+      "harness_version": "1.19.6",
+      "reasoning": "low",
+      "launch_config": "vllm serve local-inference-lab/Qwen4-35B-A3B-NVFP4 --enable-prefix-caching --max-num-batched-tokens 4096 --trust-remote-code --tokenizer-mode qwen4 --reasoning-parser qwen4 --tool-call-parser qwen4 --enable-auto-tool-choice --max-num-seqs 16",
+      "intelligence": 63.9,
+      "task_speed": 10.7,
+      "intelligence_density": 0.706,
+      "wall_time_sec": 1716.85,
+      "test_results": {
+        "multilingual_science_presentation": {
+          "name": "multilingual_science_presentation",
+          "earned_score": 8,
+          "max_score": 8,
+          "run_time_sec": 440.89,
+          "tokens_in": 470364,
+          "tokens_out": 16409,
+          "peak_context_tokens": 26094,
+          "context_used_pct": 4.98
+        },
+        "data_analytics": {
+          "name": "data_analytics",
+          "earned_score": 10,
+          "max_score": 10,
+          "run_time_sec": 117.94,
+          "tokens_in": 343222,
+          "tokens_out": 3684,
+          "peak_context_tokens": 22627,
+          "context_used_pct": 4.32
+        },
+        "kotlin_code": {
+          "name": "kotlin_code",
+          "earned_score": 0,
+          "max_score": 10,
+          "run_time_sec": 107.94,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "peak_context_tokens": 0,
+          "context_used_pct": 0.0
+        },
+        "normal_map_classification": {
+          "name": "normal_map_classification",
+          "earned_score": 0,
+          "max_score": 10,
+          "run_time_sec": 1127.12,
+          "tokens_in": 388432,
+          "tokens_out": 27181,
+          "peak_context_tokens": 70465,
+          "context_used_pct": 13.44
+        },
+        "chess_movegen": {
+          "name": "chess_movegen",
+          "earned_score": 8,
+          "max_score": 10,
+          "run_time_sec": 743.46,
+          "tokens_in": 535602,
+          "tokens_out": 29817,
+          "peak_context_tokens": 43569,
+          "context_used_pct": 8.31
+        },
+        "trivia": {
+          "name": "trivia",
+          "earned_score": 16.8,
+          "max_score": 20.0,
+          "run_time_sec": 102.14,
+          "tokens_in": 81108,
+          "tokens_out": 18872,
+          "peak_context_tokens": 2501,
+          "context_used_pct": 0.0
+        },
+        "tool-eval-bench": {
+          "name": "tool-eval-bench",
+          "earned_score": 35,
+          "max_score": 40,
+          "run_time_sec": 187.56,
+          "tokens_in": 487641,
+          "tokens_out": 36064,
+          "peak_context_tokens": 0,
+          "context_used_pct": 0.0
+        },
+        "simplebench": {
+          "name": "simplebench",
+          "earned_score": 12.0,
+          "max_score": 20.0,
+          "run_time_sec": 83.93,
+          "tokens_in": 2418,
+          "tokens_out": 10384,
+          "peak_context_tokens": 336,
+          "context_used_pct": 0.0
+        }
+      }
+    },
+    {
+      "eval_id": "75e48a33-bb12-485f-8f3c-bcf1e3cd72e4",
+      "name": "Qwen4-35B-A3B-NVFP4-high",
+      "company": "local-inference-lab",
+      "base_model": "Qwen4-35B-A3B-NVFP4",
+      "kv_quant": "FP8",
+      "context_length": 524288,
+      "memory_gb": 90.5,
+      "benchmark_date": "2026-12-07",
+      "llm_server": "vLLM",
+      "speculative_decoding": "mtp",
+      "harness": "pi",
+      "harness_version": "1.6.0",
+      "reasoning": "high",
+      "launch_config": "vllm serve local-inference-lab/Qwen4-35B-A3B-NVFP4 --enable-prefix-caching --max-num-batched-tokens 4096 --trust-remote-code --tokenizer-mode qwen4 --reasoning-parser qwen4 --tool-call-parser qwen4 --enable-auto-tool-choice --max-num-seqs 16",
+      "intelligence": 78.5,
+      "task_speed": 4.8,
+      "intelligence_density": 0.867,
+      "wall_time_sec": 4697.2,
+      "test_results": {
+        "multilingual_science_presentation": {
+          "name": "multilingual_science_presentation",
+          "earned_score": 8,
+          "max_score": 8,
+          "run_time_sec": 413.51,
+          "tokens_in": 309979,
+          "tokens_out": 15966,
+          "peak_context_tokens": 20283,
+          "context_used_pct": 3.87
+        },
+        "data_analytics": {
+          "name": "data_analytics",
+          "earned_score": 8,
+          "max_score": 10,
+          "run_time_sec": 97.51,
+          "tokens_in": 68637,
+          "tokens_out": 3421,
+          "peak_context_tokens": 8670,
+          "context_used_pct": 1.65
+        },
+        "kotlin_code": {
+          "name": "kotlin_code",
+          "earned_score": 10,
+          "max_score": 10,
+          "run_time_sec": 506.92,
+          "tokens_in": 390684,
+          "tokens_out": 20288,
+          "peak_context_tokens": 42992,
+          "context_used_pct": 8.2
+        },
+        "normal_map_classification": {
+          "name": "normal_map_classification",
+          "earned_score": 10,
+          "max_score": 10,
+          "run_time_sec": 2686.72,
+          "tokens_in": 3868327,
+          "tokens_out": 89659,
+          "peak_context_tokens": 174449,
+          "context_used_pct": 33.27
+        },
+        "chess_movegen": {
+          "name": "chess_movegen",
+          "earned_score": 0,
+          "max_score": 10,
+          "run_time_sec": 3271.76,
+          "tokens_in": 180049,
+          "tokens_out": 10394,
+          "peak_context_tokens": 14142,
+          "context_used_pct": 2.7
+        },
+        "trivia": {
+          "name": "trivia",
+          "earned_score": 17.1,
+          "max_score": 20.0,
+          "run_time_sec": 156.97,
+          "tokens_in": 91351,
+          "tokens_out": 37702,
+          "peak_context_tokens": 2631,
+          "context_used_pct": 0.0
+        },
+        "tool-eval-bench": {
+          "name": "tool-eval-bench",
+          "earned_score": 37,
+          "max_score": 40,
+          "run_time_sec": 205.53,
+          "tokens_in": 485075,
+          "tokens_out": 42769,
+          "peak_context_tokens": 0,
+          "context_used_pct": 0.0
+        },
+        "simplebench": {
+          "name": "simplebench",
+          "earned_score": 14.0,
+          "max_score": 20.0,
+          "run_time_sec": 128.03,
+          "tokens_in": 2418,
+          "tokens_out": 17692,
+          "peak_context_tokens": 336,
+          "context_used_pct": 0.0
+        }
+      }
+    },
+    {
+      "eval_id": "b0346e4a-eda2-454f-9b49-c12d46b3dc13",
+      "name": "Qwen4-35B-A3B-NVFP4-high",
+      "company": "local-inference-lab",
+      "base_model": "Qwen4-35B-A3B-NVFP4",
+      "kv_quant": "FP8",
+      "context_length": 524288,
+      "memory_gb": 90.5,
+      "benchmark_date": "2026-12-07",
+      "llm_server": "vLLM",
+      "speculative_decoding": "mtp",
+      "harness": "opencode cli",
+      "harness_version": "1.19.6",
+      "reasoning": "high",
+      "launch_config": "vllm serve local-inference-lab/Qwen4-35B-A3B-NVFP4 --enable-prefix-caching --max-num-batched-tokens 4096 --trust-remote-code --tokenizer-mode qwen4 --reasoning-parser qwen4 --tool-call-parser qwen4 --enable-auto-tool-choice --max-num-seqs 16",
+      "intelligence": 82.2,
+      "task_speed": 6.2,
+      "intelligence_density": 0.908,
+      "wall_time_sec": 3816.33,
+      "test_results": {
+        "multilingual_science_presentation": {
+          "name": "multilingual_science_presentation",
+          "earned_score": 8,
+          "max_score": 8,
+          "run_time_sec": 645.95,
+          "tokens_in": 439991,
+          "tokens_out": 24381,
+          "peak_context_tokens": 36076,
+          "context_used_pct": 6.88
+        },
+        "data_analytics": {
+          "name": "data_analytics",
+          "earned_score": 10,
+          "max_score": 10,
+          "run_time_sec": 1671.61,
+          "tokens_in": 1659087,
+          "tokens_out": 69037,
+          "peak_context_tokens": 93815,
+          "context_used_pct": 17.89
+        },
+        "kotlin_code": {
+          "name": "kotlin_code",
+          "earned_score": 8,
+          "max_score": 10,
+          "run_time_sec": 1174.73,
+          "tokens_in": 805078,
+          "tokens_out": 48910,
+          "peak_context_tokens": 93609,
+          "context_used_pct": 17.85
+        },
+        "normal_map_classification": {
+          "name": "normal_map_classification",
+          "earned_score": 5.0,
+          "max_score": 10,
+          "run_time_sec": 1631.67,
+          "tokens_in": 2158379,
+          "tokens_out": 72428,
+          "peak_context_tokens": 129244,
+          "context_used_pct": 24.65
+        },
+        "chess_movegen": {
+          "name": "chess_movegen",
+          "earned_score": 8,
+          "max_score": 10,
+          "run_time_sec": 814.01,
+          "tokens_in": 517893,
+          "tokens_out": 36231,
+          "peak_context_tokens": 48280,
+          "context_used_pct": 9.21
+        },
+        "trivia": {
+          "name": "trivia",
+          "earned_score": 17.1,
+          "max_score": 20.0,
+          "run_time_sec": 156.97,
+          "tokens_in": 91351,
+          "tokens_out": 37702,
+          "peak_context_tokens": 2631,
+          "context_used_pct": 0.0
+        },
+        "tool-eval-bench": {
+          "name": "tool-eval-bench",
+          "earned_score": 37,
+          "max_score": 40,
+          "run_time_sec": 205.53,
+          "tokens_in": 485075,
+          "tokens_out": 42769,
+          "peak_context_tokens": 0,
+          "context_used_pct": 0.0
+        },
+        "simplebench": {
+          "name": "simplebench",
+          "earned_score": 14.0,
+          "max_score": 20.0,
+          "run_time_sec": 128.03,
+          "tokens_in": 2418,
+          "tokens_out": 17692,
+          "peak_context_tokens": 336,
+          "context_used_pct": 0.0
+        }
+      }
+    },
+    {
       "eval_id": "8cb4215b-8996-42b5-8df7-6341f5abcda9",
       "name": "diffusiongemma-26B-A4B-IT-NVFP4-off",
       "company": "nvidia",

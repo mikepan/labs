@@ -301,7 +301,7 @@ Qwen3.8-Flash-Next-FP4-Local-low     | 96.8 GB      | 1956.12       | 192864.15 
 Muse-Glimmer-30B-NVFP4-W4A4-low      | 54.5 GB      | 2159.81       | 68122.71       | 20.28      | 17.99       | 8.061        | 1238.0 
 Nemotron-3.5-Lightning-30B-A3B-NVFP4 | 36.2 GB      | 5897.16       | 52111.04       | 87.95      | 80.52       | 3.258        | 3026.0 
 diffusiongemma-26B-A4B-IT-NVFP4      | 39.2 GB      | 3155.95       | 14318.67       | 109.47     | 77.43       | 6.954        | 1630.5 
-Qwen4-35B-A3B-NVFP4                  | 90.8 GB      | 5511.23       | 101168.73      | 50.01      | 47.55       | 3.250        | 3644.0 
+Qwen4-35B-A3B-NVFP4                  | 90.5 GB      | 5435.89       | 196361.03      | 58.62      | 56.43       | 3.210        | 4335.0 
 ========================================================================================================================================
 
 DECODE THROUGHPUT VS PRE-UPGRADE (single-stream tok/s)
@@ -325,7 +325,11 @@ Qwen4-35B-A3B-NVFP4 serving config (single Spark):
   context      --max-model-len 524288 (512k, down from the native 1M)
   kv cache     --kv-cache-memory-bytes 28500000000 -> 2,156,282 tokens = 4.11x concurrency at 512k per request
   batching     --max-num-seqs 16, --max-num-batched-tokens 4096, no --gpu-memory-utilization cap
-  spec decode  MTP, 3 speculative tokens; full CUDA graphs (FULL_AND_PIECEWISE)
+  spec decode  MTP, 1 speculative token; full CUDA graphs (FULL_AND_PIECEWISE)
   parsers      --tokenizer-mode qwen4 --reasoning-parser qwen4 --tool-call-parser qwen4
+MTP x1 vs x3: 58.6 vs 50.0 tok/s. Qwen4 accepts ~2.0 tokens/step and its 3rd draft position only ~7%,
+so the extra draft step costs more than it returns. Its base forward (~23 ms/token) is also ~1.8x slower
+than Qwen3.6-35B-A3B (~13 ms/token) because of per-token n-gram reads from pinned host RAM, the 4-stream
+gated residual around every sublayer, and the QSA indexer.
 
 ========================================================================================================================================

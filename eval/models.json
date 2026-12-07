@@ -180,6 +180,7 @@
   "Qwen4-35B-A3B-NVFP4": {
     "mod": "mods/qwen4",
     "model-arg": "vllm serve local-inference-lab/Qwen4-35B-A3B-NVFP4 --enable-prefix-caching --max-num-batched-tokens 4096 --trust-remote-code --tokenizer-mode qwen4 --reasoning-parser qwen4 --tool-call-parser qwen4 --enable-auto-tool-choice --max-num-seqs 16",
+    "model-arg-speculative": "--speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":1,\"index_share_for_mtp_iteration\":true}'",
     "model-arg-kv-quant": "--kv-cache-dtype fp8",
     "model-arg-platform": "--load-format instanttensor --max-model-len 524288 --kv-cache-memory-bytes 28500000000 --compilation-config '{\"cudagraph_mode\":\"FULL_AND_PIECEWISE\"}'",
     "model-arg-env": "VLLM_USE_RUST_FRONTEND=0",

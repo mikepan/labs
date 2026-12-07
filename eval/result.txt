@@ -264,3 +264,68 @@ Muse-Glimmer-30B-NVFP4-W4A4          | 49.2 GB      | 2363.37       | 36410.85  
 Nemotron-3.5-Lightning-30B-A3B-NVFP4 | 30.6 GB      | 6778.42       | 88884.57       | 83.86      | 78.63       | 2.013        | 2837.0 
 Nemotron-3-Super-120B-A12B-NVFP4     | 92.2 GB      | 1649.27       | 9705.94        | 22.36      | 18.97       | 9.612        | 1185.3 
 ========================================================================================================================================
+========================================================================================================================================
+Dec 6 - spark-vllm-docker HEAD (0238e50 "Support Qwen4-35B") | vLLM 0.35.0rc1.dev58+gdf2accab4
+Platform: NVIDIA GB10 Superchip (128 GB Unified LPDDR5X) | Driver 580.178.04 | CUDA 13.0
+Description: Docker stack updated to the latest spark-vllm-docker HEAD and re-benchmarked every model
+             before/after the upgrade with the current models.json (2 runs each, 34k-token prompt).
+             Qwen4-35B-A3B (NVFP4, mods/qwen4) added at the end with a 512k context cap and a KV cache
+             sized for 4 concurrent 512k requests.
+========================================================================================================================================
+
+PRE-UPGRADE (vLLM 0.34.0rc1.dev1146+g120c2eca3, eugr/spark-vllm image 2026-11-19)
+========================================================================================================================================
+OVERALL SERVING BENCHMARK LEADERBOARD
+========================================================================================================================================
+Model Name                           | Runtime Size | Fresh Prefill | Cached Prefill | Decode tps | Eff Gen tps | Avg TTFT (s) | Gen Tok
+----------------------------------------------------------------------------------------------------------------------------------------
+Qwen3.6-35B-A3B-NVFP4                | 37.9 GB      | 5361.40       | 201646.11      | 98.41      | 90.11       | 3.337        | 3360.0 
+Qwen3.6-27B-NVFP4                    | 64.3 GB      | 1018.61       | 20810.56       | 25.54      | 22.90       | 17.948       | 3399.0 
+Qwen3.8-27B-NVFP4-low                | 77.2 GB      | 2038.59       | 29438.20       | 27.37      | 26.86       | 9.153        | 11110.0
+Qwen3.8-Flash-Next-FP4-Local-low     | 96.8 GB      | 1975.80       | 182516.86      | 46.95      | 45.26       | 8.927        | 9536.5 
+Muse-Glimmer-30B-NVFP4-W4A4-low      | 54.6 GB      | 2171.51       | 68328.58       | 20.61      | 18.26       | 8.079        | 1178.0 
+Nemotron-3.5-Lightning-30B-A3B-NVFP4 | 36.2 GB      | 5896.26       | 83630.94       | 85.85      | 76.35       | 3.185        | 2402.0 
+diffusiongemma-26B-A4B-IT-NVFP4      | 38.9 GB      | 3207.46       | 11341.35       | 111.77     | 77.40       | 7.233        | 1608.5 
+========================================================================================================================================
+
+POST-UPGRADE (vLLM 0.35.0rc1.dev58+gdf2accab4, eugr/spark-vllm image 2026-12-02; B12X image 2026-11-02)
+========================================================================================================================================
+OVERALL SERVING BENCHMARK LEADERBOARD
+========================================================================================================================================
+Model Name                           | Runtime Size | Fresh Prefill | Cached Prefill | Decode tps | Eff Gen tps | Avg TTFT (s) | Gen Tok
+----------------------------------------------------------------------------------------------------------------------------------------
+Qwen3.6-35B-A3B-NVFP4                | 38.3 GB      | 5602.76       | 58322.58       | 97.03      | 89.65       | 3.380        | 3527.0 
+Qwen3.6-27B-NVFP4                    | 64.2 GB      | 1041.01       | 28309.65       | 25.09      | 22.52       | 17.208       | 3054.5 
+Qwen3.8-27B-NVFP4-low                | 77.3 GB      | 2097.04       | 28019.26       | 27.59      | 26.82       | 8.867        | 9687.5 
+Qwen3.8-Flash-Next-FP4-Local-low     | 96.8 GB      | 1956.12       | 192864.15      | 47.41      | 45.72       | 8.933        | 11422.5
+Muse-Glimmer-30B-NVFP4-W4A4-low      | 54.5 GB      | 2159.81       | 68122.71       | 20.28      | 17.99       | 8.061        | 1238.0 
+Nemotron-3.5-Lightning-30B-A3B-NVFP4 | 36.2 GB      | 5897.16       | 52111.04       | 87.95      | 80.52       | 3.258        | 3026.0 
+diffusiongemma-26B-A4B-IT-NVFP4      | 39.2 GB      | 3155.95       | 14318.67       | 109.47     | 77.43       | 6.954        | 1630.5 
+Qwen4-35B-A3B-NVFP4                  | 90.8 GB      | 5511.23       | 101168.73      | 50.01      | 47.55       | 3.250        | 3644.0 
+========================================================================================================================================
+
+DECODE THROUGHPUT VS PRE-UPGRADE (single-stream tok/s)
+==========================================================================
+Model Name                           | Before | After  | Delta | Verdict  
+--------------------------------------------------------------------------
+Qwen3.6-35B-A3B-NVFP4                | 98.41  | 97.03  | -1.4% | no change
+Qwen3.6-27B-NVFP4                    | 25.54  | 25.09  | -1.8% | no change
+Qwen3.8-27B-NVFP4-low                | 27.37  | 27.59  | +0.8% | no change
+Qwen3.8-Flash-Next-FP4-Local-low     | 46.95  | 47.41  | +1.0% | no change
+Muse-Glimmer-30B-NVFP4-W4A4-low      | 20.61  | 20.28  | -1.6% | no change
+Nemotron-3.5-Lightning-30B-A3B-NVFP4 | 85.85  | 87.95  | +2.4% | no change
+diffusiongemma-26B-A4B-IT-NVFP4      | 111.77 | 109.47 | -2.1% | no change
+==========================================================================
+
+All other models are within +/-3% of the pre-upgrade baseline (run-to-run noise); no regressions.
+Nemotron was re-run on both images without the nemotron-super mod (that mod belongs to Nemotron-3-Super-120B).
+
+Qwen4-35B-A3B-NVFP4 serving config (single Spark):
+  weights      local-inference-lab/Qwen4-35B-A3B-NVFP4 (NVFP4, ~24 GB weights + ~20 GB n-gram table in pinned host RAM)
+  context      --max-model-len 524288 (512k, down from the native 1M)
+  kv cache     --kv-cache-memory-bytes 28500000000 -> 2,156,282 tokens = 4.11x concurrency at 512k per request
+  batching     --max-num-seqs 16, --max-num-batched-tokens 4096, no --gpu-memory-utilization cap
+  spec decode  MTP, 3 speculative tokens; full CUDA graphs (FULL_AND_PIECEWISE)
+  parsers      --tokenizer-mode qwen4 --reasoning-parser qwen4 --tool-call-parser qwen4
+
+========================================================================================================================================

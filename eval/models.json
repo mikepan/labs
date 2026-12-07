@@ -177,6 +177,17 @@
       "medium"
     ]
   },
+  "Qwen4-35B-A3B-NVFP4": {
+    "mod": "mods/qwen4",
+    "model-arg": "vllm serve local-inference-lab/Qwen4-35B-A3B-NVFP4 --enable-prefix-caching --max-num-batched-tokens 4096 --trust-remote-code --tokenizer-mode qwen4 --reasoning-parser qwen4 --tool-call-parser qwen4 --enable-auto-tool-choice --max-num-seqs 16",
+    "model-arg-kv-quant": "--kv-cache-dtype fp8",
+    "model-arg-platform": "--load-format instanttensor --max-model-len 524288 --kv-cache-memory-bytes 28500000000 --compilation-config '{\"cudagraph_mode\":\"FULL_AND_PIECEWISE\"}'",
+    "model-arg-env": "VLLM_USE_RUST_FRONTEND=0",
+    "reasoning_effort": [
+      "high",
+      "low"
+    ]
+  },
   "Muse-Glimmer-30B-NVFP4-W4A4": {
     "model-arg": "vllm serve Inferact/Muse-Glimmer-30B-NVFP4-W4A4 --enable-prefix-caching --max-num-batched-tokens 8192 --generation-config auto --reasoning-parser muse_glimmer --enable-auto-tool-choice --tool-call-parser muse_glimmer --max-num-seqs 16",
     "model-arg-speculative": "--speculative-config '{\"method\":\"dflash\",\"model\":\"meta-models/Muse-Glimmer-30B-assistant\",\"num_speculative_tokens\":15}'",
@@ -200,6 +211,7 @@
     ]
   },
   "Nemotron-3-Super-120B-A12B-NVFP4": {
+    "mod": "mods/nemotron-super",
     "disabled": true,
     "model-arg": "vllm serve nvidia/NVIDIA-Nemotron-3-Super-120B-A12B-NVFP4 --moe-backend cutlass --trust-remote-code --enable-prefix-caching --enable-auto-tool-choice --tool-call-parser qwen3_coder --reasoning-parser nemotron_v3 --mamba-ssm-cache-dtype float16 --attention-backend TRITON_ATTN --max-num-seqs 16 --max-num-batched-tokens 8192",
     "model-arg-speculative": "--speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":3}'",

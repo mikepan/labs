@@ -90,6 +90,7 @@ def launch_model(
     vllm_cmd: str,
     image: str = REMOTE_VLLM_IMAGE,
     host: str = REMOTE_HOST,
+    mod: str = "",
 ) -> bool:
     """Stop any running instance and start the model container in daemon mode."""
     stop_model(host=host)
@@ -97,9 +98,7 @@ def launch_model(
     logger.info("Launching '%s'", model_name)
     logger.debug("Command: %s", single_line_cmd)
 
-    mod_flag = ""
-    if "Nemotron-3-Super" in model_name or "Nemotron-3-Super" in single_line_cmd:
-        mod_flag = "--apply-mod mods/nemotron-super"
+    mod_flag = f"--apply-mod {mod}" if mod else ""
 
     launch_script_cmd = f"./launch-cluster.sh -d --solo -t {image} {mod_flag} exec {single_line_cmd}".replace("  ", " ")
     res = run_remote(f"cd {REMOTE_VLLM_DIR} && {launch_script_cmd}", host=host)
@@ -243,7 +242,7 @@ def ensure_model_running(
     reasoning_effort = model_config.get("reasoning_effort")
     image = str(model_config.get("image", REMOTE_VLLM_IMAGE))
 
-    if not launch_model(model_name, vllm_cmd, image=image, host=host):
+    if not launch_model(model_name, vllm_cmd, image=image, host=host, mod=str(model_config.get("mod", ""))):
         return False, weight_name
     if not wait_for_server_ready(expected_weight=weight_name, base_url=base_url, verbose=verbose, host=host):
         return False, weight_name

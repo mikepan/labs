@@ -319,15 +319,16 @@ def model_launch_key(model_config: dict[str, Any]) -> tuple:
 
 
 def resolve_target_models(models: dict[str, Any], model_arg: str | None = "all") -> list[str]:
-    """Resolve target model names by case-insensitive substring match, comma-list, or 'all'."""
+    """Resolve target model names by case-insensitive exact match, substring match, comma-list, or 'all'."""
     if not model_arg or model_arg == "all":
         return [m for m, cfg in models.items() if not cfg.get("disabled", False)]
 
     result: list[str] = []
     for item in (x.strip() for x in model_arg.split(",") if x.strip()):
-        for m in models:
-            if item.lower() in m.lower() and m not in result:
-                result.append(m)
+        needle = item.lower()
+        exact = [m for m in models if m.lower() == needle]
+        matches = exact or [m for m in models if needle in m.lower()]
+        result.extend(m for m in matches if m not in result)
     return result
 
 

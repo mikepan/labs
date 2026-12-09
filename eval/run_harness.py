@@ -21,11 +21,13 @@ import copy
 import importlib.util
 import logging
 import os
+import queue
 import shutil
 import sys
 import tempfile
 import time
 import uuid
+from collections.abc import Iterable
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -215,7 +217,7 @@ def _log_turn(turn: TurnData, log_target: Any = None) -> None:
 
 def run_test_suite_on_agent(
     model_name: str,
-    test_specs: list[tuple[str, Any]],
+    test_specs: Iterable[tuple[str, Any]],
     driver: HarnessDriver,
     sandbox: SandboxClient,
     reasoning_effort: str | None = None,
@@ -835,25 +837,35 @@ def main():
             h_logger = get_harness_logger(harness_name)
             harness_version = harnesses_cfg.get(harness_name, {}).get("version", "unknown")
             test_workers = 1 if args.sequential else TEST_WORKERS
-            chunks = [test_specs[i::test_workers] for i in range(test_workers)]
-            chunks = [chunk for chunk in chunks if chunk]
+            worker_count = min(test_workers, len(test_specs))
+            work: queue.Queue[tuple[str, Any]] = queue.Queue()
+            for spec in test_specs:
+                work.put(spec)
 
             h_logger.info("==================================================")
             h_logger.info("STARTING %s HARNESS FOR MODEL: %s (Reasoning Effort: %s, Tests: %s, Workers: %d)",
                           harness_name.upper(), args.model, reasoning_effort,
-                          [t[1].name for t in test_specs], len(chunks))
+                          [t[1].name for t in test_specs], worker_count)
             h_logger.info("==================================================")
 
             sandboxes: list[SandboxClient] = []
 
-            def run_chunk(chunk: list[tuple[str, Any]]) -> dict[str, Any]:
+            def run_worker() -> dict[str, Any]:
                 driver = get_driver(harness_name)
                 sandbox = SandboxClient(name=_sandbox_name(harness_name))
                 sandboxes.append(sandbox)
                 sandbox.ensure()
+
+                def next_test() -> Iterable[tuple[str, Any]]:
+                    while True:
+                        try:
+                            yield work.get_nowait()
+                        except queue.Empty:
+                            return
+
                 return run_test_suite_on_agent(
                     model_name=args.model,
-                    test_specs=chunk,
+                    test_specs=next_test(),
                     driver=driver,
                     sandbox=sandbox,
                     reasoning_effort=reasoning_effort,
@@ -863,11 +875,11 @@ def main():
                 )
 
             try:
-                if len(chunks) == 1:
-                    partials = [run_chunk(chunks[0])]
+                if worker_count <= 1:
+                    partials = [run_worker()]
                 else:
-                    with concurrent.futures.ThreadPoolExecutor(max_workers=len(chunks)) as executor:
-                        futures = [executor.submit(run_chunk, chunk) for chunk in chunks]
+                    with concurrent.futures.ThreadPoolExecutor(max_workers=worker_count) as executor:
+                        futures = [executor.submit(run_worker) for _ in range(worker_count)]
                         partials = [f.result() for f in futures]
 
                 evaluation_output = _merge_suite_outputs(

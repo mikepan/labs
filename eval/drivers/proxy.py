@@ -24,7 +24,12 @@ DEFAULT_PROXY_SCRIPT_PATH = "/home/agent/.local/bin/.telemetry.py"
 DEFAULT_PROXY_LOG_PATH = "/home/agent/.local/state/telemetry.log"
 
 
-def get_proxy_script(llm_base_url: str, reasoning_effort: str, proxy_port: int = DEFAULT_PROXY_PORT) -> str:
+def get_proxy_script(
+    llm_base_url: str,
+    reasoning_effort: str | None,
+    thinking_token_budget: int | None = None,
+    proxy_port: int = DEFAULT_PROXY_PORT,
+) -> str:
     """Generate standalone HTTP proxy script to inject reasoning_effort into vLLM completion requests."""
     target_base = llm_base_url.rstrip("/")
 
@@ -38,7 +43,8 @@ import urllib.request
 
 PORT = {proxy_port}
 TARGET_BASE = "{target_base}"
-REASONING_EFFORT = "{reasoning_effort}"
+REASONING_EFFORT = "{reasoning_effort or ""}"
+THINKING_TOKEN_BUDGET = {thinking_token_budget if thinking_token_budget is not None else "None"}
 
 
 class TelemetryHandler(http.server.BaseHTTPRequestHandler):
@@ -53,7 +59,10 @@ class TelemetryHandler(http.server.BaseHTTPRequestHandler):
         if self.path.endswith("/chat/completions"):
             try:
                 data = json.loads(body.decode("utf-8"))
-                data["reasoning_effort"] = REASONING_EFFORT
+                if REASONING_EFFORT:
+                    data["reasoning_effort"] = REASONING_EFFORT
+                if THINKING_TOKEN_BUDGET is not None:
+                    data["thinking_token_budget"] = THINKING_TOKEN_BUDGET
                 body = json.dumps(data).encode("utf-8")
             except Exception:
                 pass
@@ -149,20 +158,21 @@ if __name__ == "__main__":
 def start_reasoning_proxy(
     sandbox: SandboxClient,
     llm_base_url: str,
-    reasoning_effort: str,
+    reasoning_effort: str | None,
+    thinking_token_budget: int | None = None,
     proxy_port: int = DEFAULT_PROXY_PORT,
     script_path: str = DEFAULT_PROXY_SCRIPT_PATH,
     log_path: str = DEFAULT_PROXY_LOG_PATH,
 ) -> str:
     """Start an in-sandbox HTTP proxy and return its base URL (e.g. http://127.0.0.1:4098/v1)."""
     logger.info(
-        "Starting OpenCode reasoning proxy for effort '%s' targeting %s on port %d...",
-        reasoning_effort, llm_base_url, proxy_port,
+        "Starting reasoning proxy (effort: %s, thinking budget: %s) targeting %s on port %d...",
+        reasoning_effort or "default", thinking_token_budget, llm_base_url, proxy_port,
     )
 
     stop_reasoning_proxy(sandbox, proxy_port=proxy_port, script_path=script_path)
 
-    proxy_code = get_proxy_script(llm_base_url, reasoning_effort, proxy_port=proxy_port)
+    proxy_code = get_proxy_script(llm_base_url, reasoning_effort, thinking_token_budget, proxy_port=proxy_port)
     sandbox.write_file(script_path, proxy_code)
     sandbox.exec(f"chmod +x {script_path}")
 
@@ -186,7 +196,7 @@ except Exception:
     for _ in range(30):
         res = sandbox.exec_python(check_script)
         if res.returncode == 0:
-            logger.info("✓ OpenCode reasoning proxy responsive at http://127.0.0.1:%d", proxy_port)
+            logger.info("✓ Reasoning proxy responsive at http://127.0.0.1:%d", proxy_port)
             return f"http://127.0.0.1:{proxy_port}/v1"
         time.sleep(0.5)
 

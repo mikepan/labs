@@ -15,6 +15,7 @@ from typing import Any
 from eval.common import (
     REPETITION_GUARD_SOURCE,
     build_stuck_nudge,
+    load_models,
     normalize_reasoning_effort,
     reasoning_request_params,
     setup_logger,
@@ -26,6 +27,7 @@ from eval.config import (
     DEFAULT_TOOL_TIMEOUT_SECONDS,
     DEFAULT_MAX_OUTPUT_TOKENS,
     DEFAULT_MAX_STEP_TIMEOUT_MINUTES,
+    DEFAULT_THINKING_TOKEN_BUDGET,
     DEFAULT_NUDGE_REPEAT_THRESHOLD,
     DEFAULT_OPENCODE_PORT,
     compaction_reserve_tokens,
@@ -114,16 +116,28 @@ class OpenCodeDriver(HarnessDriver):
         )
 
         effort = normalize_reasoning_effort(reasoning_effort)
-        if effort:
+        supports_budget = (load_models().get(model_name) or {}).get("supports-thinking-budget", True)
+        thinking_budget = DEFAULT_THINKING_TOKEN_BUDGET if supports_budget else None
+        if provider == "openrouter":
+            if effort:
+                target_llm_url = start_reasoning_proxy(
+                    sandbox,
+                    llm_base_url=llm_base_url,
+                    reasoning_effort=effort,
+                    proxy_port=self.proxy_port,
+                    log_path=self._proxy_log_path,
+                )
+            else:
+                target_llm_url = f"{llm_base_url.rstrip('/')}/v1"
+        else:
             target_llm_url = start_reasoning_proxy(
                 sandbox,
                 llm_base_url=llm_base_url,
-                reasoning_effort=effort,
+                reasoning_effort=effort or "",
+                thinking_token_budget=thinking_budget,
                 proxy_port=self.proxy_port,
                 log_path=self._proxy_log_path,
             )
-        else:
-            target_llm_url = f"{llm_base_url.rstrip('/')}/v1"
 
         # Build opencode.json config
         self._write_config(sandbox, active_model, model_name, target_llm_url, max_context=max_context, reasoning_effort=reasoning_effort)
@@ -614,6 +628,7 @@ elif 'type' in err_result:
             f"killall opencode 2>/dev/null || true; "
             f"mkdir -p $(dirname '{self._log_path}'); "
             f"export PATH=$HOME/.opencode/bin:$HOME/.local/bin:$PATH; "
+            f"export OPENCODE_EXPERIMENTAL_OUTPUT_TOKEN_MAX={DEFAULT_MAX_OUTPUT_TOKENS}; "
             f"cd {workspace} && (nohup opencode serve --port {self.port} --hostname 0.0.0.0 "
             f"--print-logs --log-level DEBUG </dev/null >{self._log_path} 2>&1 & disown)"
         )

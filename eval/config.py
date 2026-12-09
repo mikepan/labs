@@ -40,7 +40,8 @@ DEFAULT_HINT_SCORE_FACTOR = 0.5         # Score multiplier when hint is utilized
 DEFAULT_NUDGE_REPEAT_THRESHOLD = 10      # Identical tool results before a user-style "you're looping" nudge
 
 # Agent & Model Generation Limits
-DEFAULT_MAX_OUTPUT_TOKENS = 65536       # Max output tokens limit
+DEFAULT_MAX_OUTPUT_TOKENS = 65536      # Max output tokens per turn
+DEFAULT_THINKING_TOKEN_BUDGET = 32768   # Max reasoning tokens per turn
 DEFAULT_CONTEXT_WINDOW = 262144         # Fallback max context window limit
 DEFAULT_COMPACTION_CONTEXT_FRACTION = 0.5  # Compact when this share of the context is used
 DEFAULT_COMPACTION_KEEP_RECENT_TOKENS = 20000  # Pi: recent tokens retained beside the summary

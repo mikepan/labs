@@ -43,6 +43,28 @@
       "high"
     ]
   },
+  "Claude-Haiku-5.5": {
+    "disabled": true,
+    "provider": "openrouter",
+    "model-id": "anthropic/claude-haiku-5.5",
+    "context-window": 1000000,
+    "provider-routing": {
+      "only": [
+        "azure/global"
+      ],
+      "allow_fallbacks": false
+    },
+    "company": "Anthropic",
+    "base-model": "anthropic/claude-haiku-5.5",
+    "kv-quant": "N/A",
+    "llm-server": "OpenRouter",
+    "launch-config": "openrouter anthropic/claude-haiku-5.5 (provider: azure/global)",
+    "memory-gb": 0,
+    "reasoning_effort": [
+      "low",
+      "high"
+    ]
+  },
   "DeepSeek-V4.1-Flash-1017": {
     "disabled": true,
     "provider": "openrouter",
@@ -97,6 +119,7 @@
     ]
   },
   "diffusiongemma-26B-A4B-IT-NVFP4": {
+    "supports-thinking-budget": false,
     "model-arg": "vllm serve nvidia/diffusiongemma-26B-A4B-IT-NVFP4 --enable-prefix-caching --max-num-batched-tokens 8192 --trust-remote-code --attention-backend TRITON_ATTN --enable-auto-tool-choice --tool-call-parser gemma4 --reasoning-parser gemma4 --override-generation-config '{\"max_new_tokens\": null}' --default-chat-template-kwargs '{\"enable_thinking\":true}' --max-num-seqs 16",
     "model-arg-speculative": "--diffusion-config '{\"canvas_length\":256}'",
     "model-arg-kv-quant": "--kv-cache-dtype fp8",
@@ -180,7 +203,6 @@
   "Qwen4-35B-A3B-NVFP4": {
     "mod": "mods/qwen4",
     "model-arg": "vllm serve local-inference-lab/Qwen4-35B-A3B-NVFP4 --enable-prefix-caching --max-num-batched-tokens 4096 --trust-remote-code --tokenizer-mode qwen4 --reasoning-parser qwen4 --tool-call-parser qwen4 --enable-auto-tool-choice --max-num-seqs 16",
-    "model-arg-speculative": "--speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":1,\"index_share_for_mtp_iteration\":true}'",
     "model-arg-kv-quant": "--kv-cache-dtype fp8",
     "model-arg-platform": "--load-format instanttensor --max-model-len 524288 --kv-cache-memory-bytes 28500000000 --compilation-config '{\"cudagraph_mode\":\"FULL_AND_PIECEWISE\"}'",
     "model-arg-env": "VLLM_USE_RUST_FRONTEND=0",
@@ -190,6 +212,7 @@
     ]
   },
   "Muse-Glimmer-30B-NVFP4-W4A4": {
+    "supports-thinking-budget": false,
     "model-arg": "vllm serve Inferact/Muse-Glimmer-30B-NVFP4-W4A4 --enable-prefix-caching --max-num-batched-tokens 8192 --generation-config auto --reasoning-parser muse_glimmer --enable-auto-tool-choice --tool-call-parser muse_glimmer --max-num-seqs 16",
     "model-arg-speculative": "--speculative-config '{\"method\":\"dflash\",\"model\":\"meta-models/Muse-Glimmer-30B-assistant\",\"num_speculative_tokens\":15}'",
     "model-arg-kv-quant": "--kv-cache-dtype fp8",

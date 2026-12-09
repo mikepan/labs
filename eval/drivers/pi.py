@@ -29,10 +29,12 @@ from eval.config import (
     DEFAULT_MAX_OUTPUT_TOKENS,
     DEFAULT_MAX_STEP_TIMEOUT_MINUTES,
     DEFAULT_NUDGE_REPEAT_THRESHOLD,
+    DEFAULT_THINKING_TOKEN_BUDGET,
     DEFAULT_PI_PORT,
     compaction_reserve_tokens,
 )
 from eval.drivers import HarnessDriver, register_driver
+from eval.drivers.proxy import start_reasoning_proxy
 from eval.sandbox import SandboxClient
 from eval.trace import ToolCallEvent, TurnData
 
@@ -71,12 +73,24 @@ class PiDriver(HarnessDriver):
             active_model, model_name, max_context, reasoning_effort,
         )
 
+        supports_budget = (load_models().get(model_name) or {}).get("supports-thinking-budget", True)
+        thinking_budget = DEFAULT_THINKING_TOKEN_BUDGET if supports_budget else None
+        if provider == "openrouter":
+            target_llm_url = f"{llm_base_url.rstrip('/')}/v1"
+        else:
+            target_llm_url = start_reasoning_proxy(
+                sandbox,
+                llm_base_url=llm_base_url,
+                reasoning_effort="",
+                thinking_token_budget=thinking_budget,
+            )
+
         # Write ~/.pi/agent configs (models.json, settings.json, trust.json)
         self._write_config(
             sandbox,
             active_model,
             model_name,
-            f"{llm_base_url.rstrip('/')}/v1",
+            target_llm_url,
             max_context=max_context,
             reasoning_effort=reasoning_effort,
         )
@@ -708,6 +722,12 @@ class PiSession:
                                 tokens_in += u_in
                                 tokens_out += u_out
                                 peak_context_tokens = max(peak_context_tokens, u_in + u_out)
+
+                            # The completed turn is already in raw_messages. Keep
+                            # these buffers for the in-flight turn only, so timeout
+                            # recovery cannot merge several turns into one event.
+                            text_chunks = []
+                            reasoning_chunks = []
 
                     elif e_type == "auto_retry_start":
                         last_retry_error = event.get("errorMessage", "")

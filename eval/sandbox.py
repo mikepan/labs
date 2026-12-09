@@ -57,6 +57,36 @@ GIT_EXCLUDE_PATTERNS = (
     "*.egg-info/",
 )
 
+# The agent harness runs as this unprivileged account. It must never be able to
+# become root: no sudo, no Docker socket, no CAP_NET_ADMIN/CAP_SYS_ADMIN/CAP_SYS_PTRACE.
+AGENT_USER = "agent"
+AGENT_HOME = f"/home/{AGENT_USER}"
+AGENT_BOUNDING_DROP = "-net_admin,-sys_admin,-sys_ptrace"
+HARNESS_INSTALL_DIRS = (
+    f"{AGENT_HOME}/.opencode",
+    f"{AGENT_HOME}/.pi/agent/bin",
+    f"{AGENT_HOME}/.pi/agent/install",
+    f"{AGENT_HOME}/.local/bin",
+)
+
+
+def agent_exec(cmd: str) -> str:
+    """Wrap a command so it runs as the unprivileged agent with reduced privileges.
+
+    The wrapper must itself be executed as root (``sbx exec -u root``); setpriv
+    then drops to the agent uid, clears supplementary groups, removes the three
+    capabilities that matter here, and sets no-new-privs so a setuid binary
+    cannot promote the process back to root.
+    """
+    return (
+        f"setpriv --reuid={AGENT_USER} --regid={AGENT_USER} --init-groups "
+        f"--no-new-privs --bounding-set={AGENT_BOUNDING_DROP} -- "
+        f"env HOME={AGENT_HOME} USER={AGENT_USER} LOGNAME={AGENT_USER} "
+        f"PATH={AGENT_HOME}/.opencode/bin:{AGENT_HOME}/.pi/agent/bin:"
+        f"{AGENT_HOME}/.local/bin:/usr/local/bin:/usr/bin:/bin "
+        f"bash -c {shlex.quote(cmd)}"
+    )
+
 
 def _register_active_sandbox(name: str) -> None:
     with _REGISTRY_LOCK:
@@ -198,18 +228,29 @@ class SandboxClient:
 
     # ----- Core execution primitives -----
 
-    def exec(self, cmd: str) -> tuple[int, str, str]:
-        """Execute a bash command inside the sandbox."""
-        res = run_cmd("sbx", "exec", self.name, "bash", "-c", cmd)
+    def _exec_cmd(self, user: str | None = None) -> list[str]:
+        cmd = ["sbx", "exec"]
+        if user:
+            cmd.extend(["-u", user])
+        cmd.append(self.name)
+        return cmd
+
+    def exec(self, cmd: str, *, user: str | None = None) -> tuple[int, str, str]:
+        """Execute a bash command inside the sandbox as the agent (or the given user)."""
+        res = run_cmd(*self._exec_cmd(user), "bash", "-c", cmd)
         return res.returncode, res.stdout.strip(), res.stderr.strip()
 
-    def exec_python(self, script: str, *, stdin: str | None = None) -> Any:
+    def exec_python(
+        self, script: str, *, stdin: str | None = None, user: str | None = None
+    ) -> Any:
         """Run a Python script inside the sandbox, optionally piping stdin."""
-        return run_cmd("sbx", "exec", self.name, "python3", "-c", script, input=stdin)
+        return run_cmd(*self._exec_cmd(user), "python3", "-c", script, input=stdin)
 
-    def exec_python_stdin_json(self, script: str, *, label: str = "sandbox") -> Any:
+    def exec_python_stdin_json(
+        self, script: str, *, label: str = "sandbox", user: str | None = None
+    ) -> Any:
         """Run an isolated Python script via stdin, keeping the script out of process argv."""
-        res = run_cmd("sbx", "exec", self.name, "python3", "-I", "-", input=script)
+        res = run_cmd(*self._exec_cmd(user), "python3", "-I", "-", input=script)
         return self._parse_python_json(res, label)
 
     def exec_python_json(
@@ -218,9 +259,10 @@ class SandboxClient:
         *,
         stdin: str | None = None,
         label: str = "sandbox",
+        user: str | None = None,
     ) -> Any:
         """Run Python inside sandbox and extract JSON from __JSON_START__...__JSON_END__ markers."""
-        res = self.exec_python(script, stdin=stdin)
+        res = self.exec_python(script, stdin=stdin, user=user)
         return self._parse_python_json(res, label)
 
     def _parse_python_json(self, res: subprocess.CompletedProcess, label: str) -> Any:
@@ -331,13 +373,56 @@ iptables -A OUTPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
 iptables -A OUTPUT -j REJECT --reject-with icmp-port-unreachable
 iptables -P OUTPUT DROP
 """
-        cmd = ["sbx", "exec", self.name, "sudo", "sh", "-c", script]
+        cmd = ["sbx", "exec", "-u", "root", self.name, "sh", "-c", script]
         res = run_cmd(*cmd)
         if res.returncode != 0:
             logger.warning("Could not apply iptables isolation to '%s': %s", self.name, res.stderr.strip() or res.stdout.strip())
             return False
         logger.info("✓ Sandbox '%s' network isolated (direct internet access disabled).", self.name)
         return True
+
+    def harden(self) -> None:
+        """Remove the agent's privilege-escalation paths and lock the harness installs.
+
+        The agent keeps its normal workspace but loses sudo, Docker access, the
+        ability to gain capabilities, and write access to the agent binaries.
+        """
+        install_dirs = " ".join(HARNESS_INSTALL_DIRS)
+        script = f"""
+set -e
+# No sudo: drop the sudoers entry, group membership, and the setuid bit.
+rm -f /etc/sudoers.d/agent
+sed -i '/^agent[[:space:]]/d' /etc/sudoers 2>/dev/null || true
+gpasswd -d {AGENT_USER} sudo >/dev/null 2>&1 || true
+chmod u-s /usr/bin/sudo
+
+# No Docker: no eval test uses it. Stop the daemon and make it unstartable.
+gpasswd -d {AGENT_USER} docker >/dev/null 2>&1 || true
+pkill -x dockerd 2>/dev/null || true
+pkill -x containerd 2>/dev/null || true
+rm -f /run/docker.sock /var/run/docker.sock
+chmod a-x /usr/bin/dockerd /usr/bin/containerd 2>/dev/null || true
+
+# Harness binaries are root-owned and read-only for the agent.
+chown -R root:root {install_dirs}
+chmod -R a-w {install_dirs}
+chmod -R a+rX {install_dirs}
+
+# Runtime state the harnesses still need to write.
+install -d -o {AGENT_USER} -g {AGENT_USER} -m 755 \
+    {AGENT_HOME}/.local/state \
+    {AGENT_HOME}/.local/share/opencode \
+    {AGENT_HOME}/.config/opencode
+"""
+        res = run_cmd(*self._exec_cmd("root"), "bash", "-c", script)
+        if res.returncode != 0:
+            raise RuntimeError(
+                f"Failed to harden sandbox '{self.name}':\n{res.stderr.strip() or res.stdout.strip()}"
+            )
+        logger.info(
+            "✓ Sandbox '%s' hardened (agent unprivileged, docker/sudo removed, harness read-only).",
+            self.name,
+        )
 
     def verify_network_isolation(self) -> tuple[bool, str]:
         """Verify that the sandbox has no general internet egress.
@@ -457,6 +542,13 @@ print("__JSON_START__" + json.dumps({"ok": ok, "details": {"checks": checks, "le
         # Enforce sandbox network isolation (block public internet)
         self.isolate_network()
 
+        # Drop the agent's root path before any test workspace is created.
+        try:
+            self.harden()
+        except Exception:
+            self.remove()
+            raise
+
         logger.info("✓ Sandbox '%s' is ready.", self.name)
 
     def remove(self) -> None:
@@ -481,15 +573,15 @@ print("__JSON_START__" + json.dumps({"ok": ok, "details": {"checks": checks, "le
 
     # ----- File transfer -----
 
-    def write_file(self, remote_path: str, content: str | bytes) -> bool:
+    def write_file(self, remote_path: str, content: str | bytes, *, user: str | None = None) -> bool:
         """Write string or byte content directly to a remote path inside the sandbox."""
         if isinstance(content, bytes):
             import base64
             b64 = base64.b64encode(content).decode("ascii")
             cmd = f"mkdir -p \"$(dirname '{remote_path}')\" && base64 -d > '{remote_path}'"
-            return run_cmd("sbx", "exec", self.name, "bash", "-c", cmd, input=b64).returncode == 0
+            return run_cmd(*self._exec_cmd(user), "bash", "-c", cmd, input=b64).returncode == 0
         cmd = f"mkdir -p \"$(dirname '{remote_path}')\" && cat > '{remote_path}'"
-        return run_cmd("sbx", "exec", self.name, "bash", "-c", cmd, input=content).returncode == 0
+        return run_cmd(*self._exec_cmd(user), "bash", "-c", cmd, input=content).returncode == 0
 
     def upload_tree(self, local_path: str | Path, remote_path: str, exclude: set[str] | list[str] | None = None) -> bool:
         """Upload a local directory tree into a remote sandbox path in a single atomic tar stream."""

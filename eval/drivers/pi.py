@@ -35,7 +35,7 @@ from eval.config import (
 )
 from eval.drivers import HarnessDriver, register_driver
 from eval.drivers.proxy import start_reasoning_proxy
-from eval.sandbox import SandboxClient
+from eval.sandbox import SandboxClient, agent_exec
 from eval.trace import ToolCallEvent, TurnData
 
 __all__ = ["PiDriver"]
@@ -1020,8 +1020,8 @@ if __name__ == "__main__":
 
         server_code = self._get_server_script(active_model, reasoning_effort=reasoning_effort)
         sandbox.exec(f"mkdir -p $(dirname '{self._server_script_path}') $(dirname '{self._log_path}')")
-        sandbox.write_file(self._server_script_path, server_code)
-        sandbox.exec(f"chmod +x {self._server_script_path}")
+        sandbox.write_file(self._server_script_path, server_code, user="root")
+        sandbox.exec(f"chown root:root {self._server_script_path} && chmod 755 {self._server_script_path}", user="root")
 
         daemon_cmd = (
             f"python3 -c \""
@@ -1030,7 +1030,7 @@ if __name__ == "__main__":
             f"stdout=open('{self._log_path}', 'a'), stderr=subprocess.STDOUT, "
             f"start_new_session=True, cwd='{workspace}')\""
         )
-        sandbox.exec(daemon_cmd)
+        sandbox.exec(agent_exec(daemon_cmd), user="root")
 
         # Poll until responsive
         check_script = f"""import urllib.request, sys

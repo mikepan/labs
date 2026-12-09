@@ -38,7 +38,7 @@ from eval.drivers.proxy import (
     DEFAULT_PROXY_PORT,
     start_reasoning_proxy,
 )
-from eval.sandbox import SandboxClient
+from eval.sandbox import SandboxClient, agent_exec
 from eval.trace import ToolCallEvent, TurnData
 
 __all__ = ["OpenCodeDriver"]
@@ -632,7 +632,7 @@ elif 'type' in err_result:
             f"cd {workspace} && (nohup opencode serve --port {self.port} --hostname 0.0.0.0 "
             f"--print-logs --log-level DEBUG </dev/null >{self._log_path} 2>&1 & disown)"
         )
-        sandbox.exec(start_cmd)
+        sandbox.exec(agent_exec(start_cmd), user="root")
 
         # Poll until responsive
         check_script = f"""import urllib.request, sys

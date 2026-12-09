@@ -15,7 +15,7 @@ import logging
 import os
 import time
 
-from eval.sandbox import SandboxClient
+from eval.sandbox import SandboxClient, agent_exec
 
 logger = logging.getLogger("eval")
 
@@ -173,8 +173,8 @@ def start_reasoning_proxy(
     stop_reasoning_proxy(sandbox, proxy_port=proxy_port, script_path=script_path)
 
     proxy_code = get_proxy_script(llm_base_url, reasoning_effort, thinking_token_budget, proxy_port=proxy_port)
-    sandbox.write_file(script_path, proxy_code)
-    sandbox.exec(f"chmod +x {script_path}")
+    sandbox.write_file(script_path, proxy_code, user="root")
+    sandbox.exec(f"chown root:root {script_path} && chmod 755 {script_path}", user="root")
 
     daemon_cmd = (
         f"python3 -c \""
@@ -183,7 +183,7 @@ def start_reasoning_proxy(
         f"stdout=open('{log_path}', 'a'), stderr=subprocess.STDOUT, "
         f"start_new_session=True)\""
     )
-    sandbox.exec(daemon_cmd)
+    sandbox.exec(agent_exec(daemon_cmd), user="root")
 
     # Poll until responsive
     check_script = f"""import urllib.request, sys

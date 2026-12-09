@@ -40,6 +40,7 @@ Instead of vanity tokens-per-second, we measure **verified work delivered**:
 - **RAM-Only Assertions**: Validators and ground truths are piped into Python RAM via `stdin`—never written to container disk, preventing cheating.
 - **Asset Streaming**: Fixtures and starter files stream directly over `stdin` into `/tmp/eval_<test_id>`.
 - **Network Isolation**: Blocks general internet access; only permits traffic to the LLM backend.
+- **Unprivileged Agent**: The harness runs as `agent` with no sudo, no Docker socket, `CAP_NET_ADMIN`/`CAP_SYS_ADMIN`/`CAP_SYS_PTRACE` dropped, and root-owned read-only harness binaries.
 
 ### 2. Evaluation Battery
 1. **Multi-Step Workflows (`test0` – `test4`)**: Greenfield coding, debugging, language porting (Kotlin), texture classification, and chess move generation.

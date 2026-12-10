@@ -96,8 +96,9 @@ function initDashboard(data) {
   let currentScatterView = 'time';
   let currentScatterColor = 'base_model';
   let currentWeightsMode = 'open';
+  let currentScatterAggregate = 'average';
 
-  renderTopScatterChart(evaluations, currentScatterView, currentScatterColor, currentWeightsMode);
+  renderTopScatterChart(evaluations, currentScatterView, currentScatterColor, currentWeightsMode, currentScatterAggregate);
   renderModelSpeedChart(evaluations);
   renderModelDensityChart(evaluations);
   renderHarnessPieCharts(evaluations);
@@ -128,7 +129,7 @@ function initDashboard(data) {
       viewToggleGroup.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
 
-      renderTopScatterChart(evaluations, currentScatterView, currentScatterColor, currentWeightsMode);
+      renderTopScatterChart(evaluations, currentScatterView, currentScatterColor, currentWeightsMode, currentScatterAggregate);
     });
   }
 
@@ -146,7 +147,7 @@ function initDashboard(data) {
       colorToggleGroup.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
 
-      renderTopScatterChart(evaluations, currentScatterView, currentScatterColor, currentWeightsMode);
+      renderTopScatterChart(evaluations, currentScatterView, currentScatterColor, currentWeightsMode, currentScatterAggregate);
     });
   }
 
@@ -164,7 +165,25 @@ function initDashboard(data) {
       weightsToggleGroup.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
 
-      renderTopScatterChart(evaluations, currentScatterView, currentScatterColor, currentWeightsMode);
+      renderTopScatterChart(evaluations, currentScatterView, currentScatterColor, currentWeightsMode, currentScatterAggregate);
+    });
+  }
+
+  // Bind toggle for averaging runs per model + harness vs showing all runs
+  const aggregateToggleGroup = document.getElementById('scatter-aggregate-toggle');
+  if (aggregateToggleGroup) {
+    aggregateToggleGroup.addEventListener('click', (e) => {
+      const btn = e.target.closest('.toggle-btn');
+      if (!btn) return;
+
+      const aggregateMode = btn.getAttribute('data-aggregate');
+      if (!aggregateMode || aggregateMode === currentScatterAggregate) return;
+
+      currentScatterAggregate = aggregateMode;
+      aggregateToggleGroup.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+
+      renderTopScatterChart(evaluations, currentScatterView, currentScatterColor, currentWeightsMode, currentScatterAggregate);
     });
   }
 }
@@ -794,7 +813,45 @@ function isFrontierModel(metric) {
   return String(metric.llmServer || '').toLowerCase() === 'openrouter';
 }
 
-function renderTopScatterChart(evaluations, viewMode = 'time', colorMode = 'base_model', weightsMode = 'open') {
+/**
+ * Collapse runs into one point per model + harness, averaging the runtime
+ * metrics so repeated runs do not crowd the scatter plot.
+ */
+function averageMetricsByConfig(metrics) {
+  const groups = new Map();
+  metrics.forEach(m => {
+    const key = `${m.modelName}\u0000${m.harnessName}`;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(m);
+  });
+
+  return Array.from(groups.values()).map(runs => {
+    const avg = (getter) => runs.reduce((sum, m) => sum + (Number(getter(m)) || 0), 0) / runs.length;
+    const first = runs[0];
+    const costs = runs.map(m => m.costUsd).filter(cost => cost !== null);
+
+    const raw = {
+      ...first.raw,
+      intelligence: avg(m => m.intelligence),
+      wall_time_sec: avg(m => m.totalTimeSec),
+      memory_gb: avg(m => m.runMemGb),
+      task_speed: avg(m => m.taskSpeed),
+      intelligence_density: avg(m => m.intelligenceDensity),
+      tokens_in: avg(m => m.tokensIn),
+      tokens_out: avg(m => m.tokensOut),
+      test_results: {},
+      cost_usd: costs.length > 0 ? costs.reduce((sum, cost) => sum + cost, 0) / costs.length : null,
+      average_runs: runs.length,
+      eval_id: ''
+    };
+
+    const metric = extractEvalMetrics(raw);
+    metric.runCount = runs.length;
+    return metric;
+  });
+}
+
+function renderTopScatterChart(evaluations, viewMode = 'time', colorMode = 'base_model', weightsMode = 'open', aggregateMode = 'average') {
   const chartEl = document.getElementById('chart-top-scatter');
   const chart = getOrCreateChart(chartEl);
   if (!chart) return;
@@ -803,18 +860,20 @@ function renderTopScatterChart(evaluations, viewMode = 'time', colorMode = 'base
   const ACTIVE_OPACITY = 0.8;
   const DIMMED_OPACITY = 0.15;
 
-  // 1. Prepare raw data points. The axis domain is derived from all evaluations
-  // so switching the weight filter never rescales the chart.
+  // 1. Prepare raw data points. Each plotted point is either a single run or
+  // the average of every run for a model + harness. The axis domain is derived
+  // from the plotted points so switching the weight filter never rescales it.
   const allMetrics = evaluations.map(extractEvalMetrics);
+  const plottedMetrics = aggregateMode === 'average' ? averageMetricsByConfig(allMetrics) : allMetrics;
   const isTimeView = viewMode === 'time';
-  const timeMax = Math.max(0, ...allMetrics.map(m => m.timeMin));
-  const memoryMax = Math.max(0, ...allMetrics.filter(m => m.runMemGb > 0).map(m => m.runMemGb));
+  const timeMax = Math.max(0, ...plottedMetrics.map(m => m.timeMin));
+  const memoryMax = Math.max(0, ...plottedMetrics.filter(m => m.runMemGb > 0).map(m => m.runMemGb));
   const xMax = getScatterAxisMax(memoryMax);
   const timeAxisMax = pseudoLog(getScatterAxisMax(timeMax));
   const timeTicks = PSEUDO_LOG_TICKS.map(pseudoLog).filter(t => t <= timeAxisMax);
 
   const rawPoints = [];
-  allMetrics.forEach((m, idx) => {
+  plottedMetrics.forEach((m, idx) => {
     const isClosedWeight = isFrontierModel(m);
     const isSelected = weightsMode === 'all' || weightsMode === (isClosedWeight ? 'closed' : 'open');
     if (viewMode === 'size' && isClosedWeight) return;
@@ -1070,7 +1129,7 @@ function renderTopScatterChart(evaluations, viewMode = 'time', colorMode = 'base
 
   chartEl._relayout = () => {
     if (isNarrowChart(chartEl) !== isNarrow) {
-      renderTopScatterChart(evaluations, viewMode, colorMode, weightsMode);
+      renderTopScatterChart(evaluations, viewMode, colorMode, weightsMode, aggregateMode);
     }
   };
 
@@ -1317,6 +1376,7 @@ function formatModelCardTooltip(evalRecord) {
   if (!evalRecord) return '';
 
   const m = extractEvalMetrics(evalRecord);
+  const averageRuns = Number(evalRecord.average_runs) || 0;
   const contextLength = Number(evalRecord.context_length) || 0;
   const contextDisplay = contextLength >= 1e6
     ? `${(contextLength / 1e6).toFixed(1)}M`
@@ -1367,6 +1427,7 @@ function formatModelCardTooltip(evalRecord) {
       ${row('Task Speed', `${Number(m.taskSpeed).toFixed(1)} tasks/hr`)}
       ${row('Token Speed', `${tokenSpeed.toFixed(1)} tok/s`, ' title="Total output tokens per second over total wall-clock duration"')}
       ${row('Completion Time', `${m.timeMin} min`)}
+      ${averageRuns > 1 ? row('Runs', `${averageRuns} (averaged)`) : ''}
       ${m.llmServer === 'OpenRouter'
       ? row('Run Cost', costDisplay || 'N/A')
       : row('Memory Use', m.memoryGb > 0 ? `${m.memoryGb} GB` : 'Cloud (N/A)')}

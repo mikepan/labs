@@ -124,6 +124,13 @@
           </div>
         </div>
         <div class="chart-top-filter">
+          <div class="toggle-group" id="scatter-aggregate-toggle" role="group"
+            aria-label="Show averaged or individual runs">
+            <button type="button" class="toggle-btn active" data-aggregate="average"
+              title="Average time and intelligence across runs of the same model and harness">Average</button>
+            <button type="button" class="toggle-btn" data-aggregate="all"
+              title="Show every individual run">All</button>
+          </div>
           <div class="toggle-group" id="scatter-weights-toggle" role="group"
             aria-label="Highlight runs by weight availability">
             <button type="button" class="toggle-btn active" data-weights="open">Open Weight</button>

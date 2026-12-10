@@ -322,7 +322,11 @@ function renderTestStepsTimeline(testData) {
     return;
   }
 
-  feed.innerHTML = steps.map((step, idx) => {
+  const isolatedNote = testData.isolate_steps
+    ? `<div class="isolation-note"><strong>${steps.length} isolated days.</strong> Each step starts with a fresh agent session and a clean workspace; no context or files carry over from the previous day.</div>`
+    : '';
+
+  feed.innerHTML = isolatedNote + steps.map((step, idx) => {
     const isPassed = step.evaluation ? step.evaluation.passed : (step.earned_score > 0);
     const usedHint = Boolean(step.used_hint);
     const scoreText = `${step.earned_score ?? 0} / ${step.max_score ?? step.point ?? 1} pts${usedHint && isPassed ? ' (50% Hint)' : ''}`;
@@ -341,6 +345,13 @@ function renderTestStepsTimeline(testData) {
     const tokensOutDisplay = `<span class="step-tokens">Tokens Out: ${formatTokensK(tokens.out)}</span>`;
     const isCollapsed = currentViewMode === 'simple';
 
+    const freshBadge = step.fresh_session
+      ? `<span class="badge badge-context" title="Session ${escapeHtml(step.session_id || 'unknown')}">🧹 Fresh context</span>`
+      : '';
+    const contextDivider = step.fresh_session && idx > 0
+      ? `<div class="context-divider" role="separator"><span>Context cleared — new session + clean workspace</span></div>`
+      : '';
+
     let badgeHtml = '';
     if (isPassed) {
       if (usedHint) {
@@ -352,12 +363,13 @@ function renderTestStepsTimeline(testData) {
       badgeHtml = '<span class="badge badge-failed">✗ Failed</span>';
     }
 
-    return `
+    return `${contextDivider}
       <article class="step-card ${isPassed ? 'passed' : 'failed'} ${isCollapsed ? 'collapsed' : ''}" data-has-tool="${hasTools}" data-has-reasoning="${hasReasoning}" data-passed="${isPassed}">
         <!-- Step Header Bar -->
         <header class="step-header">
           <div class="step-header-left">
             <span class="step-number-tag">Step ${idx + 1}/${steps.length}</span>
+            ${freshBadge}
             ${durSec ? `<span class="step-duration"><span class="step-clock-icon">⏱</span> ${durSec}</span>` : ''}
             ${tokensInDisplay}
             ${tokensOutDisplay}

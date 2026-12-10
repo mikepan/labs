@@ -267,29 +267,34 @@ def run_test_suite_on_agent(
         test_id = test_obj.name
         h_logger.info("RUNNING TEST: %s (%d steps)", test_id, len(test_obj.steps))
 
-        # Setup workspace and start agent
         test_ws = "/home/agent/workspace"
-        sandbox.setup_test_workspace(test_ws, test_obj.setup)
-
-        # Upload test data assets in a single atomic tar batch (excluding test definition run.py)
         test_dir = Path(test_path).parent
-        sandbox.upload_tree(
-            test_dir,
-            test_ws,
-            exclude={"run.py"},
+        isolate_steps = test_obj.isolate_steps
+        asset_commit = (
+            f"cd {test_ws} && git add -A && git commit --allow-empty "
+            f"-m 'feat: import project assets and resources'"
         )
 
-        # Commit initial test data assets so git change tracking starts with a clean baseline
-        sandbox.exec(f"cd {test_ws} && git add -A && git commit --allow-empty -m 'feat: import project assets and resources'")
+        # Non-isolated tests stage the whole asset tree once. Isolated steps get
+        # a clean workspace and only their own assets immediately before running.
+        sandbox.setup_test_workspace(test_ws, test_obj.setup)
+        if not isolate_steps:
+            sandbox.upload_tree(
+                test_dir,
+                test_ws,
+                exclude={"run.py"},
+            )
+            sandbox.exec(asset_commit)
 
         active_model = driver.start(
             sandbox, test_ws, model_name, llm_base_url,
             reasoning_effort=reasoning_effort, provider=provider,
         )
-        session_id = driver.create_session(sandbox)
+        session_id = None if isolate_steps else driver.create_session(sandbox)
 
         test_start = time.time()
         step_traces: list[dict] = []
+        session_ids: list[str] = []
         passed_steps = 0
         max_score = sum(s.point for s in test_obj.steps)
         earned_score = 0
@@ -309,6 +314,20 @@ def run_test_suite_on_agent(
             h_logger.info("--- [Step %d/%d] %s (point=%s, timeout=%ss, idle_timeout=%ss) ---",
                           idx + 1, len(test_obj.steps), step_name, step_point, step_timeout_seconds, step_idle_seconds)
             h_logger.debug("Prompt: %s...", step.prompt.strip()[:100])
+
+            if isolate_steps:
+                sandbox.reset_test_workspace(test_ws, test_obj.setup)
+                if step.assets_dir:
+                    assets_path = test_dir / step.assets_dir
+                    if not assets_path.is_dir():
+                        raise FileNotFoundError(f"Step assets directory not found: {assets_path}")
+                    sandbox.upload_tree(assets_path, test_ws)
+                sandbox.exec(asset_commit)
+                session_id = driver.create_session(sandbox)
+                h_logger.info("  (fresh workspace + new session)")
+
+            if session_id and session_id not in session_ids:
+                session_ids.append(session_id)
 
             step_t0 = time.time()
             step_start_iso = datetime.fromtimestamp(step_t0, timezone.utc).isoformat()
@@ -381,10 +400,10 @@ def run_test_suite_on_agent(
                             "the turn was aborted and this step failed."
                         )
                     elif is_timeout:
-                        if "stalled" in raw_err.lower() or "idle" in raw_err.lower() or "activity" in raw_err.lower():
-                            friendly_msg = raw_err
-                        else:
+                        if step_elapsed >= step_timeout_seconds - 1:
                             friendly_msg = f"Step execution exceeded max ceiling of {step_timeout_seconds}s ({step_elapsed}s elapsed)"
+                        else:
+                            friendly_msg = raw_err
                     else:
                         if "Traceback (most recent call last):" in raw_err:
                             raw_err = raw_err.strip().splitlines()[-1]
@@ -477,6 +496,8 @@ def run_test_suite_on_agent(
                         peak_context_tokens=partial_peak_ctx,
                         context_used_pct=step_context_used_pct,
                         used_hint=False,
+                        session_id=session_id,
+                        fresh_session=isolate_steps,
                         events=partial_events,
                         compactions=partial_turn.compactions if partial_turn else [],
                         evaluation=eval_res,
@@ -590,6 +611,8 @@ def run_test_suite_on_agent(
                 peak_context_tokens=step_peak_ctx,
                 context_used_pct=step_context_used_pct,
                 used_hint=used_hint,
+                session_id=session_id,
+                fresh_session=isolate_steps,
                 events=turn.events,
                 compactions=turn.compactions,
                 evaluation=eval_res,
@@ -639,7 +662,9 @@ def run_test_suite_on_agent(
             "tokens_out": total_tokens_out,
             "peak_context_tokens": test_peak_ctx,
             "context_used_pct": test_context_used_pct,
+            "isolate_steps": isolate_steps,
             "session_id": session_id,
+            "session_ids": session_ids,
             "session_info": session_info,
             "steps": step_traces,
         }

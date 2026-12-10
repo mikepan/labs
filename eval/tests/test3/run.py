@@ -159,11 +159,11 @@ def validate_normal_map_classification(workspace_dir: str) -> tuple[bool, str]:
 # ==============================================================================
 
 TEST = Test(
-    name="normal_map_classification",
+    name="game_dev",
     steps=[
         Step(
             prompt=(
-                "The previous artist forgot to flip the correct toggle during export, so now \
+                "The previous artist forgot to flip the correct toggle during normla map export, so now \
                 we have a folder of normal maps in 'textures/' where some are in OpenGL format and others in D3D format. \
                 Figure out an algorithm to sort them out, and copy them into 2 folders: 'ogl' and 'd3d'. \
                 The normal maps are made in house and baked from height maps."

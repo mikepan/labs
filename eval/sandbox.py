@@ -657,12 +657,9 @@ print("__JSON_START__" + json.dumps({"ok": ok, "details": {"checks": checks, "le
 
     # ----- Workspace setup -----
 
-    def setup_test_workspace(self, workspace_dir: str, setup_cmds: list[str]) -> None:
-        """Create and initialize a test workspace with git baseline in a single execution."""
-        cmds = [
-            f"rm -rf {workspace_dir}",
-            f"mkdir -p {workspace_dir}",
-            f"cd {workspace_dir}",
+    @staticmethod
+    def _init_workspace_commands(setup_cmds: list[str]) -> list[str]:
+        return [
             *setup_cmds,
             "git init",
             "git config user.email 'alex.chen@innovatech.io'",
@@ -671,7 +668,26 @@ print("__JSON_START__" + json.dumps({"ok": ok, "details": {"checks": checks, "le
             "git add -A",
             "git commit --allow-empty -m 'chore: initialize project structure'",
         ]
-        combined_script = " && ".join(cmds)
-        self.exec(combined_script)
+
+    def setup_test_workspace(self, workspace_dir: str, setup_cmds: list[str]) -> None:
+        """Create and initialize a test workspace with git baseline in a single execution."""
+        cmds = [
+            f"rm -rf {workspace_dir}",
+            f"mkdir -p {workspace_dir}",
+            f"cd {workspace_dir}",
+            *self._init_workspace_commands(setup_cmds),
+        ]
+        self.exec(" && ".join(cmds))
         logger.debug("Initialized workspace: %s", workspace_dir)
+
+    def reset_test_workspace(self, workspace_dir: str, setup_cmds: list[str]) -> None:
+        """Clear a workspace in place so a running agent server keeps a valid cwd."""
+        cmds = [
+            f"mkdir -p {workspace_dir}",
+            f"cd {workspace_dir}",
+            "find . -mindepth 1 -maxdepth 1 -exec rm -rf {} +",
+            *self._init_workspace_commands(setup_cmds),
+        ]
+        self.exec(" && ".join(cmds))
+        logger.debug("Reset workspace: %s", workspace_dir)
 

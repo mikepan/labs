@@ -155,7 +155,7 @@ def check_code_changed(min_tokens: int = 5):
 # ==============================================================================
 
 TEST = Test(
-    name="kotlin_code",
+    name="android_kotlin",
     setup=[],
     steps=[
         Step(

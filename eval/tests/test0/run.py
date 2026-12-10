@@ -129,7 +129,7 @@ def check_html_metadata_standards():
 # ==============================================================================
 
 TEST = Test(
-    name="multilingual_science_presentation",
+    name="multilingual_presentation",
     steps=[
         Step(
             prompt="""Why is the sky blue? Explain it for 3 different audiences (a 3-year-old toddler, a high school teenager, and a physics PhD) and save it as a markdown file called 'sky.md' with clear headings for each level.""",

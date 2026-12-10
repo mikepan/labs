@@ -1,0 +1,81 @@
+you: aop aaw ayc
+aaw: boq ctr cpf
+adx: boq bjs cuk
+aop: bjs cfp
+aos: ctr cuk
+apm: cof cpf bjs
+atp: bjs ctr
+ayc: cof cpf boq
+ayw: cpf bbr
+bbr: dws dso
+bjs: dws dlk
+boq: dlk fbz
+cfp: fbz dws
+cof: cyn fel fbz
+cpf: cvi dso
+ctr: dlk cyn dso
+cuk: fbz dws
+cvi: hit gky
+cyn: hbw fph gaa
+dlk: icz hit
+dso: hit hhh
+dws: gaa hit icz
+ebm: fph gaa
+fbz: gaa hit gkl
+fel: icz gkl hit
+fph: igi iti
+gaa: imj jzn
+gkl: jzn iti
+gky: jps igp idm
+hbw: idm jps igp
+hhh: ioq igi imj
+hit: jps jzn igi
+icz: igp imj
+idm: luh lgp mua
+igi: mmk khr luh
+igp: khr lgp kzh
+imj: mua mmk luh
+ioq: khr lgp
+iti: koa khr
+jps: khr lgp mmk
+jzn: mmk kzh lgp
+khr: nrl odg
+koa: odg nrl nzx
+kzh: odg nrl
+lgp: nak nel
+lsk: nak ngc nzx
+luh: nzx nuh
+mmk: odm nuh ngc
+mua: nel odg
+nak: qof phi pfk
+nel: odv qgi ouy
+ngc: pfk qgi phi
+nrl: qof ouy phi
+nuh: osk qgi pgv
+nzx: ouy qgi qof
+odg: qgi ouy odv
+odm: phi qof
+odv: rij ree qsl
+osk: qsl rij qtk
+ouy: qtk sqe ror
+pfk: rij sqe rbo
+pgv: rbo rij ree
+phi: rfz ree qsl
+qgi: rbo ror
+qof: qsl sqe
+qsl: urf tmn
+qtk: tmn thz
+rbo: thz ugm urf
+ree: swl uar ugm
+rfz: swl tmn
+rij: swl ugm tmn
+ror: tev ugm tmn
+sqe: urf thz
+swl: out
+tev: out
+thz: out
+tmn: out
+tzx: out
+uar: out
+ugm: out
+urf: out

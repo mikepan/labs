@@ -18,6 +18,7 @@ class Step:
     name: str = ""
     point: int | float = DEFAULT_STEP_POINT
     hint: str | None = None
+    assets_dir: str | None = None
 
 
 @dataclass
@@ -26,5 +27,6 @@ class Test:
     name: str
     steps: list[Step] = field(default_factory=list)
     setup: list[str] = field(default_factory=list)
+    isolate_steps: bool = False
 
 

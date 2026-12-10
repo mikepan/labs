@@ -47,6 +47,7 @@ Instead of vanity tokens-per-second, we measure **verified work delivered**:
 2. **Trivia QA (`trivia`)**: 700+ questions measuring breadth of knowledge, instruction-following, and consistency.
 3. **SimpleBench (`simplebench`)**: The official 10-question public set, using SimpleBench's own system prompt and strict `Final Answer: X` scoring.
 4. **Structured Tool Calling (`tool-eval-bench`)**: Tests tool-calling decisions and schema accuracy across diverse scenarios.
+5. **Advent of Code (`test5`)**: 21 verbatim part-one puzzles from the 2025 and 2026 events. Each day runs in a fresh workspace and fresh agent session with only its own input. Inputs are generated locally (AoC inputs are personal), answers are compared by digest, and the suite is rebuilt with `uv run python eval/tools/build_advent.py`.
 
 ---
 

@@ -75,6 +75,8 @@ class StepTrace:
     peak_context_tokens: int = 0
     context_used_pct: float = 0.0
     used_hint: bool = False
+    session_id: str = ""
+    fresh_session: bool = False
     events: list[dict[str, Any]] = field(default_factory=list)
     compactions: list[dict[str, Any]] = field(default_factory=list)
     evaluation: dict[str, Any] = field(default_factory=dict)

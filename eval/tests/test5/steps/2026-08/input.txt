@@ -1,0 +1,3 @@
+Seed: gkmzcgneix
+Password start: 702463
+Password length: 54

@@ -1210,8 +1210,8 @@ def _check(kind: str, answer_sha256: str):
             return False, "Expected answer.txt but it was not created."
         with open(path, encoding="utf-8", errors="ignore") as handle:
             raw = handle.read()
-        if len(raw) > 500:
-            return False, "answer.txt should contain only the final answer."
+        if len(raw) > 100:
+            return False, "answer.txt must contain only the final answer (100 characters max)."
         if any(_digest(candidate) == answer_sha256 for candidate in _candidates(kind, raw)):
             return True, "answer.txt contains the correct answer."
         return False, "answer.txt does not contain the correct answer."
@@ -1238,7 +1238,8 @@ TEST = Test(
 def _prompt(puzzle: str) -> str:
     instruction = (
         "I've put the puzzle input at `input.txt`. "
-        "When you're done, write just the final answer to `answer.txt`."
+        "WHEN YOU'RE DONE, WRITE ONLY THE FINAL ANSWER TO `answer.txt` AND NOTHING ELSE. "
+        "NO EXPLANATIONS, NO LABELS, NO DEBUG OUTPUT, AND NO EXTRA NUMBERS."
     )
     return f"{puzzle}\n\n{instruction}"
 

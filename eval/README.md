@@ -48,7 +48,8 @@ Instead of vanity tokens-per-second, we measure **verified work delivered**:
 3. **SimpleBench (`simplebench`)**: The official 10-question public set, using SimpleBench's own system prompt and strict `Final Answer: X` scoring.
 4. **Structured Tool Calling (`tool-eval-bench`)**: Tests tool-calling decisions and schema accuracy across diverse scenarios.
 5. **Blender MCP (`blender`)**: Builds a blockout scene through the Blender MCP tools in an ARM64 Blender sandbox; validates geometry, camera, light, EEVEE render, and per-object visibility.
-6. **Advent of Code (`test5`)**: 21 verbatim part-one puzzles from the 2025 and 2026 events. Each day runs in a fresh workspace and fresh agent session with only its own input. Inputs are generated locally (AoC inputs are personal), answers are compared by digest, and the suite is rebuilt with `uv run python eval/tools/build_advent.py`.
+6. **Advent of Code (`AoC`)**: 21 verbatim part-one puzzles from the 2025 and 2026 events. Each day runs in a fresh workspace and fresh agent session with only its own input. Inputs are generated locally (AoC inputs are personal), answers are compared by digest, and the suite is rebuilt with `uv run python eval/tools/build_advent.py`.
+7. **AoC-Alt (`test5-alt`)**: 21 original rewordings with altered mechanics for comparison against `test5`. Built with `uv run python eval/tools/build_advent_alt.py`; answers are compared by digest the same way.
 
 ---
 

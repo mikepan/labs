@@ -1,0 +1,552 @@
+TXJ is between PX and SBS
+BR is +394,+92 from SU
+OL is between JD and BVK
+DV is +262,+284 from MF
+XP is +324,-116 from KI
+OYF is +176,-354 from CI
+RS is +386,-14 from S
+FE is between EWO and EF
+QGF is -488,-418 from EIK
+KGM is -492,-406 from XIS
+QV is -98,+68 from OZ
+TWB is -324,-372 from ZY
+NN is between PWW and E
+CNQ is -398,+50 from N
+PFN is +430,-34 from SBS
+HBY is +474,+412 from ZR
+NK is -176,-202 from DCH
+JD is +392,-368 from VXL
+UD is +358,+302 from YK
+PLG is between ST and CJ
+BW is -122,-210 from PW
+KJ is -98,-160 from UGF
+YW is -100,-466 from BO
+KFG is +292,-256 from PK
+FY is between BH and YUJ
+VRA is between VGZ and SA
+YB is -178,+470 from QZI
+TM is between QZI and PLF
+FK is +446,-228 from HX
+TI is -164,-70 from RP
+GHB is -312,-416 from VDY
+QGI is -162,+150 from IP
+R is -80,-442 from O
+ONF is between I and PFN
+ZKX is -142,-414 from OWA
+QBQ is +206,+372 from ZR
+RR is -126,-50 from HX
+SA is -334,-182 from SE
+OEP is -110,+190 from GGJ
+EY is -350,-446 from HWV
+HFC is +500,+500 from JU
+KG is -54,-280 from SUB
+U is -20,-396 from Q
+ZR is between NP and YBH
+CI is -200,+24 from DD
+ZC is +294,-300 from PT
+XIS is between ZR and TK
+SYH is +34,-166 from CT
+ZYK is -494,+344 from PFN
+XB is +224,+168 from BX
+FL is -298,+232 from GGJ
+UX is at 5746,-9926
+DOZ is +318,-252 from ONF
+PX is +464,-380 from SQZ
+AJB is between ZC and RBT
+MCX is at 9756,-2232
+ZQ is +350,+318 from BVK
+JE is -186,-270 from SHK
+FI is between PWW and DYD
+KA is -92,-178 from NIH
+EO is between WEE and SGO
+K is between R and O
+SO is -138,-60 from YK
+MXK is between BVK and NV
+PLF is +172,-468 from SGO
+IH is between JAN and MF
+RJ is between TL and YUJ
+MLL is +106,+370 from OZ
+RKL is +346,+136 from HFT
+DCH is between MCX and SXD
+BH is +142,-386 from OW
+VQL is -184,-438 from KA
+ILF is -352,+452 from BVJ
+GWQ is -240,-178 from Q
+JG is +394,+420 from TWB
+QHC is +486,-192 from LJ
+PJU is -392,-182 from OZ
+GB is at -8364,-9386
+PR is -372,-374 from E
+VA is between WA and LC
+RW is +70,+454 from BX
+UWO is +112,+446 from A
+PC is between UJ and QY
+INN is at 3124,-8918
+QK is between JS and PR
+ABM is +468,-320 from KV
+RI is +116,+160 from EGZ
+CB is -230,-58 from VDY
+BVK is +458,-98 from OOL
+JRJ is +168,-116 from DDC
+LC is +374,-190 from MF
+KS is -164,+486 from IMY
+PCA is +206,-452 from M
+MNU is +102,+264 from I
+HFT is +498,+498 from OWA
+Q is -102,-54 from RP
+KNX is between YK and PFN
+LI is between INN and MQ
+LL is +90,+68 from IE
+NF is between DN and GVR
+MB is +86,-52 from WDL
+IG is between IXX and PQ
+E is +494,-22 from XXR
+XUF is -140,-246 from NT
+XKT is +388,+298 from PT
+LNO is -450,+290 from SUB
+OBI is between GVR and MLL
+KAQ is +384,-84 from R
+IP is -36,+162 from US
+XQJ is +490,+92 from KZN
+JJ is between EGZ and GHB
+MMI is -362,+282 from LOC
+XW is +302,-488 from ARO
+LJ is -186,-194 from TWB
+GGJ is +474,-226 from MQ
+KZH is +194,+94 from G
+NSA is -292,-382 from VXR
+CK is +426,-264 from IG
+AGC is +278,-162 from ZR
+FPX is between SYH and IBU
+AR is +196,-8 from UL
+SLH is between CK and ETG
+UJA is +162,+108 from DCH
+BA is -130,-216 from PZZ
+AGD is +106,-408 from MUI
+ATS is -246,+8 from SGO
+YC is +96,-296 from YBH
+NSL is -258,-144 from V
+KO is +432,+268 from PPN
+GR is between ZEZ and PQ
+A is +198,+28 from TL
+DYD is between RP and LI
+QVI is +468,-22 from LOC
+QY is -112,-134 from VKG
+ULV is +402,+252 from MHS
+SBS is -284,+398 from N
+HX is between LJ and ZY
+OLL is +88,-322 from CT
+KH is between KZ and VXR
+UFX is between CL and FSX
+SMT is +30,+316 from SMC
+WM is -224,+146 from LY
+MC is -268,+302 from VKG
+PW is between PA and US
+SGO is -474,+394 from INN
+UQ is +160,+320 from PC
+RB is -376,-340 from SC
+NLW is +458,-412 from MJ
+CN is -160,-370 from ZEZ
+WOS is at -884,-1088
+P is +310,+326 from T
+M is +242,-226 from F
+QUN is -448,+346 from LTU
+TE is -188,+188 from IXX
+NWZ is at -8568,32
+VG is -406,-154 from XIS
+EWO is -418,-280 from KBR
+EH is between PZZ and RST
+JXP is between PV and ONF
+O is at 1042,-6434
+KPE is +52,-374 from QZI
+LPW is +346,+364 from FI
+YWK is +132,+254 from TL
+JJW is +306,-380 from VXR
+VQV is -40,+4 from NK
+FSX is +358,-442 from PK
+KQL is between ZY and OEP
+L is between IP and IH
+PUV is +372,+328 from TA
+YUJ is -210,-344 from Q
+VB is +96,-414 from MJ
+KOH is -458,+196 from QGI
+LQQ is -106,-48 from SBS
+FVW is +426,-228 from MKL
+TS is at -7754,9492
+OMP is +12,-324 from OIF
+WE is between MLI and RS
+HTJ is between GGJ and LN
+GL is at -1672,-2886
+MQV is between MF and WA
+PXQ is +170,-252 from B
+HE is between BDA and MXK
+WB is +228,+470 from HBY
+OCY is -160,+344 from GGJ
+Y is -318,-90 from SSE
+PV is -46,-218 from OU
+MKL is -454,+178 from GG
+XXR is -32,-78 from YUJ
+WA is -176,+224 from G
+ZEZ is between CSD and SFA
+KOD is -486,-212 from UA
+MJ is -328,+108 from BU
+DFU is +370,-478 from UIR
+N is -106,+202 from VDY
+LTU is -340,+314 from CI
+NE is +110,+378 from ID
+MHS is between ZKX and KBR
+MUX is -142,-284 from MP
+JDQ is between YZS and JEE
+PP is +266,-488 from WM
+OU is +208,+212 from UTN
+CQ is between DYD and CI
+YZS is between YP and SE
+BCM is +314,-66 from I
+KZ is +28,+492 from RBT
+KHS is -416,+132 from XY
+TT is +444,-98 from BU
+DD is -156,-486 from LI
+AV is -90,-210 from LY
+OOL is +194,+286 from GWQ
+XM is +128,+406 from PWW
+YP is between NV and UVB
+KK is -326,-228 from LS
+H is +310,-218 from LC
+IE is +140,-70 from BCM
+FHP is +264,+118 from RJ
+AN is -366,-372 from WY
+LN is -498,-18 from SYH
+C is between DB and WA
+VC is between US and KOH
+GY is -230,-256 from XQJ
+PKH is -444,+260 from BCM
+WTC is -106,+308 from U
+S is +26,-70 from US
+XS is -360,-366 from IE
+MH is between R and UH
+ER is +294,+464 from GHB
+OZ is +412,+294 from QZI
+BON is +484,+62 from QD
+OD is +84,-106 from ND
+QA is +216,+114 from EF
+UIR is -280,-326 from HN
+NBF is -126,+300 from MWO
+SU is +8,+50 from OEP
+BJ is -152,-84 from EE
+D is +438,-88 from RI
+EC is +42,-426 from TWB
+SFH is +420,-484 from SQZ
+IJ is +100,+260 from B
+OIF is +74,+202 from OX
+UVB is -56,-378 from U
+IU is -214,-146 from NSU
+GKC is +458,+310 from KZH
+GO is +16,+440 from XXR
+LP is at 9676,-6568
+XKJ is +312,+416 from OCY
+XVC is -420,+400 from HWV
+EN is at -8112,-1936
+PGV is between MKL and KO
+QN is between I and CB
+QLQ is -24,-372 from DL
+OX is -110,-28 from OW
+MWO is -434,-320 from MNU
+SDD is at -6582,-4826
+WDL is -326,-242 from NV
+EGZ is +422,+462 from SUB
+OUT is -198,-32 from ER
+TUS is -174,+354 from XA
+TU is -392,+412 from ZEZ
+ST is between OU and XL
+OVK is +416,+358 from PLF
+FUH is between EE and UTN
+UL is between GGJ and XXR
+VXR is -246,+276 from DYD
+CNH is +184,-334 from ONF
+JU is between PM and KA
+VZE is -90,-242 from CN
+BZJ is +456,+430 from INN
+MUI is +88,+88 from RP
+BO is between GY and GL
+HKQ is between FK and BDA
+FP is between MNU and OIF
+CUW is between TZW and TI
+RRQ is +470,-32 from DCH
+OVO is +484,-194 from RJ
+PFQ is -410,+20 from EY
+DQO is -324,-244 from ZV
+VGZ is between MQ and BON
+VEB is +482,+302 from OOL
+EE is -76,-184 from KNX
+MLI is between K and IP
+AYZ is -142,-112 from VN
+TQ is -278,-224 from HFT
+FIL is +276,+474 from XUF
+NSU is +140,+342 from GK
+TA is -318,-266 from NP
+SUW is between VB and MUI
+RTR is +470,-2 from SBS
+DCE is -68,+440 from OWA
+MEQ is -384,+244 from UQ
+JAN is +206,-270 from S
+WEE is -200,-178 from ZR
+HZ is -418,+256 from MWO
+ID is +94,-240 from PM
+UH is -406,+300 from S
+YK is -44,-500 from RBT
+MMD is +150,-406 from WDL
+ZX is -42,+138 from UD
+KV is -312,-366 from XQJ
+I is between GWQ and QZI
+PG is +46,-420 from AWE
+LS is -366,+490 from UJ
+GK is -424,-128 from CI
+JGI is +400,+458 from SE
+HXJ is +148,+72 from YB
+LAO is between VEN and ID
+ZPI is +416,+196 from TZW
+VXL is -20,+474 from MQ
+WED is between BU and SFA
+KXP is -58,-498 from MXK
+TZR is -124,+72 from TI
+XVY is -18,+310 from FK
+ZH is between KI and LL
+PPN is -126,-38 from OOL
+HA is -24,+40 from THB
+HPR is +60,-434 from TQ
+YR is -148,+382 from HFT
+QJ is +198,+72 from OU
+THB is -496,-318 from SUF
+WX is between SGO and QY
+TTX is +80,-156 from PZ
+WY is -368,+200 from PQ
+QP is between WEE and A
+RST is -282,-204 from SFA
+UYJ is -346,-368 from QA
+WU is +20,+350 from JT
+PT is +288,+282 from BVK
+TL is +208,-206 from EW
+DS is -472,+30 from Y
+X is -426,+344 from O
+TK is at 7586,-680
+MW is +320,+148 from CAW
+ZMH is +302,-404 from EE
+JR is -332,+216 from PXQ
+XF is -378,+354 from TI
+JT is between MLL and QY
+FOH is between KPE and IYM
+OS is +422,+60 from LJ
+IZ is at -8668,-4240
+NES is -142,-150 from ZQ
+AO is between PZZ and JVA
+MF is +336,+88 from T
+ZA is +38,+410 from RP
+NV is -230,-276 from WED
+CLX is -32,+296 from WX
+VEN is between CN and OEP
+LD is -260,+58 from WEE
+FVP is +32,+330 from JGI
+JEE is -498,+362 from UL
+BU is -186,+464 from UJ
+DDC is -246,-262 from OW
+ZU is between EN and PCZ
+JXT is -424,-148 from RAX
+XA is -210,+182 from PX
+RP is +424,-98 from INN
+UBI is between VXL and REL
+EW is between INN and UJ
+BM is -22,-144 from JIZ
+ZY is between ZEZ and PLF
+QEI is -352,-268 from MLL
+RZ is -222,-224 from LS
+GGY is -114,+222 from PFN
+ZPS is between UJ and RAX
+MQ is +446,+268 from B
+BYC is between GVR and ND
+LYV is between CNQ and ZX
+JUS is between MW and JVJ
+TQE is between VMT and PT
+OLW is between BZJ and ZKX
+QU is +444,+120 from ZR
+IS is -192,+86 from ZU
+YCH is +44,-372 from IZ
+XY is -286,+216 from ZY
+NRV is -24,+276 from YA
+YA is +426,-460 from XXR
+ETG is between PPN and BDA
+JVJ is -402,-342 from MCX
+LOC is -210,+104 from V
+VDY is -94,+488 from Q
+YHQ is between VB and QBQ
+SUB is -54,-432 from E
+ZV is +496,-432 from N
+PZZ is between MQ and OVO
+GG is between FK and CB
+PAH is +50,+446 from H
+BT is between LU and SMC
+PN is +436,-68 from ND
+NIH is between U and XXR
+SMC is at -5836,-8866
+VOZ is between SUW and YC
+WXQ is +46,-40 from AGC
+MP is -334,-262 from CNH
+IKX is between JS and RRQ
+IN is between GY and FI
+NX is +70,+74 from IBU
+JKO is +426,+354 from SMT
+MVF is +244,+100 from PPL
+DB is +466,+6 from GDO
+G is between S and IP
+UGZ is -370,+210 from NBF
+BDA is -128,+110 from NN
+OWA is +238,+498 from FI
+PU is between SQZ and KJ
+WBI is between SO and TWB
+RBT is -230,-470 from KPE
+JOY is at 9944,-6976
+NG is +304,+308 from WED
+KLW is -424,+382 from NT
+Z is -242,-178 from MQV
+PM is -112,+56 from KPE
+XPQ is +390,+222 from XA
+ARC is between US and JAN
+VKG is between UJ and TL
+EAB is +416,-4 from SE
+GVR is between VDY and MNU
+SQZ is -448,+104 from SXD
+AHK is +154,+176 from TTX
+V is between KPE and IZ
+CAW is -106,-170 from A
+WEZ is between WH and ID
+CSD is -420,-358 from SGO
+FD is +418,-368 from QJ
+NAG is +344,-478 from UGF
+W is -244,+444 from MH
+PTQ is +244,+272 from PT
+HL is +270,+348 from TQ
+YZ is +82,+302 from BP
+WXG is at -4418,6842
+SC is +98,+88 from GO
+YVU is +132,+254 from QHC
+KLG is -100,+234 from ZY
+EZ is +494,-162 from DD
+PA is -484,-4 from K
+CLI is between FL and LJ
+SSE is -466,-250 from PZZ
+TZW is -94,+364 from ID
+HG is -56,-426 from QHC
+EVI is +196,-352 from JAN
+LY is +412,+14 from HFC
+EM is between PX and RKL
+PAJ is +338,-270 from NES
+AA is -250,-466 from LI
+SI is between LQQ and RT
+NT is +214,-80 from GHB
+FU is between MVF and GVR
+PPL is -452,-426 from LJ
+WAW is -252,+350 from SE
+MD is -30,+428 from UPH
+T is +272,-80 from R
+YSY is -68,+410 from CI
+JIZ is -110,-260 from FI
+FWT is -220,+144 from OC
+EIK is -370,+234 from CLP
+UTN is +432,-88 from GHB
+PCZ is -304,+132 from CSD
+DN is -38,+372 from BX
+SE is -112,-46 from SBS
+CY is +126,-116 from CJ
+AQQ is +42,+238 from DS
+CP is -104,-42 from XVY
+OH is +306,-436 from NP
+WK is -332,+138 from SDD
+ZG is +12,+342 from NRV
+PWZ is +114,+404 from UFX
+OC is -346,-448 from TK
+OXM is -332,+316 from HG
+IXX is between CSD and VKG
+AWE is -374,-488 from PZZ
+HJ is between SDD and KV
+JS is -140,+144 from XM
+NBR is +66,+62 from AJB
+PZ is +152,+356 from NK
+VTD is between OX and NP
+FHI is between BVK and JGI
+GDO is +70,-24 from R
+PYH is +466,-474 from PW
+CM is -288,-54 from XQJ
+KZN is between TK and OOL
+IYM is +164,+162 from HX
+HK is between OUT and WEE
+KBR is +88,-364 from TK
+CL is -70,+196 from KQL
+UGF is +242,+64 from I
+CDY is between TI and ZC
+PK is +292,-120 from B
+JN is +244,-388 from BYC
+UPH is +352,+416 from NN
+FNF is between EM and FL
+CJ is between FY and FHI
+SHK is between XQJ and OW
+TCY is +112,-50 from MLL
+IMY is -26,-112 from W
+QZI is between SFA and PWW
+VT is at 4930,-7312
+CT is +264,+328 from ARO
+REL is -396,-486 from BX
+F is between S and S
+LAS is between AA and KNX
+RAX is -84,-170 from PKH
+SXD is +124,-474 from RI
+XL is +12,+22 from IE
+J is +412,-44 from WA
+ZXW is between PLF and XY
+XO is +272,+214 from JD
+ARO is between LNO and VXL
+VN is between YCH and PZZ
+QD is between HN and XQJ
+JVA is between ZA and XM
+US is -12,+12 from O
+WFU is +458,+460 from TA
+DL is -134,-226 from NSU
+HWV is +80,-482 from UL
+PWW is -34,-200 from SGO
+OW is -84,-412 from PPN
+UA is +202,-18 from U
+RT is -160,+18 from NES
+KI is +316,+180 from TA
+SHOVEL is -408,+378 from UH
+ZAT is +76,+452 from SHK
+UDS is between FHP and SUF
+YBH is -56,+430 from I
+B is +116,+128 from PQ
+HN is -226,-366 from IG
+YY is +194,-430 from SLH
+ND is between NI and PKH
+VWZ is +286,-30 from SDD
+HT is -48,-402 from UFX
+LU is +438,+136 from TI
+VMT is between IXX and ID
+NP is between RP and RJ
+EF is between ND and SQZ
+FBH is +432,+42 from F
+NL is +364,-370 from WDL
+BX is +234,-386 from JJ
+BVJ is +16,+118 from DDC
+NCL is between FUH and GVR
+WH is +376,-326 from SC
+PQ is -296,-274 from CSD
+FKG is -260,-152 from RST
+QWY is +8,-280 from GKC
+CE is +470,-382 from GG
+NI is -88,-128 from CSD
+IX is between YWK and FI
+IBU is +204,+264 from MCX
+CLP is +372,+310 from GY
+MCE is +270,-168 from I
+XR is -10,-60 from UA
+SAT is between PLF and PC
+BP is +102,+226 from UWO
+SFA is between INN and RP
+SUF is -70,+346 from INN
+UJ is at -2460,-4278

@@ -1165,7 +1165,7 @@ def solve_2026_09(text: str) -> str:
 # ==============================================================================
 
 RUN_PY_HEADER = '''"""
-test5 - Advent of Code 2025 and 2026 (part one).
+AoC - Advent of Code 2025 and 2026 (part one).
 
 Each step runs in its own fresh workspace with only that day's generated puzzle
 input. The model writes the final answer to answer.txt. Expected
@@ -1212,7 +1212,10 @@ def _check(kind: str, answer_sha256: str):
             raw = handle.read()
         if len(raw) > 100:
             return False, "answer.txt must contain only the final answer (100 characters max)."
-        if any(_digest(candidate) == answer_sha256 for candidate in _candidates(kind, raw)):
+        candidates = set(_candidates(kind, raw))
+        if len(candidates) != 1:
+            return False, "answer.txt must contain exactly one answer."
+        if _digest(candidates.pop()) == answer_sha256:
             return True, "answer.txt contains the correct answer."
         return False, "answer.txt does not contain the correct answer."
 
@@ -1220,7 +1223,7 @@ def _check(kind: str, answer_sha256: str):
 
 
 TEST = Test(
-    name="test5",
+    name="AoC",
     isolate_steps=True,
     steps=[
         Step(

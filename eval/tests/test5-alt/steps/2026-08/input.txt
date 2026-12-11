@@ -1,0 +1,3 @@
+Seed: fnptarhqz
+Password start: 1257249
+Password length: 51

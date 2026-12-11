@@ -1,0 +1,81 @@
+you: ayu awi ayd baz
+aah: dva drv
+aga: dco drv dcr
+aoi: bsk chs baz
+atc: dcr baz
+awi: baz csr
+ayd: dco baz csr
+ayu: bsk drv
+bab: bsk dco
+baz: fam fal
+bsk: dxx eff fam
+chs: fam dvi
+csr: fku eyr elo
+dco: fal eyr
+dcr: eyr fku
+drv: elo fal dxx
+dva: dxx fku eff
+dvi: ghl fzh
+dxx: heu fxa
+eff: fxa ghl
+elo: gja heu gfd
+eyr: hbp ghl
+fal: hbp gja
+fam: heu gfd gja
+fku: gja gfd
+fxa: kdg hlr
+fzh: hko hhy hlr
+gem: jws hlr
+gfd: kdg hhy hmv
+ghl: hlr hmv
+gja: hhy ijt
+hbp: jws hko kdg
+heu: kdg hko
+hhy: kuq kva ktn
+hko: ktn kfy
+hlr: kvv ktn kml
+hmv: kml kfy
+ijt: ktn kuq
+iki: kml kuq kpr
+jws: kuq kvv
+kdg: kva kml
+kfy: lfe mgn
+kml: mez mgn liy
+kpr: mlu mez
+ktn: mmm mgn mez
+kuq: mai lfe
+kva: mez mlu
+kvf: liy lfe mez
+kvv: mlu mgn
+lfe: qlz qke
+liy: qvo rah
+mai: qmr qfl
+mez: qfl pzr rah
+mgn: qfl qvo pwc
+mlu: pzr qmr
+mmm: qmr pzr qfl
+npr: qfl rah
+pwc: sbf sja rby
+pzr: sbf rby rji
+qfl: rlr sbf rby
+qke: rlr rwi
+qlz: rwi rji
+qmr: skk rcx rlr
+qvo: skk rby
+rah: sja skk rji
+rby: tfb vry uxl
+rcx: vck uxl tfb
+rji: tly vhk ubx
+rlr: tly vhk ubx
+rwi: tfb vck vhk
+sbf: uxl tfb vck
+sja: vry ubx vhk
+skk: vck tly tfb
+tfb: out
+tly: out
+tyw: out
+ubx: out
+uxl: out
+vck: out
+vhk: out
+vry: out

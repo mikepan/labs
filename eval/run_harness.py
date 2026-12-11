@@ -60,6 +60,7 @@ from eval.openrouter import OpenRouterProxy
 from eval.results import get_vllm_model_info, save_evaluation_results
 from eval.sandbox import SandboxClient, ensure_sandbox_policy_isolated
 from eval.simplebench_eval import run_simplebench_benchmark, SIMPLEBENCH_TEST_KEY
+from eval.blender_eval import run_blender_benchmark, BLENDER_TEST_KEY
 from eval.tool_eval import run_tool_eval_benchmark, TOOL_EVAL_TEST_KEY
 from eval.trivia_eval import run_trivia_benchmark, TRIVIA_TEST_KEY
 from eval.trace import StepTrace, TurnData
@@ -67,8 +68,8 @@ from eval.trace import StepTrace, TurnData
 
 logger = setup_logger("run_harness")
 
-# Benchmarks that run directly against the OpenAI endpoint, outside any agent sandbox.
-DIRECT_BENCHMARKS = (TRIVIA_TEST_KEY, TOOL_EVAL_TEST_KEY, SIMPLEBENCH_TEST_KEY)
+# Benchmarks that run outside the agent harness. Most call the endpoint directly; Blender provisions its own sandbox.
+DIRECT_BENCHMARKS = (TRIVIA_TEST_KEY, TOOL_EVAL_TEST_KEY, SIMPLEBENCH_TEST_KEY, BLENDER_TEST_KEY)
 
 # Tests run concurrently within each harness, each in its own isolated sandbox.
 TEST_WORKERS = 2
@@ -796,6 +797,13 @@ def main():
                 model=args.model,
                 reasoning_effort=reasoning_effort,
                 parallel=1 if args.sequential else DEFAULT_DIRECT_BENCHMARK_PARALLEL,
+                verbose=args.verbose,
+            ),
+            BLENDER_TEST_KEY: lambda: run_blender_benchmark(
+                model=args.model,
+                host_base_url=host_base_url,
+                sandbox_base_url=sandbox_base_url,
+                reasoning_effort=reasoning_effort,
                 verbose=args.verbose,
             ),
         }

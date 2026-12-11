@@ -47,7 +47,8 @@ Instead of vanity tokens-per-second, we measure **verified work delivered**:
 2. **Trivia QA (`trivia`)**: 700+ questions measuring breadth of knowledge, instruction-following, and consistency.
 3. **SimpleBench (`simplebench`)**: The official 10-question public set, using SimpleBench's own system prompt and strict `Final Answer: X` scoring.
 4. **Structured Tool Calling (`tool-eval-bench`)**: Tests tool-calling decisions and schema accuracy across diverse scenarios.
-5. **Advent of Code (`test5`)**: 21 verbatim part-one puzzles from the 2025 and 2026 events. Each day runs in a fresh workspace and fresh agent session with only its own input. Inputs are generated locally (AoC inputs are personal), answers are compared by digest, and the suite is rebuilt with `uv run python eval/tools/build_advent.py`.
+5. **Blender MCP (`blender`)**: Builds a blockout scene through the Blender MCP tools in an ARM64 Blender sandbox; validates geometry, camera, light, EEVEE render, and per-object visibility.
+6. **Advent of Code (`test5`)**: 21 verbatim part-one puzzles from the 2025 and 2026 events. Each day runs in a fresh workspace and fresh agent session with only its own input. Inputs are generated locally (AoC inputs are personal), answers are compared by digest, and the suite is rebuilt with `uv run python eval/tools/build_advent.py`.
 
 ---
 
@@ -93,6 +94,22 @@ Run tests against an existing, active LLM endpoint:
 uv run harness --model Qwen3.6-35B-A3B-NVFP4 --test test0
 uv run harness --model Qwen3.6-35B-A3B-NVFP4 --test all --harness all
 ```
+
+### Blender MCP (`blender`)
+Blender 5.3 ARM64 runs natively in a local `sbx` sandbox with the Blender Lab MCP add-on.
+The sandbox is built once and saved as `eval-base-blender:5.3-preview`:
+
+```bash
+./eval/blender/setup_sbx.sh
+```
+
+This downloads Blender only during setup. Per-eval sandboxes are created from the saved template, so there is no re-download. Run the benchmark through the normal pipeline:
+
+```bash
+uv run eval --model Qwen3.8-27B-NVFP4 --test blender --harness opencode
+```
+
+The model builds the blockout scene through MCP tools. Verification runs after the model loop and checks geometry, camera, light, EEVEE output, and object visibility with 34 per-check points (partial credit). EEVEE uses software rendering because the `sbx` VM has no GPU passthrough.
 
 ### 4. Concurrency Scaling (`concurrency-sweep`)
 Launches every enabled vLLM model and measures combined decode throughput with
@@ -215,6 +232,7 @@ export OPENROUTER_API_KEY='sk-or-v1-...'
 
 # Direct benchmark smoke test
 uv run harness --model DeepSeek-V4.1-Flash-1017 --test simplebench --harness pi
+
 
 # Full evaluation (all harnesses, all tests)
 uv run eval --model DeepSeek-V4.1-Flash-1017

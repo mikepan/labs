@@ -91,7 +91,8 @@ A circular dial has positions 0 through 127. It starts at 64. The input has one
 rotation per line: an `L` or `R` followed by a positive number of clicks.
 
 A rotation left decreases the position; a rotation right increases it. Positions
-wrap around the circle. Count the rotations after which the dial points at 0.
+wrap around the circle. Count how many rotations end with the dial pointing at 0. Do not return the
+first rotation index; count every rotation that ends at 0.
 """,
     [("R64", "1"), ("R64\nR128", "2"), ("L64", "1")],
 )
@@ -285,8 +286,11 @@ def solve_alt_2025_06(text: str) -> str:
     2025, 7, "Exit Beams",
     """
 The input is a rectangular grid. A beam starts at `S` and travels downward.
-When it reaches a `^` splitter, it stops there and two new beams start one cell
-to its left and one cell to its right, continuing downward.
+When it reaches a `^` splitter, it stops there. Two new beams appear in the
+row immediately below the splitter, at columns `x-1` and `x+1`, and continue
+downward. A `^` in the original splitter's row is not triggered by these newly spawned
+beams. However, if the starting cell in the row below contains `^`, that
+splitter is triggered immediately, because the spawned beam is in that row.
 
 Report the number of distinct columns that contain at least one beam when the
 beams reach the bottom edge of the grid.
@@ -740,9 +744,9 @@ opening touches an opening of its neighbor, and no opening points into a `#` or
 outside the grid. Deduce the tiles that have exactly one shape consistent with
 all constraints.
 
-Every base print time is **doubled** from the usual values:
-`|`=4, `-`=6, `F`=10, `7`=14, `L`=22, `J`=26. A tile's print time is its doubled
-base time multiplied by `1 + row + 1000 * column`, where rows and columns are
+The values below are **already the doubled base times**; use them directly and
+do not double them again: `|`=4, `-`=6, `F`=10, `7`=14, `L`=22, `J`=26. A tile's
+print time is its listed base time multiplied by `1 + row + 1000 * column`, where rows and columns are
 **0-based**. Report the total print time for every non-`#` tile in the fully
 deduced grid, including tiles that were already known.
 """,

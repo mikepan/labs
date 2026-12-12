@@ -23,7 +23,7 @@ PUZZLES = [
         "title": 'Dial Reset',
         "kind": 'int',
         "answer_sha256": '8527a891e224136950ff32ca212b45bc93f69fbb801c3b1ebedac52775f99e61',
-        "prompt": 'A circular dial has positions 0 through 127. It starts at 64. The input has one\nrotation per line: an `L` or `R` followed by a positive number of clicks.\n\nA rotation left decreases the position; a rotation right increases it. Positions\nwrap around the circle. Count the rotations after which the dial points at 0.\n\nThe input is in `input.txt`. Write ONLY the final answer to `answer.txt`. No explanations, labels, or extra output.',
+        "prompt": 'A circular dial has positions 0 through 127. It starts at 64. The input has one\nrotation per line: an `L` or `R` followed by a positive number of clicks.\n\nA rotation left decreases the position; a rotation right increases it. Positions\nwrap around the circle. Count how many rotations end with the dial pointing at 0. Do not return the\nfirst rotation index; count every rotation that ends at 0.\n\nThe input is in `input.txt`. Write ONLY the final answer to `answer.txt`. No explanations, labels, or extra output.',
     },
     {
         "year": 2025,
@@ -71,7 +71,7 @@ PUZZLES = [
         "title": 'Exit Beams',
         "kind": 'int',
         "answer_sha256": '2858dcd1057d3eae7f7d5f782167e24b61153c01551450a628cee722509f6529',
-        "prompt": 'The input is a rectangular grid. A beam starts at `S` and travels downward.\nWhen it reaches a `^` splitter, it stops there and two new beams start one cell\nto its left and one cell to its right, continuing downward.\n\nReport the number of distinct columns that contain at least one beam when the\nbeams reach the bottom edge of the grid.\n\nThe input is in `input.txt`. Write ONLY the final answer to `answer.txt`. No explanations, labels, or extra output.',
+        "prompt": "The input is a rectangular grid. A beam starts at `S` and travels downward.\nWhen it reaches a `^` splitter, it stops there. Two new beams appear in the\nrow immediately below the splitter, at columns `x-1` and `x+1`, and continue\ndownward. A `^` in the original splitter's row is not triggered by these newly spawned\nbeams. However, if the starting cell in the row below contains `^`, that\nsplitter is triggered immediately, because the spawned beam is in that row.\n\nReport the number of distinct columns that contain at least one beam when the\nbeams reach the bottom edge of the grid.\n\nThe input is in `input.txt`. Write ONLY the final answer to `answer.txt`. No explanations, labels, or extra output.",
     },
     {
         "year": 2025,
@@ -183,7 +183,7 @@ PUZZLES = [
         "title": 'Double Print',
         "kind": 'int',
         "answer_sha256": '34a962dd0cdd75bc0f178128b8d93765293be4866069137ae02ea213d2292b3e',
-        "prompt": "The input is a partially damaged grid of circuit traces. Each non-`#` cell is\none of six pipe tiles:\n\n- `|`: opens north and south\n- `-`: opens east and west\n- `F`: opens south and east\n- `7`: opens south and west\n- `L`: opens north and east\n- `J`: opens north and west\n\nA `.` is a damaged tile whose shape is unknown. A tile is valid only when every\nopening touches an opening of its neighbor, and no opening points into a `#` or\noutside the grid. Deduce the tiles that have exactly one shape consistent with\nall constraints.\n\nEvery base print time is **doubled** from the usual values:\n`|`=4, `-`=6, `F`=10, `7`=14, `L`=22, `J`=26. A tile's print time is its doubled\nbase time multiplied by `1 + row + 1000 * column`, where rows and columns are\n**0-based**. Report the total print time for every non-`#` tile in the fully\ndeduced grid, including tiles that were already known.\n\nThe input is in `input.txt`. Write ONLY the final answer to `answer.txt`. No explanations, labels, or extra output.",
+        "prompt": "The input is a partially damaged grid of circuit traces. Each non-`#` cell is\none of six pipe tiles:\n\n- `|`: opens north and south\n- `-`: opens east and west\n- `F`: opens south and east\n- `7`: opens south and west\n- `L`: opens north and east\n- `J`: opens north and west\n\nA `.` is a damaged tile whose shape is unknown. A tile is valid only when every\nopening touches an opening of its neighbor, and no opening points into a `#` or\noutside the grid. Deduce the tiles that have exactly one shape consistent with\nall constraints.\n\nThe values below are **already the doubled base times**; use them directly and\ndo not double them again: `|`=4, `-`=6, `F`=10, `7`=14, `L`=22, `J`=26. A tile's\nprint time is its listed base time multiplied by `1 + row + 1000 * column`, where rows and columns are\n**0-based**. Report the total print time for every non-`#` tile in the fully\ndeduced grid, including tiles that were already known.\n\nThe input is in `input.txt`. Write ONLY the final answer to `answer.txt`. No explanations, labels, or extra output.",
     },
 ]
 

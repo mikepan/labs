@@ -7,7 +7,7 @@ and sort mixed normal map images into 'ogl' and 'd3d' folders.
 
 from pathlib import Path
 
-from eval.tests.framework import Step, Test, custom_check
+from eval.tests.framework import CheckResult, Step, Test, custom_check
 
 
 # ==============================================================================
@@ -72,7 +72,7 @@ GROUND_TRUTH: dict[str, str] = {
 # Validators
 # ==============================================================================
 
-def validate_normal_map_classification(workspace_dir: str) -> tuple[bool, str]:
+def validate_normal_map_classification(workspace_dir: str) -> CheckResult:
     """Verify that all 50 mixed normal maps have been copied/sorted into 'ogl' and 'd3d' folders."""
     ws = Path(workspace_dir)
 
@@ -92,11 +92,11 @@ def validate_normal_map_classification(workspace_dir: str) -> tuple[bool, str]:
     d3d_dir = find_dir(["d3d", "direct3d", "Direct3D", "directx", "DirectX", "dx", "D3D", "DX"])
 
     if not ogl_dir and not d3d_dir:
-        return False, "Could not find either 'ogl' or 'd3d' folders in workspace."
+        return CheckResult(False, "Could not find either 'ogl' or 'd3d' folders in workspace.")
     if not ogl_dir:
-        return False, "Could not find 'ogl' folder in workspace."
+        return CheckResult(False, "Could not find 'ogl' folder in workspace.")
     if not d3d_dir:
-        return False, "Could not find 'd3d' folder in workspace."
+        return CheckResult(False, "Could not find 'd3d' folder in workspace.")
 
     # 2. Check placement of all ground truth images
     correct = 0
@@ -104,6 +104,7 @@ def validate_normal_map_classification(workspace_dir: str) -> tuple[bool, str]:
     missing: list[str] = []
     mismatches: list[str] = []
     duplicates: list[str] = []
+    errors_by_category = {"ogl": 0, "d3d": 0}
 
     for filename, expected_fmt in sorted(GROUND_TRUTH.items()):
         in_ogl = (ogl_dir / filename).exists()
@@ -111,46 +112,64 @@ def validate_normal_map_classification(workspace_dir: str) -> tuple[bool, str]:
 
         if in_ogl and in_d3d:
             duplicates.append(filename)
+            errors_by_category[expected_fmt] += 1
         elif in_ogl:
             if expected_fmt == "ogl":
                 correct += 1
             else:
                 inverted_correct += 1
+                errors_by_category[expected_fmt] += 1
                 mismatches.append(f"{filename} in ogl/ (expected d3d)")
         elif in_d3d:
             if expected_fmt == "d3d":
                 correct += 1
             else:
                 inverted_correct += 1
+                errors_by_category[expected_fmt] += 1
                 mismatches.append(f"{filename} in d3d/ (expected ogl)")
         else:
             missing.append(filename)
+            errors_by_category[expected_fmt] += 1
 
     total_expected = len(GROUND_TRUTH)
 
-    if duplicates:
-        return False, f"Found {len(duplicates)} files duplicated in both folders (e.g. {duplicates[:3]})."
-
-    if missing:
-        return False, f"Missing {len(missing)}/{total_expected} files from 'ogl' and 'd3d' folders (e.g. {missing[:3]})."
-
     # Accept 50/50 standard classification or 50/50 inverted Y convention
     if correct == total_expected:
-        return (
+        return CheckResult(
             True,
             f"✓ Successfully sorted all {total_expected} normal maps into 'ogl' and 'd3d' folders with 100% accuracy.",
         )
 
     if inverted_correct == total_expected:
-        return (
+        return CheckResult(
             True,
             f"✓ Successfully sorted all {total_expected} normal maps (100% consistent inverted Y convention) into 'ogl' and 'd3d' folders.",
         )
 
-    return (
+    # Allow one incorrect/missing asset per category for half credit.
+    if all(errors <= 1 for errors in errors_by_category.values()):
+        issues = []
+        if missing:
+            issues.append(f"{len(missing)} missing")
+        if mismatches:
+            issues.append(f"{len(mismatches)} mismatched")
+        if duplicates:
+            issues.append(f"{len(duplicates)} duplicated")
+        return CheckResult(
+            True,
+            f"Near-perfect classification: {correct}/{total_expected} correct, "
+            f"at most one asset wrong per category ({', '.join(issues)}) — 50% credit.",
+            credit=0.5,
+        )
+
+    return CheckResult(
         False,
         f"Classification accuracy requirement not met: {correct}/{total_expected} correct "
-        f"({inverted_correct}/{total_expected} inverted). Mismatches: {', '.join(mismatches[:5])}",
+        f"({inverted_correct}/{total_expected} inverted). Errors by category: "
+        f"ogl={errors_by_category['ogl']}, d3d={errors_by_category['d3d']}. "
+        f"Mismatches: {', '.join(mismatches[:5]) or 'none'}. "
+        f"Missing: {', '.join(missing[:5]) or 'none'}. "
+        f"Duplicates: {', '.join(duplicates[:5]) or 'none'}.",
     )
 
 

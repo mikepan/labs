@@ -83,7 +83,10 @@ def evaluate_step(step: Step, workspace_dir: str, response: str | None = None) -
 
     step_title = step.name or f"Step ({step.prompt[:30]}...)"
     step_point = step.point
-    earned_score = step_point if all_passed else 0
+    earned_score = 0
+    if all_passed:
+        credit = min((result.credit for result in results), default=1.0)
+        earned_score = step_point if credit == 1.0 else round(step_point * credit, 2)
 
     commit_step_workspace(step_title, workspace_dir)
 

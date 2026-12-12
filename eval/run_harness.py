@@ -471,9 +471,9 @@ def run_test_suite_on_agent(
                             if not cr.get("passed"):
                                 h_logger.warning("    - Failure: %s", cr.get("message"))
                     elif eval_res.get("passed"):
-                        step_score = step_point
+                        step_score = eval_res.get("score", step_point)
                         passed_steps += 1
-                        h_logger.warning("  ⚠ Step %d %s, but workspace checks passed (+%d/%d pts)",
+                        h_logger.warning("  ⚠ Step %d %s, but workspace checks passed (+%s/%d pts)",
                                          idx + 1, fail_reason, step_score, step_point)
                     else:
                         step_score = 0
@@ -583,8 +583,8 @@ def run_test_suite_on_agent(
                     step_score = round(step_point * DEFAULT_HINT_SCORE_FACTOR, 2)
                     h_logger.info("  ✓ Step %d PASSED WITH HINT (+%s/%d pts) (%.2fs)", idx + 1, step_score, step_point, step_elapsed)
                 else:
-                    step_score = step_point
-                    h_logger.info("  ✓ Step %d PASSED (+%d/%d pts) (%.2fs)", idx + 1, step_score, step_point, step_elapsed)
+                    step_score = eval_res.get("score", step_point)
+                    h_logger.info("  ✓ Step %d PASSED (+%s/%d pts) (%.2fs)", idx + 1, step_score, step_point, step_elapsed)
             else:
                 step_score = 0
                 h_logger.warning("  ✗ Step %d FAILED (0/%d pts) (%.2fs)", idx + 1, step_point, step_elapsed)

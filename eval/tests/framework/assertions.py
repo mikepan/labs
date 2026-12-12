@@ -31,6 +31,7 @@ class CheckResult:
     passed: bool
     message: str
     details: dict[str, Any] | None = None
+    credit: float = 1.0
 
 
 class BaseAssertion:
@@ -348,7 +349,7 @@ class KotlinSyntaxAssert(BaseAssertion):
 class CustomAssert(BaseAssertion):
     """Wraps a custom python callable assertion."""
 
-    def __init__(self, func: Callable[[str], bool | tuple[bool, str] | None]):
+    def __init__(self, func: Callable[[str], bool | tuple[bool, str] | CheckResult | None]):
         self.func = func
 
     def evaluate(self, workspace_dir: str, allowed_files: set[str] | None = None, response: str | None = None) -> CheckResult:
@@ -361,6 +362,8 @@ class CustomAssert(BaseAssertion):
                 return CheckResult(True, f"Custom check '{self.func.__name__}' passed.")
             if res is False:
                 return CheckResult(False, f"Custom check '{self.func.__name__}' failed.")
+            if isinstance(res, CheckResult):
+                return res
             if isinstance(res, tuple):
                 passed, msg = res
                 return CheckResult(passed, msg)

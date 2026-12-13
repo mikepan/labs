@@ -582,6 +582,42 @@ header {
   white-space: nowrap;
 }
 
+.model-tip-runs-label {
+  margin-bottom: 4px;
+  color: var(--text-muted);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.model-tip-run {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 3px 4px;
+  border-radius: var(--radius-sm);
+  color: #0f172a;
+  font-size: 0.775rem;
+  text-decoration: none;
+}
+
+.model-tip-run:hover {
+  background: rgba(249, 115, 22, 0.1);
+  color: var(--accent-amber);
+}
+
+.model-tip-run-label {
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.model-tip-run-value {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 .charts-row {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));

@@ -131,6 +131,11 @@ equal-weight mean of per-test completion; `task_speed` divides total solved-equi
 by total wall time across every invocation in the record. The trace viewer adds a repeat
 selector for tests with more than one sample.
 
+Because repeats live inside one evaluation, a dashboard dot still maps to exactly one
+`full_trace.json`; clicking it opens the trace and the repeat selector switches samples. If
+older separate records exist for the same model + harness, the scatter's Average mode lists
+each trace as a link in its hover card instead of silently collapsing them.
+
 ### Blender MCP (`blender`)
 Blender 5.3 ARM64 runs natively in a local `sbx` sandbox with the Blender Lab MCP add-on.
 The sandbox is built once and saved as `eval-base-blender:5.3-preview`:

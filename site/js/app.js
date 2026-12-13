@@ -830,6 +830,15 @@ function averageMetricsByConfig(metrics) {
     const first = runs[0];
     const costs = runs.map(m => m.costUsd).filter(cost => cost !== null);
 
+    const runDetails = runs
+      .filter(m => m.evalId)
+      .map(m => ({
+        eval_id: m.evalId,
+        benchmark_date: m.raw?.benchmark_date || '',
+        intelligence: m.intelligence,
+        task_speed: m.taskSpeed
+      }));
+
     const raw = {
       ...first.raw,
       intelligence: avg(m => m.intelligence),
@@ -842,7 +851,9 @@ function averageMetricsByConfig(metrics) {
       test_results: {},
       cost_usd: costs.length > 0 ? costs.reduce((sum, cost) => sum + cost, 0) / costs.length : null,
       average_runs: runs.length,
-      eval_id: ''
+      run_details: runDetails,
+      // A single run can link straight to its trace; a real average cannot.
+      eval_id: runDetails.length === 1 ? runDetails[0].eval_id : ''
     };
 
     const metric = extractEvalMetrics(raw);
@@ -1034,6 +1045,7 @@ function renderTopScatterChart(evaluations, viewMode = 'time', colorMode = 'base
       }
     } : undefined,
     tooltip: {
+      enterable: true,
       confine: true,
       backgroundColor: 'rgba(255, 255, 255, 0.96)',
       borderColor: '#e2e8f0',
@@ -1377,6 +1389,9 @@ function formatModelCardTooltip(evalRecord) {
 
   const m = extractEvalMetrics(evalRecord);
   const averageRuns = Number(evalRecord.average_runs) || 0;
+  const runDetails = Array.isArray(evalRecord.run_details)
+    ? evalRecord.run_details.filter(run => run.eval_id)
+    : [];
   const contextLength = Number(evalRecord.context_length) || 0;
   const contextDisplay = contextLength >= 1e6
     ? `${(contextLength / 1e6).toFixed(1)}M`
@@ -1432,6 +1447,16 @@ function formatModelCardTooltip(evalRecord) {
       ? row('Run Cost', costDisplay || 'N/A')
       : row('Memory Use', m.memoryGb > 0 ? `${m.memoryGb} GB` : 'Cloud (N/A)')}
       ${row('Tokens In / Out', `${formatTokensK(m.tokensIn)} / ${formatTokensK(m.tokensOut)}`)}
+      ${runDetails.length > 1 ? `
+        <div class="model-tip-divider"></div>
+        <div class="model-tip-runs-label">Runs · click to open a trace</div>
+        ${runDetails.map((run, index) => `
+          <a class="model-tip-run" href="./trace.html?eval_id=${encodeURIComponent(run.eval_id)}">
+            <span class="model-tip-run-label">${escapeHtml(run.benchmark_date || `Run ${index + 1}`)}</span>
+            <span class="model-tip-run-value">${Number(run.intelligence).toFixed(1)}% · ${Number(run.task_speed).toFixed(1)} tasks/hr</span>
+          </a>
+        `).join('')}
+      ` : ''}
     </div>
   `;
 }

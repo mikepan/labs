@@ -16,6 +16,7 @@ import os
 import subprocess
 import tempfile
 import unittest
+import uuid
 from pathlib import Path
 from typing import Any
 
@@ -28,8 +29,9 @@ from eval.drivers import HarnessDriver
 from eval.drivers.opencode import OpenCodeDriver
 from eval.drivers.pi import PiDriver
 from eval.launch_benchmark import write_results_file
-from eval.results import resolve_model_info, save_evaluation_results
+from eval.results import append_evaluation_results, resolve_model_info, save_evaluation_results
 from eval.run_harness import (
+    _merge_suite_outputs,
     evaluate_step_in_sandbox,
     load_test_spec,
     run_test_suite_on_agent,
@@ -211,7 +213,8 @@ class TestEvaluationPipeline(unittest.TestCase):
         driver = MockDriver()
 
         try:
-            test_specs = [(str(TESTS_DIR / "test0" / "run.py"), load_test_spec(str(TESTS_DIR / "test0" / "run.py")))]
+            test_spec = load_test_spec(str(TESTS_DIR / "test0" / "run.py"))
+            test_specs = [(str(TESTS_DIR / "test0" / "run.py"), test_spec, index) for index in range(2)]
 
             # Run test suite orchestrator
             output = run_test_suite_on_agent(
@@ -224,12 +227,12 @@ class TestEvaluationPipeline(unittest.TestCase):
 
             self.assertIn("eval_id", output)
             self.assertIn("suite_trace", output)
-            self.assertIn("test_results_summary", output)
             self.assertIn("stage_dir", output)
 
             suite_trace = output["suite_trace"]
             self.assertEqual(suite_trace["model"], "dummy-model")
-            self.assertIn("tests", suite_trace)
+            samples = suite_trace["tests"]["test0"]["samples"]
+            self.assertEqual([sample["sample_index"] for sample in samples], [0, 1])
 
             with tempfile.TemporaryDirectory() as tmp_results_dir:
                 tmp_bench_file = os.path.join(tmp_results_dir, "benchmark-data.json")
@@ -244,6 +247,10 @@ class TestEvaluationPipeline(unittest.TestCase):
                     results_dir=tmp_results_dir,
                     benchmark_data_file=tmp_bench_file,
                 )
+                record = json.loads(Path(tmp_bench_file).read_text())["evaluations"][0]
+                self.assertEqual(record["test_results"]["test0"]["sample_count"], 2)
+                self.assertEqual(len(record["test_results"]["test0"]["samples"]), 2)
+
                 self.assertTrue(os.path.isdir(saved_eval_dir))
                 self.assertTrue(os.path.exists(os.path.join(saved_eval_dir, "full_trace.json")))
                 self.assertTrue(os.path.exists(os.path.join(saved_eval_dir, "mock_server.log")))
@@ -381,9 +388,6 @@ class TestEvaluationPipeline(unittest.TestCase):
                 "tests": {
                     TOOL_EVAL_TEST_KEY: parsed["trace"],
                 }
-            },
-            "test_results_summary": {
-                TOOL_EVAL_TEST_KEY: parsed["summary"],
             },
             "stage_dir": None,
         }
@@ -529,15 +533,23 @@ class TestEvaluationPipeline(unittest.TestCase):
                         "tests": {},
                         "end_time": "2026-09-12T12:10:00Z",
                     },
-                    "test_results_summary": {
+                    "tests": {
                         "test0": {
                             "name": "test0",
-                            "earned_score": 10 + idx,
-                            "max_score": 10 + idx,
-                            "run_time_sec": 100.0,
-                            "tokens_in": 1000,
-                            "tokens_out": 200,
-                            "context_used_pct": 10.0,
+                            "samples": [{
+                                "name": "test0",
+                                "sample_index": 0,
+                                "completion_rate": 100.0,
+                                "earned_score": 10 + idx,
+                                "max_score": 10 + idx,
+                                "passed_steps": 1,
+                                "total_steps": 1,
+                                "duration_seconds": 100.0,
+                                "tokens_in": 1000,
+                                "tokens_out": 200,
+                                "peak_context_tokens": 1000,
+                                "context_used_pct": 10.0,
+                            }],
                         }
                     },
                     "stage_dir": None,
@@ -622,7 +634,7 @@ class TestEvaluationPipeline(unittest.TestCase):
             def server_log_filename(self): return "server.log"
 
         driver = NonMockDriver()
-        test_specs = [(str(TESTS_DIR / "test0" / "run.py"), load_test_spec(str(TESTS_DIR / "test0" / "run.py")))]
+        test_specs = [(str(TESTS_DIR / "test0" / "run.py"), load_test_spec(str(TESTS_DIR / "test0" / "run.py")), 0)]
 
         with self.assertRaises(NetworkConnectivityError) as ctx:
             run_test_suite_on_agent(
@@ -658,7 +670,7 @@ class TestEvaluationPipeline(unittest.TestCase):
             def server_log_filename(self): return "server.log"
 
         driver = FailingNetDriver()
-        test_specs = [(str(TESTS_DIR / "test0" / "run.py"), load_test_spec(str(TESTS_DIR / "test0" / "run.py")))]
+        test_specs = [(str(TESTS_DIR / "test0" / "run.py"), load_test_spec(str(TESTS_DIR / "test0" / "run.py")), 0)]
 
         with self.assertRaises(NetworkConnectivityError) as ctx:
             run_test_suite_on_agent(
@@ -669,6 +681,246 @@ class TestEvaluationPipeline(unittest.TestCase):
                 llm_base_url="http://spark:8000/v1",
             )
         self.assertIn("due to network connectivity failure", str(ctx.exception))
+
+    @staticmethod
+    def _trace_sample(name, earned, max_score, duration, tokens_in, tokens_out):
+        return {
+            "name": name,
+            "sample_index": 0,
+            "completion_rate": round(earned / max_score * 100.0, 1),
+            "earned_score": earned,
+            "max_score": max_score,
+            "passed_steps": 1,
+            "total_steps": 1,
+            "duration_seconds": duration,
+            "tokens_in": tokens_in,
+            "tokens_out": tokens_out,
+            "peak_context_tokens": tokens_in,
+            "context_used_pct": 10.0,
+            "steps": [],
+            "isolate_steps": False,
+        }
+
+    @staticmethod
+    def _evaluation_output(eval_id, tests):
+        return {
+            "eval_id": eval_id,
+            "suite_trace": {
+                "eval_id": eval_id,
+                "model": "dummy-model",
+                "start_time": "2026-09-12T12:00:00Z",
+                "end_time": "2026-09-12T12:10:00Z",
+                "tests": tests,
+            },
+            "stage_dir": None,
+        }
+
+    def _append(self, eval_id, tests, wall_time_sec, results_dir, benchmark_file):
+        return append_evaluation_results(
+            eval_id=eval_id,
+            evaluation_output=self._evaluation_output(str(uuid.uuid4()), tests),
+            wall_time_sec=wall_time_sec,
+            results_dir=results_dir,
+            benchmark_data_file=benchmark_file,
+        )
+
+    def test_14_repeat_aggregation_and_incremental_append(self) -> None:
+        """Verify repeated samples aggregate, and appending a new test rebuilds every metric."""
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            bench_file = os.path.join(tmp_dir, "benchmark-data.json")
+            res_dir = os.path.join(tmp_dir, "results")
+            sample_a = {
+                "name": "testA",
+                "samples": [
+                    self._trace_sample("testA", 8, 10, 100.0, 1000, 100),
+                    self._trace_sample("testA", 6, 10, 140.0, 2000, 200),
+                ],
+            }
+            saved_dir = save_evaluation_results(
+                model_name="dummy-model",
+                harness_name="mock_harness",
+                harness_version="1.0.0",
+                evaluation_output=self._evaluation_output("eval-A", {"testA": sample_a}),
+                wall_time_sec=60.0,
+                base_url=f"{self.base_url}/v1",
+                memory_gb=8.0,
+                results_dir=res_dir,
+                benchmark_data_file=bench_file,
+            )
+
+            self._append(
+                "eval-A",
+                {"testB": {"name": "testB", "samples": [self._trace_sample("testB", 5, 10, 40.0, 300, 30)]}},
+                wall_time_sec=30.0,
+                results_dir=res_dir,
+                benchmark_file=bench_file,
+            )
+            self._append(
+                "eval-A",
+                {"testA": {"name": "testA", "samples": [self._trace_sample("testA", 10, 10, 80.0, 500, 50)]}},
+                wall_time_sec=20.0,
+                results_dir=res_dir,
+                benchmark_file=bench_file,
+            )
+
+            records = json.loads(Path(bench_file).read_text())["evaluations"]
+            self.assertEqual(len(records), 1)
+            record = records[0]
+            test_a = record["test_results"]["testA"]
+            test_b = record["test_results"]["testB"]
+
+            self.assertEqual(test_a["sample_count"], 3)
+            self.assertEqual(len(test_a["samples"]), 3)
+            self.assertEqual(test_a["earned_score"], 8.0)
+            self.assertEqual(test_a["run_time_sec"], round((100 + 140 + 80) / 3, 2))
+            self.assertEqual(test_a["tokens_in"], 3500)
+            self.assertEqual(test_a["tokens_out"], 350)
+            self.assertEqual(test_b["sample_count"], 1)
+
+            self.assertEqual(record["intelligence"], 65.0)
+            self.assertEqual(record["wall_time_sec"], 110.0)
+            self.assertEqual(record["benchmark_date"], "2026-09-12")
+            self.assertEqual(record["intelligence_density"], round(65.0 / 8.0, 3))
+
+            trace = json.loads((Path(saved_dir) / "full_trace.json").read_text())
+            self.assertEqual(trace["tests"]["testA"]["sample_count"], 3)
+            self.assertEqual(trace["tests"]["testB"]["sample_count"], 1)
+            self.assertEqual(len(trace["runs"]), 3)
+            self.assertEqual(trace["runs"][2]["wall_time_sec"], 20.0)
+            self.assertEqual([s["sample_index"] for s in trace["tests"]["testA"]["samples"]], [0, 1, 2])
+
+    def test_15_append_upgrades_single_run_record(self) -> None:
+        """Verify a record written by the pre-repeat pipeline is treated as one sample when appended."""
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            bench_file = os.path.join(tmp_dir, "benchmark-data.json")
+            res_dir = os.path.join(tmp_dir, "results")
+            saved_dir = save_evaluation_results(
+                model_name="dummy-model",
+                harness_name="mock_harness",
+                harness_version="1.0.0",
+                evaluation_output=self._evaluation_output("eval-legacy", {
+                    "testA": {"name": "testA", "samples": [self._trace_sample("testA", 8, 10, 100.0, 1000, 100)]},
+                }),
+                wall_time_sec=60.0,
+                base_url=f"{self.base_url}/v1",
+                memory_gb=8.0,
+                results_dir=res_dir,
+                benchmark_data_file=bench_file,
+            )
+
+            # Strip repeat metadata to reproduce the shape written by the previous pipeline.
+            bench_data = json.loads(Path(bench_file).read_text())
+            for entry in bench_data["evaluations"][0]["test_results"].values():
+                entry.pop("samples")
+                entry.pop("sample_count")
+            Path(bench_file).write_text(json.dumps(bench_data))
+            trace_path = Path(saved_dir) / "full_trace.json"
+            trace = json.loads(trace_path.read_text())
+            for entry in trace["tests"].values():
+                entry.pop("samples")
+                entry.pop("sample_count")
+            trace.pop("runs", None)
+            trace_path.write_text(json.dumps(trace))
+
+            self._append(
+                "eval-legacy",
+                {"testB": {"name": "testB", "samples": [self._trace_sample("testB", 5, 10, 40.0, 300, 30)]}},
+                wall_time_sec=30.0,
+                results_dir=res_dir,
+                benchmark_file=bench_file,
+            )
+
+            record = json.loads(Path(bench_file).read_text())["evaluations"][0]
+            self.assertEqual(record["test_results"]["testA"]["sample_count"], 1)
+            self.assertEqual(record["test_results"]["testB"]["sample_count"], 1)
+            self.assertEqual(record["wall_time_sec"], 90.0)
+            self.assertEqual(record["intelligence"], 65.0)
+
+            trace = json.loads(trace_path.read_text())
+            self.assertEqual(len(trace["runs"]), 2)
+
+    def test_16_merge_suite_outputs_orders_repeats(self) -> None:
+        """Verify samples produced out of order by parallel workers are merged in repeat order."""
+        sample_0 = self._trace_sample("testA", 8, 10, 100.0, 1000, 100)
+        sample_1 = self._trace_sample("testA", 6, 10, 120.0, 2000, 200)
+        sample_0["sample_index"] = 0
+        sample_1["sample_index"] = 1
+
+        def partial(samples, start_time):
+            return {
+                "eval_id": "partial",
+                "suite_trace": {
+                    "eval_id": "partial",
+                    "model": "dummy-model",
+                    "start_time": start_time,
+                    "end_time": start_time,
+                    "tests": {"testA": {"name": "testA", "samples": samples}},
+                },
+                "stage_dir": None,
+            }
+
+        merged = _merge_suite_outputs(
+            [
+                partial([sample_1], "2026-09-12T12:00:05Z"),
+                partial([sample_0], "2026-09-12T12:00:01Z"),
+            ],
+            "dummy-model",
+            ["testA"],
+        )
+
+        samples = merged["suite_trace"]["tests"]["testA"]["samples"]
+        self.assertEqual([s["sample_index"] for s in samples], [0, 1])
+        self.assertEqual(samples[0]["tokens_in"], 1000)
+        self.assertEqual(merged["suite_trace"]["start_time"], "2026-09-12T12:00:01Z")
+        self.assertEqual(merged["suite_trace"]["end_time"], "2026-09-12T12:00:05Z")
+
+    def test_17_append_stages_artifacts_in_next_sample_slot(self) -> None:
+        """Verify appended artifacts and logs do not overwrite the prior sample's files."""
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            bench_file = os.path.join(tmp_dir, "benchmark-data.json")
+            res_dir = os.path.join(tmp_dir, "results")
+            saved_dir = save_evaluation_results(
+                model_name="dummy-model",
+                harness_name="mock_harness",
+                harness_version="1.0.0",
+                evaluation_output=self._evaluation_output("eval-artifacts", {
+                    "testA": {"name": "testA", "samples": [self._trace_sample("testA", 8, 10, 100.0, 1000, 100)]},
+                }),
+                wall_time_sec=60.0,
+                base_url=f"{self.base_url}/v1",
+                memory_gb=8.0,
+                results_dir=res_dir,
+                benchmark_data_file=bench_file,
+            )
+
+            prior_sample_dir = Path(saved_dir) / "artifacts" / "testA" / "sample-1"
+            prior_sample_dir.mkdir(parents=True)
+            (prior_sample_dir / "keep.txt").write_text("previous")
+            prior_log = Path(saved_dir) / "testA-sample-1-mock_server.log"
+            prior_log.write_text("previous log")
+
+            stage = Path(tmp_dir) / "stage"
+            (stage / "testA" / "sample-1").mkdir(parents=True)
+            (stage / "testA" / "sample-1" / "new.txt").write_text("appended")
+            (stage / "testA-sample-1-mock_server.log").write_text("appended log")
+
+            output = self._evaluation_output("eval-artifacts-append", {
+                "testA": {"name": "testA", "samples": [self._trace_sample("testA", 6, 10, 120.0, 2000, 200)]},
+            })
+            output["stage_dir"] = str(stage)
+            append_evaluation_results(
+                eval_id="eval-artifacts",
+                evaluation_output=output,
+                wall_time_sec=30.0,
+                results_dir=res_dir,
+                benchmark_data_file=bench_file,
+            )
+
+            self.assertEqual((prior_sample_dir / "keep.txt").read_text(), "previous")
+            self.assertEqual((Path(saved_dir) / "artifacts" / "testA" / "sample-2" / "new.txt").read_text(), "appended")
+            self.assertEqual(prior_log.read_text(), "previous log")
+            self.assertTrue((Path(saved_dir) / "testA-sample-1-mock_server-2.log").exists())
+            self.assertFalse(stage.exists())
 
     def test_13_sandbox_network_isolation(self) -> None:
         """Verify SandboxClient network isolation, policy enforcement, and leak detection."""
@@ -778,7 +1030,7 @@ Rule IDs:
             @property
             def server_log_filename(self): return "server.log"
 
-        test_specs = [(str(TESTS_DIR / "test0" / "run.py"), load_test_spec(str(TESTS_DIR / "test0" / "run.py")))]
+        test_specs = [(str(TESTS_DIR / "test0" / "run.py"), load_test_spec(str(TESTS_DIR / "test0" / "run.py")), 0)]
         with self.assertRaises(RuntimeError) as ctx:
             run_test_suite_on_agent(
                 model_name="test-model",

@@ -96,6 +96,41 @@ uv run harness --model Qwen3.6-35B-A3B-NVFP4 --test test0
 uv run harness --model Qwen3.6-35B-A3B-NVFP4 --test all --harness all
 ```
 
+### Incremental tests & repeated samples
+Newly added tests can be appended to an existing evaluation instead of rerunning the whole
+suite. `--append` targets the newest record for the same model + harness; `--eval-id`
+targets a specific record when several runs exist:
+
+```bash
+# Run only the new test and merge it into the current record
+uv run eval --model Qwen3.6-35B-A3B-NVFP4 --harness pi --test new_test --append
+
+# Append to a specific evaluation
+uv run harness --model Qwen3.6-35B-A3B-NVFP4 --harness pi --test new_test \
+  --eval-id 0c0a25a9-3c76-4cfa-8ef2-10b6cee79640
+```
+
+The merge is complete: `full_trace.json` gains the new test's per-step trace, and
+intelligence, task speed, wall time, token counts, and intelligence density are recomputed
+from the full sample set. Every invocation is also recorded in `full_trace.json` under
+`runs`, so the total time and cost are auditable.
+
+`--repeats N` samples each selected test N times to capture model nondeterminism:
+
+```bash
+# Three samples per test, stored in one evaluation record
+uv run eval --model Qwen3.6-35B-A3B-NVFP4 --harness pi --test all --repeats 3
+
+# Add three fresh samples of a new test to the existing record
+uv run eval --model Qwen3.6-35B-A3B-NVFP4 --harness pi --test new_test --repeats 3 --append
+```
+
+Each `test_results` entry reports the mean score and mean duration across samples, the total
+tokens consumed, and a `samples` array holding every repeat. `intelligence` remains the
+equal-weight mean of per-test completion; `task_speed` divides total solved-equivalent work
+by total wall time across every invocation in the record. The trace viewer adds a repeat
+selector for tests with more than one sample.
+
 ### Blender MCP (`blender`)
 Blender 5.3 ARM64 runs natively in a local `sbx` sandbox with the Blender Lab MCP add-on.
 The sandbox is built once and saved as `eval-base-blender:5.3-preview`:

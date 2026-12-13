@@ -97,6 +97,9 @@ def run_model_pipeline(
     verbose: bool = False,
     test_name: str = "all",
     harness: str = "all",
+    repeats: int = 1,
+    append: bool = False,
+    eval_id: str | None = None,
 ) -> list[str]:
     """Run one model launch across all of its effort aliases, returning failed aliases."""
     primary = model_names[0]
@@ -133,7 +136,12 @@ def run_model_pipeline(
                 "--model", model_name,
                 "--test", test_name,
                 "--harness", harness,
+                "--repeats", str(repeats),
             ]
+            if append:
+                cmd.append("--append")
+            if eval_id:
+                cmd.extend(["--eval-id", eval_id])
             if memory_gb > 0:
                 cmd.extend(["--memory-gb", str(memory_gb)])
             if verbose:
@@ -161,6 +169,9 @@ def main():
     parser.add_argument("--model", default="all", help="Model to evaluate (e.g. 'all' or specific model, default: all)")
     parser.add_argument("--harness", default="all", help="Harness to run (e.g. 'pi', 'opencode', or 'all', default: all)")
     parser.add_argument("--test", default="all", help="Test to run (e.g. 'test0' or 'all', default: all)")
+    parser.add_argument("--repeats", type=int, default=1, help="Run every selected test this many times (default: 1)")
+    parser.add_argument("--append", action="store_true", help="Merge new samples into the newest matching evaluation")
+    parser.add_argument("--eval-id", default=None, help="Existing evaluation id to append to (implies --append)")
     parser.add_argument(
         "--keep-alive",
         action="store_true",
@@ -169,6 +180,8 @@ def main():
     parser.add_argument("--v", dest="verbose", action="store_true", help="Verbose log streaming")
 
     args = parser.parse_args()
+    if args.repeats < 1:
+        parser.error("--repeats must be at least 1")
     if args.verbose:
         logger.setLevel(logging.DEBUG)
 
@@ -197,6 +210,9 @@ def main():
                 verbose=args.verbose,
                 test_name=valid_test,
                 harness=valid_harness,
+                repeats=args.repeats,
+                append=args.append or bool(args.eval_id),
+                eval_id=args.eval_id,
             )
         )
 

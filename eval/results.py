@@ -10,6 +10,8 @@ import os
 import re
 import shutil
 import uuid
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import Any
 
 from eval.common import setup_logger, run_cmd, http_json, load_models
@@ -26,7 +28,9 @@ __all__ = [
     "resolve_model_info",
     "calculate_model_memory_gb",
     "get_model_metadata",
+    "find_evaluation",
     "save_evaluation_results",
+    "append_evaluation_results",
 ]
 
 logger = setup_logger("results")
@@ -154,7 +158,6 @@ def get_model_metadata(
     }
 
 
-
 def _build_benchmark_fields(
     eval_id: str,
     meta: dict[str, Any],
@@ -193,6 +196,220 @@ def _build_benchmark_fields(
     return fields
 
 
+def _trace_samples(entry: dict[str, Any] | None) -> list[dict[str, Any]]:
+    """Full-trace samples for a test entry; a single run is itself one sample."""
+    if not entry:
+        return []
+    return list(entry.get("samples") or [entry])
+
+
+def _summary_samples(entry: dict[str, Any], name: str) -> list[dict[str, Any]]:
+    """Per-sample score summaries for a test entry, normalized and re-indexed."""
+    samples = []
+    for index, sample in enumerate(_trace_samples(entry)):
+        samples.append({
+            "name": name,
+            "sample_index": index,
+            "earned_score": sample.get("earned_score", 0.0),
+            "max_score": sample.get("max_score", 0.0),
+            "run_time_sec": sample.get("run_time_sec", sample.get("duration_seconds", 0.0)),
+            "tokens_in": sample.get("tokens_in", 0),
+            "tokens_out": sample.get("tokens_out", 0),
+            "peak_context_tokens": sample.get("peak_context_tokens", 0),
+            "context_used_pct": sample.get("context_used_pct", 0.0),
+        })
+    return samples
+
+
+def _mean(values: list[float]) -> float:
+    return sum(values) / len(values) if values else 0.0
+
+
+def _aggregate_test_result(name: str, samples: list[dict[str, Any]]) -> dict[str, Any]:
+    """Collapse per-sample score summaries into one benchmark test result."""
+    return {
+        "name": name,
+        "earned_score": round(_mean([float(s["earned_score"]) for s in samples]), 2),
+        "max_score": round(max(float(s["max_score"]) for s in samples), 2),
+        "run_time_sec": round(_mean([float(s["run_time_sec"]) for s in samples]), 2),
+        "tokens_in": int(sum(int(s["tokens_in"]) for s in samples)),
+        "tokens_out": int(sum(int(s["tokens_out"]) for s in samples)),
+        "peak_context_tokens": int(max(int(s["peak_context_tokens"]) for s in samples)),
+        "context_used_pct": round(_mean([float(s["context_used_pct"]) for s in samples]), 2),
+        "sample_count": len(samples),
+        "samples": samples,
+    }
+
+
+def _aggregate_test_trace(name: str, samples: list[dict[str, Any]]) -> dict[str, Any]:
+    """Collapse per-sample full traces into one test entry that keeps every sample."""
+    indexed = [{**sample, "sample_index": index} for index, sample in enumerate(samples)]
+    return {
+        "name": name,
+        "completion_rate": round(_mean([float(s.get("completion_rate", 0.0)) for s in indexed]), 1),
+        "earned_score": round(_mean([float(s.get("earned_score", 0.0)) for s in indexed]), 2),
+        "max_score": round(max(float(s.get("max_score", 0.0)) for s in indexed), 2),
+        "passed_steps": round(_mean([float(s.get("passed_steps", 0)) for s in indexed]), 1),
+        "total_steps": int(max(int(s.get("total_steps", 0)) for s in indexed)),
+        "duration_seconds": round(_mean([float(s.get("duration_seconds", 0.0)) for s in indexed]), 2),
+        "tokens_in": int(sum(int(s.get("tokens_in", 0)) for s in indexed)),
+        "tokens_out": int(sum(int(s.get("tokens_out", 0)) for s in indexed)),
+        "peak_context_tokens": int(max(int(s.get("peak_context_tokens", 0)) for s in indexed)),
+        "context_used_pct": round(_mean([float(s.get("context_used_pct", 0.0)) for s in indexed]), 2),
+        "isolate_steps": bool(indexed[0].get("isolate_steps", False)),
+        "sample_count": len(indexed),
+        "samples": indexed,
+    }
+
+
+def _compute_scores(
+    test_results: dict[str, Any],
+    wall_time_sec: float,
+    memory_gb: float,
+) -> tuple[float, float, float]:
+    """Derive intelligence, task speed, and intelligence density from per-test samples."""
+    test_percentages: list[float] = []
+    solved_equivalents = 0.0
+    for entry in test_results.values():
+        percentages = []
+        for sample in _summary_samples(entry, entry.get("name", "")):
+            max_score = float(sample["max_score"])
+            percentage = (float(sample["earned_score"]) / max_score * 100.0) if max_score > 0 else 100.0
+            percentages.append(percentage)
+            solved_equivalents += percentage / 100.0
+        test_percentages.append(_mean(percentages))
+
+    avg_completion = round(_mean(test_percentages), 1)
+    task_speed = round(solved_equivalents / (wall_time_sec / 3600.0), 1) if wall_time_sec > 0 else 0.0
+    intel_density = round(avg_completion / memory_gb, 3) if memory_gb > 0 else 0.0
+    return avg_completion, task_speed, intel_density
+
+
+def _record_metadata(record: dict[str, Any]) -> dict[str, Any]:
+    """Model metadata carried by an existing evaluation record."""
+    return {
+        "display_name": record["name"],
+        "company": record["company"],
+        "base_model": record["base_model"],
+        "kv_quant": record["kv_quant"],
+        "context_length": record["context_length"],
+        "memory_gb": record["memory_gb"],
+        "llm_server": record["llm_server"],
+        "speculative_decoding": record["speculative_decoding"],
+        "reasoning": record["reasoning"],
+        "launch_config": record["launch_config"],
+    }
+
+
+def _unique_path(path: str) -> str:
+    """Return a non-existing path next to an existing file."""
+    if not os.path.exists(path):
+        return path
+    stem, suffix = os.path.splitext(path)
+    counter = 2
+    while os.path.exists(f"{stem}-{counter}{suffix}"):
+        counter += 1
+    return f"{stem}-{counter}{suffix}"
+
+
+def _stage_artifacts(
+    stage_root: str | None,
+    eval_dir: str,
+    sample_offsets: dict[str, int] | None = None,
+) -> None:
+    """Move staged artifacts and harness logs into the evaluation directory.
+
+    When appending, ``sample_offsets`` shifts each test's sample directories past
+    the samples already stored so repeated appends never overwrite artifacts.
+    """
+    if not stage_root or not os.path.exists(stage_root):
+        return
+    artifacts_dir = os.path.join(eval_dir, "artifacts")
+    os.makedirs(artifacts_dir, exist_ok=True)
+    for item in os.listdir(stage_root):
+        src = os.path.join(stage_root, item)
+        if item.endswith(".log"):
+            shutil.copy2(src, _unique_path(os.path.join(eval_dir, item)))
+        elif os.path.isdir(src):
+            offset = (sample_offsets or {}).get(item)
+            if offset is None:
+                shutil.copytree(
+                    src, os.path.join(artifacts_dir, item),
+                    symlinks=True, dirs_exist_ok=True, copy_function=shutil.copy,
+                )
+                continue
+            target_root = os.path.join(artifacts_dir, item)
+            os.makedirs(target_root, exist_ok=True)
+            for sample_dir in os.listdir(src):
+                sample_index = int(sample_dir.rsplit("-", 1)[1])
+                shutil.copytree(
+                    os.path.join(src, sample_dir),
+                    os.path.join(target_root, f"sample-{offset + sample_index}"),
+                    symlinks=True, dirs_exist_ok=True, copy_function=shutil.copy,
+                )
+        else:
+            shutil.copy2(src, os.path.join(artifacts_dir, item))
+    shutil.rmtree(stage_root, ignore_errors=True)
+
+
+def _load_benchmark_data(benchmark_data_file: str) -> dict[str, Any]:
+    if os.path.exists(benchmark_data_file):
+        with open(benchmark_data_file, "r", encoding="utf-8") as f:
+            return json.load(f)
+    return {"$schema": "../../eval/benchmark-data.schema.json", "evaluations": []}
+
+
+def _write_json_atomic(path: str, data: dict[str, Any], compact: bool = False) -> None:
+    temp_file = f"{path}.tmp.{os.getpid()}_{uuid.uuid4().hex[:8]}"
+    with open(temp_file, "w", encoding="utf-8") as f:
+        if compact:
+            json.dump(data, f, separators=(",", ":"))
+        else:
+            json.dump(data, f, indent=2)
+            f.write("\n")
+    os.replace(temp_file, path)
+
+
+@contextmanager
+def _benchmark_lock(benchmark_data_file: str) -> Iterator[None]:
+    """Serialize benchmark-data.json writers across concurrent evaluations."""
+    parent_dir = os.path.dirname(benchmark_data_file)
+    if parent_dir:
+        os.makedirs(parent_dir, exist_ok=True)
+    with open(f"{benchmark_data_file}.lock", "w", encoding="utf-8") as lock_file:
+        fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
+
+
+def _harness_matches(recorded: str, requested: str) -> bool:
+    """Match harness aliases the same way the driver registry does ('opencode' -> 'opencode cli')."""
+    recorded, requested = recorded.lower().strip(), requested.lower().strip()
+    return recorded == requested or recorded.startswith(requested) or requested.startswith(recorded)
+
+
+def find_evaluation(
+    eval_id: str | None = None,
+    model_name: str | None = None,
+    harness_name: str | None = None,
+    benchmark_data_file: str = BENCHMARK_DATA_FILE,
+) -> dict[str, Any]:
+    """Locate an existing evaluation by id, or the newest record for a model + harness."""
+    for record in _load_benchmark_data(benchmark_data_file).get("evaluations", []):
+        if eval_id is not None and record.get("eval_id") == eval_id:
+            return record
+        if (
+            eval_id is None
+            and record.get("name") == model_name
+            and _harness_matches(record.get("harness", ""), harness_name or "")
+        ):
+            return record
+    target = eval_id or f"'{model_name}' on harness '{harness_name}'"
+    raise LookupError(f"No existing evaluation found for {target}")
+
+
 def save_evaluation_results(
     model_name: str,
     harness_name: str,
@@ -207,94 +424,155 @@ def save_evaluation_results(
     total_cost_usd: float | None = None,
     model_config: dict[str, Any] | None = None,
 ) -> str:
-    """Save full results, trace, artifacts and optionally update benchmark-data.json."""
+    """Save a new evaluation: trace, derived benchmark record, and artifacts."""
     eval_id = evaluation_output["eval_id"]
     eval_dir = os.path.join(results_dir, eval_id)
-    artifacts_dir = os.path.join(eval_dir, "artifacts")
-    os.makedirs(artifacts_dir, exist_ok=True)
-
+    os.makedirs(eval_dir, exist_ok=True)
     suite_trace = evaluation_output["suite_trace"]
-    test_results_summary = evaluation_output["test_results_summary"]
 
-    # 1. Copy artifacts from staging
-    stage_root = evaluation_output.get("stage_dir")
-    if stage_root and os.path.exists(stage_root):
-        for item in os.listdir(stage_root):
-            src = os.path.join(stage_root, item)
-            if item.endswith(".log"):
-                shutil.copy2(src, os.path.join(eval_dir, item))
-            elif os.path.isdir(src):
-                shutil.copytree(
-                    src, os.path.join(artifacts_dir, item),
-                    symlinks=True, dirs_exist_ok=True, copy_function=shutil.copy,
-                )
-            else:
-                shutil.copy2(src, os.path.join(artifacts_dir, item))
-        shutil.rmtree(stage_root, ignore_errors=True)
+    _stage_artifacts(evaluation_output.get("stage_dir"), eval_dir)
 
-    # 2. Calculate aggregate scores & metadata
+    suite_trace["tests"] = {
+        name: _aggregate_test_trace(name, _trace_samples(entry))
+        for name, entry in suite_trace.get("tests", {}).items()
+    }
+    test_results = {
+        name: _aggregate_test_result(name, _summary_samples(entry, name))
+        for name, entry in suite_trace["tests"].items()
+    }
+
     meta = get_model_metadata(
         model_name, base_url=base_url, memory_gb=memory_gb,
         reasoning_effort=reasoning_effort, model_config=model_config,
     )
-    total_completion = 0.0
-    num_tests = len(test_results_summary)
-    for t_data in test_results_summary.values():
-        e_score = t_data.get("earned_score", 0.0)
-        m_score = t_data.get("max_score", 1.0)
-        total_completion += (e_score / m_score * 100.0) if m_score > 0 else 100.0
+    avg_completion, task_speed, intel_density = _compute_scores(
+        test_results, wall_time_sec, meta["memory_gb"]
+    )
 
-    avg_completion = round(total_completion / num_tests, 1) if num_tests > 0 else 0.0
-    solved_equiv = total_completion / 100.0
-    task_speed = round(solved_equiv / (wall_time_sec / 3600.0), 1) if wall_time_sec > 0 else 0.0
-    model_mem = meta["memory_gb"]
-    intel_density = round(avg_completion / model_mem, 3) if model_mem > 0 else 0.0
+    suite_trace["runs"] = [{
+        "start_time": suite_trace["start_time"],
+        "end_time": suite_trace.get("end_time"),
+        "wall_time_sec": round(wall_time_sec, 2),
+        "cost_usd": round(total_cost_usd, 6) if total_cost_usd is not None else None,
+    }]
 
-    # 3. Build common fields once, use for both trace and benchmark record
     benchmark_date = suite_trace["start_time"].split("T")[0]
     common = _build_benchmark_fields(
         eval_id, meta, benchmark_date, harness_name, harness_version,
         avg_completion, task_speed, intel_density, wall_time_sec, cost_usd=total_cost_usd,
     )
-
     suite_trace.update(common)
 
-    # Save full_trace.json (compact minified)
-    trace_path = os.path.join(eval_dir, "full_trace.json")
-    with open(trace_path, "w", encoding="utf-8") as f:
-        json.dump(suite_trace, f, separators=(",", ":"))
+    _write_json_atomic(os.path.join(eval_dir, "full_trace.json"), suite_trace, compact=True)
 
-    # 4. Update benchmark-data.json with exclusive file lock & atomic replace
     if benchmark_data_file:
-        results_record = {**common, "test_results": test_results_summary}
+        results_record = {**common, "test_results": test_results}
         try:
-            parent_dir = os.path.dirname(benchmark_data_file)
-            if parent_dir:
-                os.makedirs(parent_dir, exist_ok=True)
-            lock_path = f"{benchmark_data_file}.lock"
-            with open(lock_path, "w", encoding="utf-8") as lock_file:
-                fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX)
-                try:
-                    if os.path.exists(benchmark_data_file):
-                        with open(benchmark_data_file, "r", encoding="utf-8") as f:
-                            bench_data = json.load(f)
-                    else:
-                        bench_data = {
-                            "$schema": "../../eval/benchmark-data.schema.json",
-                            "evaluations": [],
-                        }
-
-                    bench_data.setdefault("evaluations", []).insert(0, results_record)
-                    temp_file = f"{benchmark_data_file}.tmp.{os.getpid()}_{uuid.uuid4().hex[:8]}"
-                    with open(temp_file, "w", encoding="utf-8") as f:
-                        json.dump(bench_data, f, indent=2)
-                        f.write("\n")
-                    os.replace(temp_file, benchmark_data_file)
-                finally:
-                    fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
+            with _benchmark_lock(benchmark_data_file):
+                bench_data = _load_benchmark_data(benchmark_data_file)
+                bench_data.setdefault("evaluations", []).insert(0, results_record)
+                _write_json_atomic(benchmark_data_file, bench_data)
             logger.info("✓ Updated benchmark dataset: %s", benchmark_data_file)
         except Exception as e:
             logger.warning("Could not update %s: %s", benchmark_data_file, e)
 
     logger.info("EVALUATION RESULTS SAVED to: %s", eval_dir)
+    return eval_dir
+
+
+def append_evaluation_results(
+    eval_id: str,
+    evaluation_output: dict[str, Any],
+    wall_time_sec: float,
+    results_dir: str = RESULTS_DIR,
+    benchmark_data_file: str = BENCHMARK_DATA_FILE,
+    total_cost_usd: float | None = None,
+    harness_version: str | None = None,
+) -> str:
+    """Merge new test samples into an existing evaluation and rebuild every aggregate."""
+    eval_dir = os.path.join(results_dir, eval_id)
+    trace_path = os.path.join(eval_dir, "full_trace.json")
+    if not os.path.exists(trace_path):
+        raise FileNotFoundError(f"Evaluation trace not found: {trace_path}")
+
+    new_trace = evaluation_output["suite_trace"]
+    run_start = new_trace["start_time"]
+    run_end = new_trace.get("end_time") or run_start
+
+    with _benchmark_lock(benchmark_data_file):
+        bench_data = _load_benchmark_data(benchmark_data_file)
+        index = next(
+            (i for i, record in enumerate(bench_data.get("evaluations", []))
+             if record.get("eval_id") == eval_id),
+            None,
+        )
+        if index is None:
+            raise LookupError(f"Evaluation '{eval_id}' is missing from {benchmark_data_file}")
+        record = bench_data["evaluations"][index]
+
+        with open(trace_path, "r", encoding="utf-8") as f:
+            suite_trace = json.load(f)
+
+        sample_offsets = {
+            name: len(_trace_samples(suite_trace.get("tests", {}).get(name)))
+            for name in new_trace.get("tests", {})
+        }
+        _stage_artifacts(evaluation_output.get("stage_dir"), eval_dir, sample_offsets)
+
+        for name, entry in new_trace.get("tests", {}).items():
+            prior = _trace_samples(suite_trace.get("tests", {}).get(name))
+            suite_trace.setdefault("tests", {})[name] = _aggregate_test_trace(
+                name, prior + _trace_samples(entry)
+            )
+
+        test_results = {
+            name: _aggregate_test_result(name, _summary_samples(entry, name))
+            for name, entry in suite_trace["tests"].items()
+        }
+
+        runs = suite_trace.get("runs") or [{
+            "start_time": suite_trace.get("start_time"),
+            "end_time": suite_trace.get("end_time"),
+            "wall_time_sec": record["wall_time_sec"],
+            "cost_usd": record.get("cost_usd"),
+        }]
+        runs.append({
+            "start_time": run_start,
+            "end_time": run_end,
+            "wall_time_sec": round(wall_time_sec, 2),
+            "cost_usd": round(total_cost_usd, 6) if total_cost_usd is not None else None,
+        })
+        suite_trace["runs"] = runs
+        total_wall_sec = round(sum(float(run["wall_time_sec"]) for run in runs), 2)
+        costs = [float(run["cost_usd"]) for run in runs if run.get("cost_usd") is not None]
+        total_cost = round(sum(costs), 6) if costs else None
+
+        suite_trace["start_time"] = min(filter(None, [suite_trace.get("start_time"), run_start]))
+        suite_trace["end_time"] = max(filter(None, [suite_trace.get("end_time"), run_end]))
+
+        meta = _record_metadata(record)
+        if harness_version and harness_version != record["harness_version"]:
+            logger.warning(
+                "Appending samples produced by harness version %s to a record from %s",
+                harness_version, record["harness_version"],
+            )
+        avg_completion, task_speed, intel_density = _compute_scores(
+            test_results, total_wall_sec, meta["memory_gb"]
+        )
+        common = _build_benchmark_fields(
+            eval_id, meta, record["benchmark_date"], record["harness"], record["harness_version"],
+            avg_completion, task_speed, intel_density, total_wall_sec, cost_usd=total_cost,
+        )
+        suite_trace.update(common)
+
+        _write_json_atomic(trace_path, suite_trace, compact=True)
+        bench_data["evaluations"][index] = {**common, "test_results": test_results}
+        _write_json_atomic(benchmark_data_file, bench_data)
+
+    logger.info(
+        "✓ Appended %d test suite(s) to evaluation %s (wall %.1fs, samples: %s)",
+        len(new_trace.get("tests", {})), eval_id, total_wall_sec,
+        ", ".join(f"{name}×{entry['sample_count']}" for name, entry in test_results.items()),
+    )
+    logger.info("EVALUATION RESULTS UPDATED at: %s", eval_dir)
     return eval_dir

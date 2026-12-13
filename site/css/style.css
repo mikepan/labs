@@ -1237,6 +1237,24 @@ footer a:hover {
   gap: 0.5rem;
 }
 
+.sample-nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.sample-nav-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.sample-btn {
+  padding: 0.3rem 0.7rem;
+  font-size: 0.775rem;
+}
+
 /* Timeline & Step Accordion Cards */
 .timeline-wrapper {
   position: relative;

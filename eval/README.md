@@ -136,6 +136,15 @@ Because repeats live inside one evaluation, a dashboard dot still maps to exactl
 older separate records exist for the same model + harness, the scatter's Average mode lists
 each trace as a link in its hover card instead of silently collapsing them.
 
+### Suite coverage
+The dashboard treats the union of test names present in the dataset as the current suite. A
+run is only ranked when it contains every test in that suite. Until then it appears in the
+coverage banner with its missing tests and a link to its trace, and is excluded from the
+charts and leaderboard. That keeps intelligence, task speed, and density comparable while a
+new test is rolled out model by model: a run that has only completed the easy tests cannot
+outrank one that has completed the full suite. Once every run has the missing test, the
+expanded suite is ranked normally.
+
 ### Blender MCP (`blender`)
 Blender 5.3 ARM64 runs natively in a local `sbx` sandbox with the Blender Lab MCP add-on.
 The sandbox is built once and saved as `eval-base-blender:5.3-preview`:

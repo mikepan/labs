@@ -68,8 +68,63 @@ function extractEvalMetrics(e) {
   };
 }
 
+/**
+ * The benchmark suite is the union of every test present in the dataset. A run
+ * that lacks any of those tests cannot be compared with one that has them all.
+ */
+function annotateSuiteCoverage(evaluations) {
+  const suite = new Set();
+  evaluations.forEach(e => Object.keys(e.test_results || {}).forEach(test => suite.add(test)));
+  const suiteTests = Array.from(suite).sort();
+
+  return {
+    suiteTests,
+    evaluations: evaluations.map(e => {
+      const present = Object.keys(e.test_results || {});
+      const missing = suiteTests.filter(test => !present.includes(test));
+      return {
+        ...e,
+        _coverage: { completed: present.length, total: suiteTests.length, missing }
+      };
+    })
+  };
+}
+
+function renderSuiteNote(suiteTests, completeCount, partialEvaluations) {
+  const note = document.getElementById('suite-note');
+  if (!note) return;
+  if (partialEvaluations.length === 0) {
+    note.hidden = true;
+    note.innerHTML = '';
+    return;
+  }
+
+  const items = partialEvaluations.slice(0, 6).map(e => {
+    const trace = e.eval_id ? ` <a href="./trace.html?eval_id=${encodeURIComponent(e.eval_id)}">trace</a>` : '';
+    return `<span class="suite-note-item"><strong>${escapeHtml(e.name)}</strong> · ${escapeHtml(e.harness)} — missing ${escapeHtml(e._coverage.missing.join(', '))}${trace}</span>`;
+  });
+  const extra = partialEvaluations.length > items.length
+    ? `<span class="suite-note-item">+${partialEvaluations.length - items.length} more</span>`
+    : '';
+
+  note.hidden = false;
+  const completeLabel = completeCount === 1 ? 'run that covers' : 'runs that cover';
+  const partialLabel = partialEvaluations.length === 1 ? 'run is' : 'runs are';
+  note.innerHTML = `
+    <strong>Ranking ${completeCount} ${completeLabel} the full ${suiteTests.length}-test suite.</strong>
+    ${partialEvaluations.length} ${partialLabel} still in progress and not ranked:
+    ${items.join('')}${extra}
+  `;
+}
+
 function initDashboard(data) {
-  const evaluations = Array.isArray(data.evaluations) ? data.evaluations : [];
+  const annotated = annotateSuiteCoverage(Array.isArray(data.evaluations) ? data.evaluations : []);
+  const suiteTests = annotated.suiteTests;
+  const completeEvaluations = annotated.evaluations.filter(e => e._coverage.missing.length === 0);
+  const partialEvaluations = annotated.evaluations.filter(e => e._coverage.missing.length > 0);
+  const evaluations = completeEvaluations;
+
+  renderSuiteNote(suiteTests, completeEvaluations.length, partialEvaluations);
 
   const models = evaluations.map(e => {
     const m = extractEvalMetrics(e);

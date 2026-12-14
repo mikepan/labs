@@ -20,6 +20,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
+from eval.artifacts import dedupe_artifacts
 from eval.common import build_stuck_nudge, http_json
 from eval.config import (
     DEFAULT_TEMPLATE_TAG,
@@ -897,6 +898,39 @@ class TestEvaluationPipeline(unittest.TestCase):
                     benchmark_data_file=bench_file,
                     replace=True,
                 )
+
+    def test_19_dedupe_artifacts_against_fixtures(self) -> None:
+        """Verify fixture-identical artifacts become manifest entries and generated files survive."""
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            fixture = Path(tmp_dir) / "fixture"
+            (fixture / "textures").mkdir(parents=True)
+            (fixture / "textures" / "a.png").write_bytes(b"AAA")
+            (fixture / "textures" / "b.png").write_bytes(b"BBB")
+
+            artifact = Path(tmp_dir) / "artifact"
+            (artifact / "textures").mkdir(parents=True)
+            (artifact / "ogl").mkdir()
+            (artifact / "generated").mkdir()
+            (artifact / "textures" / "a.png").write_bytes(b"AAA")
+            (artifact / "ogl" / "a.png").write_bytes(b"AAA")
+            (artifact / "ogl" / "b.png").write_bytes(b"BBB")
+            (artifact / "generated" / "out.txt").write_bytes(b"unique")
+
+            manifest = dedupe_artifacts(artifact, fixture)
+
+            self.assertFalse((artifact / "textures" / "a.png").exists())
+            self.assertFalse((artifact / "ogl" / "a.png").exists())
+            self.assertTrue((artifact / "generated" / "out.txt").exists())
+            self.assertEqual(manifest["deduped_bytes"], 9)
+            self.assertEqual(manifest["stored_bytes"], 6)
+            self.assertEqual(len(manifest["files"]), 4)
+
+            entries = {entry["path"]: entry for entry in manifest["files"]}
+            self.assertFalse(entries["ogl/a.png"]["stored"])
+            self.assertEqual(entries["ogl/a.png"]["source"], "textures/a.png")
+            self.assertTrue(entries["generated/out.txt"]["stored"])
+            self.assertTrue((artifact / "_manifest.json").exists())
+            self.assertEqual(dedupe_artifacts(artifact, fixture), manifest)
 
     def test_13_sandbox_network_isolation(self) -> None:
         """Verify SandboxClient network isolation, policy enforcement, and leak detection."""

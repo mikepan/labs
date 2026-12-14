@@ -56,6 +56,7 @@ from eval.config import (
     DEFAULT_DIRECT_BENCHMARK_PARALLEL,
     TESTS_DIR,
 )
+from eval.artifacts import dedupe_artifacts
 from eval.drivers import HarnessDriver, get_driver
 from eval.openrouter import OpenRouterProxy
 from eval.results import (
@@ -631,9 +632,15 @@ def run_test_suite_on_agent(
         test_peak_ctx = max([st.get("peak_context_tokens", 0) for st in step_traces], default=0)
         test_context_used_pct = round((test_peak_ctx / max_ctx) * 100.0, 2) if max_ctx > 0 else 0.0
 
-        # Extract artifacts
+        # Extract artifacts, replacing fixture-identical files with hash manifest entries
         local_artifacts = os.path.join(stage_dir, test_id, "sample-1")
         sandbox.extract_artifacts(test_ws, local_artifacts)
+        manifest = dedupe_artifacts(local_artifacts, test_dir)
+        if manifest["deduped_bytes"]:
+            h_logger.info(
+                "  Artifacts: kept %.1f MB, deduped %.1f MB against fixtures",
+                manifest["stored_bytes"] / 1e6, manifest["deduped_bytes"] / 1e6,
+            )
 
         # Extract harness server log
         log_filename = driver.server_log_filename

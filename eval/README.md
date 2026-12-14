@@ -43,8 +43,8 @@ Instead of vanity tokens-per-second, we measure **verified work delivered**:
 - **Unprivileged Agent**: The harness runs as `agent` with no sudo, no Docker socket, `CAP_NET_ADMIN`/`CAP_SYS_ADMIN`/`CAP_SYS_PTRACE` dropped, and root-owned read-only harness binaries.
 
 ### 2. Evaluation Battery
-1. **Multi-Step Workflows (`test0` – `test4`)**: Greenfield coding, debugging, language porting (Kotlin), texture classification, and chess move generation.
-2. **Trivia QA (`trivia`)**: 700+ questions measuring breadth of knowledge, instruction-following, and consistency.
+1. **Multi-Step Workflows (`test0`–`test4`)**: Multilingual writing and HTML presentations, CSV data analytics, Android/Kotlin code changes, normal-map format classification, and chess move generation.
+2. **Trivia QA (`trivia`)**: 200 questions from three private quiz sets, measuring breadth of knowledge, instruction-following, and consistency.
 3. **SimpleBench (`simplebench`)**: The official 10-question public set, using SimpleBench's own system prompt and strict `Final Answer: X` scoring.
 4. **Structured Tool Calling (`tool-eval-bench`)**: Tests tool-calling decisions and schema accuracy across diverse scenarios.
 5. **Blender MCP (`blender`)**: Builds a blockout scene through the Blender MCP tools in an ARM64 Blender sandbox; validates geometry, camera, light, EEVEE render, and per-object visibility.
@@ -172,6 +172,21 @@ new test is rolled out model by model: a run that has only completed the easy te
 outrank one that has completed the full suite. Once every run has the missing test, the
 expanded suite is ranked normally.
 
+### Artifact storage
+Extracted artifacts are content-hash deduplicated against the test's fixture directory.
+Files byte-identical to a fixture — for example the 50 normal-map inputs and their classified
+copies in `game_dev` — are removed and recorded in the artifact directory's `_manifest.json`
+with their SHA-256, size, and fixture path. Generated or modified files are kept, so the
+manifest still preserves exactly what the agent produced (including the `ogl/`/`d3d/`
+classification) without storing repeated copies of large input assets.
+
+Existing result directories can be deduplicated with:
+
+```bash
+uv run python -m eval.artifacts --results-dir site/results --dry-run
+uv run python -m eval.artifacts --results-dir site/results
+```
+
 ### Blender MCP (`blender`)
 Blender 5.3 ARM64 runs natively in a local `sbx` sandbox with the Blender Lab MCP add-on.
 The sandbox is built once and saved as `eval-base-blender:5.3-preview`:
@@ -208,8 +223,8 @@ logs are kept under `eval/runs/concurrency-sweep/`.
 `diffusiongemma` emits its whole response in one chunk, so llama-benchy cannot
 measure an inter-token decode interval. The sweep instead runs it without
 `--exact-tg`, with `ignore_eos=true` and a warm prefix cache, and reports
-effective throughput (`concurrency × tg / slowest TTFR`). This needs the
-llama-benchy prompt-reuse patch in `eval/patches/`.
+effective throughput (`concurrency × tg / slowest TTFR`). This needs
+llama-benchy's prompt-reuse support.
 
 ### 5. Direct-Benchmark Runtime Sweep
 Times the full non-harness workload (trivia → simplebench → tool-eval-bench) at
@@ -229,12 +244,12 @@ level, with a chart in `runtime-sweep.png` and a report in
 `runtime-sweep.md`. Raw per-test results are kept under
 `eval/runs/runtime-sweep/`.
 
-The current accepted reference run is archived as
-`site/results/runtime-sweep-baseline.{json,md,png}`; compare later sweeps
-against those numbers.
+To compare against an accepted reference, keep its sweep JSON at
+`site/results/runtime-sweep-baseline.json` or pass `--baseline`. The command
+below reads that default path.
 
 ```bash
-# Compare the latest run against the archived baseline
+# Compare the latest run against the reference baseline
 uv run runtime-compare --model Qwen3.8-Flash-Next-FP4-Local \
   --baseline-label MTP2 --current-label MTP3
 ```
@@ -273,14 +288,14 @@ once for code `refactor`/`tests`/`translate` prompts. The two direct runs share
 one chart:
 
 ```bash
-uv run workload-compare --model Qwen3.8-27B-NVFP4-low
+python3 blog/scripts/workload_compare.py --model Qwen3.8-27B-NVFP4-low
 ```
 
-This writes `site/results/workload-scaling.{json,md,png}`. Render the square
+This writes `blog/results/workload-scaling.{json,md,png}`. Render the square
 dark-mode summary card from the same JSON with:
 
 ```bash
-uv run workload-card
+python3 blog/scripts/workload_card.py
 ```
 
 It writes `blog/workload-scaling-card.{html,png}` (1600×1600).
@@ -291,8 +306,8 @@ draft-token counts 1, 2 and 3, then renders the shared card against the no-MTP
 baseline:
 
 ```bash
-uv run mtp-sweep --mtp 1 2 3
-uv run workload-card --summary site/results/mtp-scaling.json \
+python3 blog/scripts/mtp_sweep.py --mtp 1 2 3
+python3 blog/scripts/workload_card.py --summary blog/results/mtp-scaling.json \
   --html blog/mtp-scaling-card.html \
   --png blog/mtp-scaling-card.png
 ```
@@ -302,7 +317,7 @@ Remote models use a host-side gateway: the API key stays on the host, while the
 sandbox only reaches the gateway over the LAN. OpenRouter models run with the
 same concurrency as local ones: `opencode` and `pi` run in parallel, each with
 two test workers in separate sandboxes (four test sandboxes total); direct
-benchmarks run 4 concurrent questions unless `--sequential` is passed.
+benchmarks run 16 concurrent questions unless `--sequential` is passed.
 
 ```bash
 export OPENROUTER_API_KEY='sk-or-v1-...'

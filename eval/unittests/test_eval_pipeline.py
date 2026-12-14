@@ -900,7 +900,7 @@ class TestEvaluationPipeline(unittest.TestCase):
                 )
 
     def test_19_dedupe_artifacts_against_fixtures(self) -> None:
-        """Verify fixture-identical artifacts become manifest entries and generated files survive."""
+        """Verify fixture-identical artifacts become relative symlinks and generated files survive."""
         with tempfile.TemporaryDirectory() as tmp_dir:
             fixture = Path(tmp_dir) / "fixture"
             (fixture / "textures").mkdir(parents=True)
@@ -916,21 +916,53 @@ class TestEvaluationPipeline(unittest.TestCase):
             (artifact / "ogl" / "b.png").write_bytes(b"BBB")
             (artifact / "generated" / "out.txt").write_bytes(b"unique")
 
-            manifest = dedupe_artifacts(artifact, fixture)
+            summary = dedupe_artifacts(artifact, fixture)
 
-            self.assertFalse((artifact / "textures" / "a.png").exists())
-            self.assertFalse((artifact / "ogl" / "a.png").exists())
-            self.assertTrue((artifact / "generated" / "out.txt").exists())
-            self.assertEqual(manifest["deduped_bytes"], 9)
-            self.assertEqual(manifest["stored_bytes"], 6)
-            self.assertEqual(len(manifest["files"]), 4)
+            self.assertTrue((artifact / "textures" / "a.png").is_symlink())
+            self.assertTrue((artifact / "ogl" / "a.png").is_symlink())
+            self.assertTrue((artifact / "ogl" / "b.png").is_symlink())
+            self.assertFalse((artifact / "generated" / "out.txt").is_symlink())
+            self.assertEqual((artifact / "textures" / "a.png").read_bytes(), b"AAA")
+            self.assertEqual((artifact / "ogl" / "b.png").read_bytes(), b"BBB")
+            self.assertFalse(os.path.isabs(os.readlink(artifact / "ogl" / "a.png")))
+            self.assertEqual(summary, {"linked": 3, "kept": 1, "linked_bytes": 9, "kept_bytes": 6})
+            self.assertFalse((artifact / "_manifest.json").exists())
 
-            entries = {entry["path"]: entry for entry in manifest["files"]}
-            self.assertFalse(entries["ogl/a.png"]["stored"])
-            self.assertEqual(entries["ogl/a.png"]["source"], "textures/a.png")
-            self.assertTrue(entries["generated/out.txt"]["stored"])
+            again = dedupe_artifacts(artifact, fixture)
+            self.assertEqual(again, {"linked": 0, "kept": 1, "linked_bytes": 0, "kept_bytes": 6})
+
+    def test_20_manifest_migrates_to_symlinks(self) -> None:
+        """Verify the previous manifest format is converted to symlinks and removed."""
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            fixture = Path(tmp_dir) / "fixture"
+            (fixture / "textures").mkdir(parents=True)
+            (fixture / "textures" / "a.png").write_bytes(b"AAA")
+
+            artifact = Path(tmp_dir) / "artifact"
+            (artifact / "ogl").mkdir(parents=True)
+            (artifact / "generated").mkdir()
+            (artifact / "generated" / "out.txt").write_bytes(b"unique")
+            (artifact / "_manifest.json").write_text(json.dumps({
+                "reference_dir": str(fixture),
+                "files": [
+                    {"path": "ogl/a.png", "sha256": "deadbeef", "size": 3, "stored": False, "source": "textures/a.png"},
+                    {"path": "generated/out.txt", "sha256": "deadbeef", "size": 6, "stored": True},
+                ],
+                "stored_bytes": 6,
+                "deduped_bytes": 3,
+            }))
+
+            dry = dedupe_artifacts(artifact, fixture, dry_run=True)
+            self.assertEqual(dry["linked"], 1)
             self.assertTrue((artifact / "_manifest.json").exists())
-            self.assertEqual(dedupe_artifacts(artifact, fixture), manifest)
+            self.assertFalse((artifact / "ogl" / "a.png").exists())
+
+            summary = dedupe_artifacts(artifact, fixture)
+            self.assertTrue((artifact / "ogl" / "a.png").is_symlink())
+            self.assertEqual((artifact / "ogl" / "a.png").read_bytes(), b"AAA")
+            self.assertEqual((artifact / "generated" / "out.txt").read_bytes(), b"unique")
+            self.assertFalse((artifact / "_manifest.json").exists())
+            self.assertEqual(summary, {"linked": 1, "kept": 1, "linked_bytes": 3, "kept_bytes": 6})
 
     def test_13_sandbox_network_isolation(self) -> None:
         """Verify SandboxClient network isolation, policy enforcement, and leak detection."""

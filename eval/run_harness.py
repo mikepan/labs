@@ -635,11 +635,11 @@ def run_test_suite_on_agent(
         # Extract artifacts, replacing fixture-identical files with hash manifest entries
         local_artifacts = os.path.join(stage_dir, test_id, "sample-1")
         sandbox.extract_artifacts(test_ws, local_artifacts)
-        manifest = dedupe_artifacts(local_artifacts, test_dir)
-        if manifest["deduped_bytes"]:
+        summary = dedupe_artifacts(local_artifacts, test_dir)
+        if summary["linked_bytes"]:
             h_logger.info(
-                "  Artifacts: kept %.1f MB, deduped %.1f MB against fixtures",
-                manifest["stored_bytes"] / 1e6, manifest["deduped_bytes"] / 1e6,
+                "  Artifacts: linked %.1f MB to fixtures, kept %.1f MB",
+                summary["linked_bytes"] / 1e6, summary["kept_bytes"] / 1e6,
             )
 
         # Extract harness server log

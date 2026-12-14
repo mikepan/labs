@@ -176,17 +176,26 @@ expanded suite is ranked normally.
 ### Artifact storage
 Extracted artifacts are content-hash deduplicated against the test's fixture directory.
 Files byte-identical to a fixture — for example the 50 normal-map inputs and their classified
-copies in `game_dev` — are removed and recorded in the artifact directory's `_manifest.json`
-with their SHA-256, size, and fixture path. Generated or modified files are kept, so the
-manifest still preserves exactly what the agent produced (including the `ogl/`/`d3d/`
-classification) without storing repeated copies of large input assets.
+copies in `game_dev` — are replaced with relative symlinks to the fixture file. They still
+appear as normal files (`cat`, `file`, image viewers, `cp` all follow them), but consume only
+the link inode. Generated or modified files are kept as real files, so the artifact tree
+still shows exactly what the agent produced, including the `ogl/`/`d3d/` classification.
 
-Existing result directories can be deduplicated with:
+Symlinks are relative to the artifact file, so they survive moving the repository, but they
+depend on the fixture still existing at that path. Editing an artifact that is a symlink
+edits the fixture — treat artifact directories as read-only. `find -type f` does not list
+symlinks; use `find -L` (or `rsync -L` / `tar -h`) when materializing a copy outside the
+repo.
+
+Existing result directories can be converted with:
 
 ```bash
 uv run python -m eval.artifacts --results-dir site/results --dry-run
 uv run python -m eval.artifacts --results-dir site/results
 ```
+
+That also migrates and removes any `_manifest.json` written by the earlier manifest-based
+version. Future runs link automatically after artifact extraction.
 
 ### Blender MCP (`blender`)
 Blender 5.3 ARM64 runs natively in a local `sbx` sandbox with the Blender Lab MCP add-on.

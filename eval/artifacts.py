@@ -1,10 +1,9 @@
 """
-eval.artifacts - content-hash deduplication for extracted evaluation artifacts.
+eval.artifacts - replace fixture-identical evaluation artifacts with symlinks.
 
-Files that are byte-identical to a test fixture are replaced by SHA-256 manifest
-entries. Generated or modified files are kept, so the artifact directory still
-shows exactly what the agent produced without storing repeated copies of large
-input assets such as the game_dev normal maps.
+Artifacts that are byte-identical to a test fixture are replaced by relative
+symlinks to the fixture file. They still appear as normal files, but cost only
+the link inode. Files the agent generated or modified are kept as real files.
 """
 
 from __future__ import annotations
@@ -12,13 +11,14 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
 __all__ = ["dedupe_artifacts"]
 
-MANIFEST_NAME = "_manifest.json"
+MANIFEST_NAME = "_manifest.json"  # legacy format, migrated on sight
 _SKIP_NAMES = {".DS_Store", MANIFEST_NAME, "run.py"}
 _SKIP_SUFFIXES = {".pyc", ".pyo"}
 _SKIP_PARTS = {".git", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache"}
@@ -46,62 +46,80 @@ def _fixture_index(reference_dir: str) -> dict[tuple[int, str], str]:
     return index
 
 
+def _link(path: Path, target: Path) -> None:
+    """Point an artifact path at a fixture file with a relative symlink."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists() or path.is_symlink():
+        path.unlink()
+    path.symlink_to(os.path.relpath(target, path.parent))
+
+
+def _migrate_manifest(root: Path, reference: Path) -> dict[str, Any]:
+    """Turn a legacy manifest into symlinks, then remove the manifest."""
+    manifest_path = root / MANIFEST_NAME
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    missing = [
+        entry["source"]
+        for entry in manifest["files"]
+        if not entry["stored"] and not (reference / entry["source"]).is_file()
+    ]
+    if missing:
+        raise FileNotFoundError(
+            f"Cannot link {root}: fixture source(s) missing: {', '.join(missing[:3])}"
+        )
+    summary = {"linked": 0, "kept": 0, "linked_bytes": 0, "kept_bytes": 0}
+    for entry in manifest["files"]:
+        path = root / entry["path"]
+        if entry["stored"]:
+            summary["kept"] += 1
+            summary["kept_bytes"] += entry["size"]
+        else:
+            _link(path, reference / entry["source"])
+            summary["linked"] += 1
+            summary["linked_bytes"] += entry["size"]
+    manifest_path.unlink()
+    return summary
+
+
 def dedupe_artifacts(
     artifact_dir: str | Path,
     reference_dir: str | Path,
     dry_run: bool = False,
 ) -> dict[str, Any]:
-    """Replace fixture-identical artifact files with manifest entries.
+    """Symlink artifact files that are byte-identical to test fixtures.
 
-    Returns the manifest. Running it twice is a no-op because the manifest is
-    treated as the completed result.
+    Returns counts and represented bytes. Existing legacy ``_manifest.json``
+    files are migrated to symlinks; new runs get symlinks directly.
     """
-    root = Path(artifact_dir)
-    manifest_path = root / MANIFEST_NAME
-    if manifest_path.exists():
-        return json.loads(manifest_path.read_text(encoding="utf-8"))
-
+    root = Path(artifact_dir).resolve()
     reference = Path(reference_dir).resolve()
+    manifest_path = root / MANIFEST_NAME
+
+    if manifest_path.exists():
+        if dry_run:
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            return {
+                "linked": sum(1 for entry in manifest["files"] if not entry["stored"]),
+                "kept": sum(1 for entry in manifest["files"] if entry["stored"]),
+                "linked_bytes": sum(entry["size"] for entry in manifest["files"] if not entry["stored"]),
+                "kept_bytes": sum(entry["size"] for entry in manifest["files"] if entry["stored"]),
+            }
+        return _migrate_manifest(root, reference)
+
     index = _fixture_index(str(reference))
-    manifest: dict[str, Any] = {
-        "reference_dir": str(reference),
-        "files": [],
-        "stored_bytes": 0,
-        "deduped_bytes": 0,
-    }
-
-    for path in sorted(p for p in root.rglob("*") if p.is_file() and p.name != MANIFEST_NAME):
-        relative = path.relative_to(root).as_posix()
+    summary = {"linked": 0, "kept": 0, "linked_bytes": 0, "kept_bytes": 0}
+    for path in sorted(p for p in root.rglob("*") if p.is_file() and not p.is_symlink()):
         size = path.stat().st_size
-        digest = _sha256(path)
-        source = index.get((size, digest))
-        entry = {"path": relative, "sha256": digest, "size": size, "stored": source is None}
+        source = index.get((size, _sha256(path)))
         if source is None:
-            manifest["stored_bytes"] += size
+            summary["kept"] += 1
+            summary["kept_bytes"] += size
         else:
-            entry["source"] = source
-            manifest["deduped_bytes"] += size
             if not dry_run:
-                path.unlink()
-        manifest["files"].append(entry)
-
-    if not dry_run:
-        for directory in sorted(
-            (p for p in root.rglob("*") if p.is_dir()), key=lambda p: len(p.parts), reverse=True
-        ):
-            try:
-                directory.rmdir()
-            except OSError:
-                pass
-        manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-    return manifest
-
-
-def _summary(label: str, manifest: dict[str, Any]) -> str:
-    return (
-        f"{label}: kept {manifest['stored_bytes'] / 1e6:.1f} MB, "
-        f"deduped {manifest['deduped_bytes'] / 1e6:.1f} MB"
-    )
+                _link(path, reference / source)
+            summary["linked"] += 1
+            summary["linked_bytes"] += size
+    return summary
 
 
 def main() -> None:
@@ -109,28 +127,34 @@ def main() -> None:
     from eval.config import RESULTS_DIR, TESTS_DIR
     from eval.run_harness import load_test_spec
 
-    parser = argparse.ArgumentParser(description="Deduplicate extracted eval artifacts against test fixtures.")
+    parser = argparse.ArgumentParser(description="Symlink eval artifacts that duplicate test fixtures.")
     parser.add_argument("--results-dir", default=str(RESULTS_DIR), help="Results directory to scan")
-    parser.add_argument("--dry-run", action="store_true", help="Report savings without deleting files")
+    parser.add_argument("--dry-run", action="store_true", help="Report without changing files")
     args = parser.parse_args()
 
     fixtures = {
         load_test_spec(str(TESTS_DIR / name / "run.py")).name: TESTS_DIR / name
         for name in get_available_tests()
     }
-    total_deduped = 0
+    total_linked = 0
+    total_kept = 0
     for artifact_root in sorted(Path(args.results_dir).glob("*/artifacts/*")):
         if not artifact_root.is_dir() or artifact_root.name not in fixtures:
             continue
         sample_dirs = [p for p in artifact_root.iterdir() if p.is_dir() and p.name.startswith("sample-")]
-        targets = sample_dirs or [artifact_root]
-        for target in targets:
-            manifest = dedupe_artifacts(target, fixtures[artifact_root.name], dry_run=args.dry_run)
-            total_deduped += manifest["deduped_bytes"]
-            print(_summary(str(target), manifest))
+        for target in sample_dirs or [artifact_root]:
+            summary = dedupe_artifacts(target, fixtures[artifact_root.name], dry_run=args.dry_run)
+            total_linked += summary["linked_bytes"]
+            total_kept += summary["kept_bytes"]
+            if summary["linked"] or summary["kept"]:
+                print(
+                    f"{target}: linked {summary['linked']} files "
+                    f"({summary['linked_bytes'] / 1e6:.1f} MB), kept {summary['kept']} files "
+                    f"({summary['kept_bytes'] / 1e6:.1f} MB)"
+                )
 
-    verb = "Would free" if args.dry_run else "Freed"
-    print(f"{verb} {total_deduped / 1e9:.2f} GB")
+    verb = "Would link" if args.dry_run else "Linked"
+    print(f"{verb} {total_linked / 1e9:.2f} GB of fixture content by reference; kept {total_kept / 1e9:.2f} GB on disk")
 
 
 if __name__ == "__main__":

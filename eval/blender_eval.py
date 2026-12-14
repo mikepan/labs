@@ -279,24 +279,37 @@ def run_blender_benchmark(
     }]
     passed_count = sum(1 for check in checks if check.get("passed"))
     total_count = len(checks)
-    all_passed = bool(total_count) and passed_count == total_count
+    score = verify.get("score")
+    if score:
+        earned_score = float(score.get("earned_score", 0.0))
+        max_score = float(score.get("max_score", 0.0))
+        all_passed = max_score > 0 and earned_score >= max_score
+    else:
+        earned_score = float(passed_count)
+        max_score = float(total_count)
+        all_passed = bool(total_count) and passed_count == total_count
 
     tokens_in = int(report.get("tokens_in") or 0)
     tokens_out = int(report.get("tokens_out") or 0)
     transcript = report.get("transcript") or []
     tool_calls = int(report.get("tool_calls") or 0)
-    completion_rate = round((passed_count / total_count) * 100.0, 1) if total_count else 0.0
+    completion_rate = round((earned_score / max_score) * 100.0, 1) if max_score else 0.0
 
     check_results = [{
         "passed": bool(check.get("passed")),
-        "message": f"{check.get('name')}: {check.get('detail')}",
+        "message": (
+            f"{check.get('name')} ({check.get('points', 1):g}/{check.get('max_points', 1):g}): "
+            f"{check.get('detail')}"
+        ),
         "details": check.get("detail"),
+        "points": check.get("points"),
+        "max_points": check.get("max_points"),
     } for check in checks]
 
     summary = {
         "name": test_key,
-        "earned_score": passed_count,
-        "max_score": total_count,
+        "earned_score": earned_score,
+        "max_score": max_score,
         "run_time_sec": duration,
         "tokens_in": tokens_in,
         "tokens_out": tokens_out,
@@ -307,8 +320,8 @@ def run_blender_benchmark(
     trace = {
         "name": test_key,
         "completion_rate": completion_rate,
-        "earned_score": passed_count,
-        "max_score": total_count,
+        "earned_score": earned_score,
+        "max_score": max_score,
         "passed_steps": 1 if all_passed else 0,
         "total_steps": 1,
         "duration_seconds": duration,
@@ -320,9 +333,9 @@ def run_blender_benchmark(
             "step_index": 0,
             "step_name": step_name,
             "prompt": prompt,
-            "point": total_count,
-            "earned_score": passed_count,
-            "max_score": total_count,
+            "point": max_score,
+            "earned_score": earned_score,
+            "max_score": max_score,
             "start_time": start_iso,
             "end_time": end_iso,
             "tokens_in": tokens_in,
@@ -333,13 +346,13 @@ def run_blender_benchmark(
             "events": _tool_events(transcript),
             "evaluation": {
                 "passed": all_passed,
-                "score": passed_count,
+                "score": earned_score,
                 "check_results": check_results,
             },
             "duration_seconds": duration,
         }],
     }
 
-    logger.info("Blender MCP result (%s): %d/%d checks passed (%.1f%%), %d tool calls",
-                test_key, passed_count, total_count, completion_rate, tool_calls)
+    logger.info("Blender MCP result (%s): %.2f/%.2f points (%.1f%%), %d checks passed, %d tool calls",
+                test_key, earned_score, max_score, completion_rate, passed_count, tool_calls)
     return {"summary": summary, "trace": trace, "stage_dir": artifact_stage}

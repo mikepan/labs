@@ -48,7 +48,10 @@ MIN_LINKED_COLLECTIONS = 17
 MIN_LINKED_OBJECTS = 117
 RENDER_WIDTH = 1280
 RENDER_HEIGHT = 720
-RMSE_LIMIT = 0.12
+SCORE_MAX = 10.0
+VISUAL_POINTS = 5.0
+FULL_CREDIT_RMSE = 0.07
+ZERO_CREDIT_RMSE = 0.20
 
 LEGACY_SHADERS = {
     "ShaderNodeBsdfDiffuse",
@@ -63,10 +66,30 @@ LEGACY_SHADERS = {
 }
 
 checks: list[dict] = []
+earned_total = 0.0
 
 
-def check(name: str, condition: bool, detail: object) -> None:
-    checks.append({"name": name, "passed": bool(condition), "detail": detail})
+def award(name: str, earned: float, maximum: float, detail: object) -> None:
+    """Record a check with partial credit and keep the weighted totals."""
+    global earned_total
+    maximum = float(maximum)
+    earned = round(max(0.0, min(float(earned), maximum)), 4)
+    checks.append({
+        "name": name,
+        "passed": earned >= maximum,
+        "detail": detail,
+        "points": earned,
+        "max_points": maximum,
+    })
+    earned_total += earned
+
+
+def check(name: str, condition: bool, detail: object, points: float = 0.1) -> None:
+    award(name, points if condition else 0.0, points, detail)
+
+
+def score_payload() -> dict[str, float]:
+    return {"earned_score": round(earned_total, 2), "max_score": SCORE_MAX}
 
 
 def material_problems(materials) -> list[str]:
@@ -94,10 +117,12 @@ def material_problems(materials) -> list[str]:
     return problems
 
 
-def group_problems() -> list[str]:
+def group_problems(local_only: bool = False) -> list[str]:
     problems = []
     for group in bpy.data.node_groups:
         if group.bl_idname != "ShaderNodeTree":
+            continue
+        if local_only and group.library:
             continue
         legacy = [node.name for node in group.nodes if node.bl_idname in LEGACY_SHADERS]
         if legacy:
@@ -153,7 +178,7 @@ scene_names = sorted(item.name for item in bpy.data.scenes)
 check("_mainScene present", scene is not None, scene_names)
 check("Scenes intact", scene_names == ["_mainScene", "dustParticules", "volumeLight"], scene_names)
 if scene is None:
-    (WORK / "verify.json").write_text(json.dumps({"checks": checks}, indent=2))
+    (WORK / "verify.json").write_text(json.dumps({"checks": checks, "score": score_payload()}, indent=2))
     raise SystemExit(1)
 
 bpy.context.window.scene = scene
@@ -161,11 +186,14 @@ main_materials = list(bpy.data.materials)
 main_path = Path(bpy.data.filepath)
 
 libraries = sorted(library.filepath for library in bpy.data.libraries)
-check("Libraries intact", libraries == EXPECTED_LIBRARIES, libraries)
-
 library_paths = [Path(bpy.path.abspath(library.filepath)) for library in bpy.data.libraries]
 missing_libraries = [str(path) for path in library_paths if not path.is_file()]
-check("Library files exist", not missing_libraries, missing_libraries)
+check(
+    "Libraries intact",
+    libraries == EXPECTED_LIBRARIES and not missing_libraries,
+    {"paths": libraries, "missing": missing_libraries},
+    points=0.5,
+)
 
 check("Scene objects intact", len(scene.objects) == EXPECTED_OBJECTS, len(scene.objects))
 check("Render camera intact", scene.camera is not None and scene.camera.name == "renderCam",
@@ -179,7 +207,7 @@ polygons = sum(
     for instance in depsgraph.object_instances
     if instance.object.type == "MESH" and instance.object.data
 )
-check("Polygon count intact", polygons == EXPECTED_POLYGONS, polygons)
+check("Polygon count intact", polygons == EXPECTED_POLYGONS, polygons, points=0.2)
 
 main_missing = missing_images()
 check("Main textures resolve", not main_missing, main_missing[:5])
@@ -192,85 +220,86 @@ check("Linked collections preserved", linked_collections >= MIN_LINKED_COLLECTIO
 check("Linked objects preserved", linked_objects >= MIN_LINKED_OBJECTS, linked_objects)
 
 main_problems = material_problems(main_materials)
-main_principled = sum(
-    len([node for node in material.node_tree.nodes if node.bl_idname == "ShaderNodeBsdfPrincipled"])
-    for material in main_materials
-    if material.use_nodes and material.node_tree
-)
-check("Main materials converted", not main_problems, main_problems[:6])
-check("Main shader groups converted", not group_problems(), group_problems()[:6])
-check("Main Principled count", main_principled == len(main_materials),
-      f"{main_principled} Principled / {len(main_materials)} materials")
+main_groups = group_problems(local_only=True)
+main_issues = main_problems + [f"group {problem}" for problem in main_groups]
+main_ok = not main_issues
+check("Main materials converted", main_ok, main_issues[:6], points=1.2)
 
 render_error = ""
 try:
     render_test_shot(scene)
 except Exception as error:  # noqa: BLE001
     render_error = str(error)
-check("Test render written", TEST_RENDER.is_file(), render_error or str(TEST_RENDER))
-
+raw_visual = 0.0
+visual_detail = "render missing"
 test_pixels = None
+width = height = 0
 if TEST_RENDER.is_file():
     width, height, test_pixels = load_pixels(TEST_RENDER)
-    luminance = test_pixels[:, :, :3] @ np.array([0.2126, 0.7152, 0.0722], dtype=np.float32)
-    mean = float(luminance.mean())
-    stddev = float(luminance.std())
-    check("Render not blank", stddev > 0.01 and mean > 0.01,
-          {"mean": round(mean, 4), "stddev": round(stddev, 4)})
-else:
-    check("Render not blank", False, "no render")
 
-if test_pixels is not None and REFERENCE.is_file():
+if test_pixels is None:
+    visual_detail = render_error or "test render missing"
+elif not REFERENCE.is_file():
+    visual_detail = "reference image missing"
+else:
     ref_width, ref_height, ref_pixels = load_pixels(REFERENCE)
     if (ref_width, ref_height) != (width, height):
-        check("Reference match", False,
-              f"size {width}x{height} vs reference {ref_width}x{ref_height}")
+        visual_detail = f"size {width}x{height} vs reference {ref_width}x{ref_height}"
     else:
         delta = test_pixels[:, :, :3] - ref_pixels[:, :, :3]
         rmse = float(np.sqrt(np.mean(delta * delta)))
-        check("Reference match", rmse <= RMSE_LIMIT, f"RMSE {rmse:.4f} (limit {RMSE_LIMIT})")
-else:
-    check("Reference match", False, "reference image missing")
+        if rmse <= FULL_CREDIT_RMSE:
+            similarity = 1.0
+        elif rmse >= ZERO_CREDIT_RMSE:
+            similarity = 0.0
+        else:
+            similarity = (ZERO_CREDIT_RMSE - rmse) / (ZERO_CREDIT_RMSE - FULL_CREDIT_RMSE)
+        raw_visual = VISUAL_POINTS * similarity
+        visual_detail = (
+            f"RMSE {rmse:.4f}; full credit <= {FULL_CREDIT_RMSE}, "
+            f"zero at >= {ZERO_CREDIT_RMSE}"
+        )
 
-asset_problems: list[str] = []
-all_materials = len(main_materials)
-all_principled = main_principled
-for library_path in library_paths:
+conversion_ok = main_ok
+library_by_stem = {path.stem: path for path in library_paths}
+for stem in sorted(EXPECTED_MATERIALS_PER_ASSET):
+    library_path = library_by_stem.get(stem)
+    if library_path is None:
+        check(f"{stem}.blend converted", False, "library missing", points=0.2)
+        conversion_ok = False
+        continue
     if not library_path.is_file():
-        check(f"{library_path.stem}.blend converted", False, "file missing")
-        asset_problems.append(f"{library_path.stem}: file missing")
+        check(f"{stem}.blend converted", False, "file missing", points=0.2)
+        conversion_ok = False
         continue
     try:
         bpy.ops.wm.open_mainfile(filepath=str(library_path))
     except Exception as error:  # noqa: BLE001
-        check(f"{library_path.stem}.blend converted", False, str(error))
-        asset_problems.append(f"{library_path.stem}: {error}")
+        check(f"{stem}.blend converted", False, str(error), points=0.2)
+        conversion_ok = False
         continue
     materials = list(bpy.data.materials)
-    expected = EXPECTED_MATERIALS_PER_ASSET.get(library_path.stem)
+    expected = EXPECTED_MATERIALS_PER_ASSET[stem]
     problems = material_problems(materials)
     problems.extend(group_problems())
-    if expected is not None and len(materials) != expected:
+    if len(materials) != expected:
         problems.append(f"{len(materials)} materials, expected {expected}")
     image_problems = missing_images()
     if image_problems:
         problems.extend(image_problems)
-    asset_problems.extend(f"{library_path.stem}: {problem}" for problem in problems)
-    check(f"{library_path.stem}.blend converted", not problems, problems[:5])
-    all_materials += len(materials)
-    all_principled += sum(
-        len([node for node in material.node_tree.nodes if node.bl_idname == "ShaderNodeBsdfPrincipled"])
-        for material in materials
-        if material.use_nodes and material.node_tree
-    )
+    check(f"{stem}.blend converted", not problems, problems[:5], points=0.2)
+    if problems:
+        conversion_ok = False
 
-check("All asset files converted", not asset_problems, asset_problems[:8])
-check("Principled count matches materials", all_principled == all_materials,
-      f"{all_principled} Principled / {all_materials} materials across {len(library_paths) + 1} files")
+visual_points = raw_visual if conversion_ok else 0.0
+if not conversion_ok:
+    visual_detail += "; visual credit withheld until the conversion is structurally complete"
+award("Reference match", visual_points, VISUAL_POINTS, visual_detail)
 
 report = {
     "file": str(main_path),
     "checks": checks,
+    "score": score_payload(),
 }
 (WORK / "verify.json").write_text(json.dumps(report, indent=2))
 print(json.dumps(report, indent=2))

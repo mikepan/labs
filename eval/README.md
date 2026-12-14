@@ -240,7 +240,14 @@ The benchmark opens `classroom.blend`, which links 11 asset `.blend` files. The 
 uv run eval --model Qwen3.8-27B-NVFP4 --test blender_shader --harness pi
 ```
 
-Verification checks the evaluated polygon count (`308,289`), object and collection-instance counts, the 11 library paths, linked datablock counts, texture resolution, and every material in every file (one Principled BSDF, no legacy Diffuse/Glossy/Glass/Emission/Transparent/Translucent/Mix Shader nodes). It then forces a CPU Cycles render at 1280×720 (the original 16:9 aspect ratio), 32 samples, with denoising on and compositing off, and compares the result against `eval/blender/shader_reference.png` with an RMSE limit. The reference is rendered from the **original** scene, so the score measures the true visual delta of the conversion.
+Verification checks the evaluated polygon count (`308,289`), object and collection-instance counts, the 11 library paths, linked datablock counts, texture resolution, and every material in every file (one Principled BSDF, no legacy Diffuse/Glossy/Glass/Emission/Transparent/Translucent/Mix Shader nodes). It then forces a CPU Cycles render at 1280×720 (the original 16:9 aspect ratio), 32 samples, with denoising on and compositing off, and compares the result against `eval/blender/shader_reference.png`. The reference is rendered from the **original** scene, so the comparison is the true visual delta of the conversion.
+
+Scoring is 10 points, split evenly:
+
+- **5 visual points.** Full credit at RMSE ≤ `0.07`; linear partial credit for larger deltas; zero at RMSE ≥ `0.20`. Visual credit is withheld until the structural conversion checks pass, so an untouched scene cannot collect the visual half.
+- **5 structural points.** 3.4 points for material/file conversion (main materials including their local shader node groups, and each of the 11 linked assets) and 1.6 points for link/scene/texture integrity. Redundant aggregate checks and grader-side render sanity are not scored separately.
+
+An untouched scene therefore scores only the integrity points — currently `1.6/10` — not the conversion or visual half.
 
 The final render, the reference render, the verifier report, and every saved `.blend` file are copied to `site/results/<eval_id>/artifacts/blender_shader/sample-1/`.
 
@@ -363,9 +370,10 @@ python3 blog/scripts/workload_card.py --summary blog/results/mtp-scaling.json \
 ### OpenRouter Models
 Remote models use a host-side gateway: the API key stays on the host, while the
 sandbox only reaches the gateway over the LAN. OpenRouter models run with the
-same concurrency as local ones: `opencode` and `pi` run in parallel, each with
-two test workers in separate sandboxes (four test sandboxes total); direct
-benchmarks run 16 concurrent questions unless `--sequential` is passed.
+same concurrency as local ones: `pi`, `opencode cli` and `freehand` run in
+parallel, each with two test workers in separate sandboxes (six test sandboxes
+total); direct benchmarks run 16 concurrent questions unless `--sequential` is
+passed.
 
 ```bash
 export OPENROUTER_API_KEY='sk-or-v1-...'

@@ -8,11 +8,10 @@ Features:
   - Delegates to pluggable HarnessDriver (OpenCode, pi.dev, etc.)
   - Generates self-contained execution trace in site/results/{eval_id}/
   - Derives site/results/benchmark-data.json from that trace
-  - Repeats each test N times (--repeats) and keeps every sample in the trace
-  - Merges new samples into an existing evaluation (--append / --eval-id)
+  - Adds new tests (--append) or overwrites existing test results (--replace)
 
 Usage:
-    python3 eval/run_harness.py <model_name> [--test test0] [--harness opencode] [--repeats 3] [--append]
+    python3 eval/run_harness.py <model_name> [--test test0] [--harness opencode] [--append|--replace]
 """
 
 from __future__ import annotations
@@ -59,7 +58,13 @@ from eval.config import (
 )
 from eval.drivers import HarnessDriver, get_driver
 from eval.openrouter import OpenRouterProxy
-from eval.results import append_evaluation_results, find_evaluation, get_vllm_model_info, save_evaluation_results
+from eval.results import (
+    existing_test_names,
+    find_evaluation,
+    get_vllm_model_info,
+    merge_evaluation_results,
+    save_evaluation_results,
+)
 from eval.sandbox import SandboxClient, ensure_sandbox_policy_isolated
 from eval.simplebench_eval import run_simplebench_benchmark, SIMPLEBENCH_TEST_KEY
 from eval.blender_eval import run_blender_benchmark, BLENDER_TEST_KEY
@@ -220,7 +225,7 @@ def _log_turn(turn: TurnData, log_target: Any = None) -> None:
 
 def run_test_suite_on_agent(
     model_name: str,
-    test_specs: Iterable[tuple[str, Any, int]],
+    test_specs: Iterable[tuple[str, Any]],
     driver: HarnessDriver,
     sandbox: SandboxClient,
     reasoning_effort: str | None = None,
@@ -228,7 +233,7 @@ def run_test_suite_on_agent(
     llm_base_url: str = API_BASE_URL,
     provider: str = "vllm",
 ) -> dict[str, Any]:
-    """Execute the given (test, sample index) units sequentially in one sandbox."""
+    """Execute the given test specs sequentially in one sandbox."""
     h_logger = get_harness_logger(harness_name) if harness_name else logger
     stage_dir = tempfile.mkdtemp(prefix="eval_artifacts_")
     eval_id = str(uuid.uuid4())
@@ -264,9 +269,9 @@ def run_test_suite_on_agent(
                     f"Sandbox '{sandbox.name}' failed preflight connectivity to LLM backend at '{llm_base_url}': {net_err}"
                 )
 
-    for test_path, test_obj, sample_index in test_specs:
+    for test_path, test_obj in test_specs:
         test_id = test_obj.name
-        h_logger.info("RUNNING TEST: %s sample %d (%d steps)", test_id, sample_index + 1, len(test_obj.steps))
+        h_logger.info("RUNNING TEST: %s (%d steps)", test_id, len(test_obj.steps))
 
         test_ws = "/home/agent/workspace"
         test_dir = Path(test_path).parent
@@ -627,14 +632,14 @@ def run_test_suite_on_agent(
         test_context_used_pct = round((test_peak_ctx / max_ctx) * 100.0, 2) if max_ctx > 0 else 0.0
 
         # Extract artifacts
-        local_artifacts = os.path.join(stage_dir, test_id, f"sample-{sample_index + 1}")
+        local_artifacts = os.path.join(stage_dir, test_id, "sample-1")
         sandbox.extract_artifacts(test_ws, local_artifacts)
 
         # Extract harness server log
         log_filename = driver.server_log_filename
         log_content = driver.get_server_log(sandbox)
         if log_content:
-            with open(os.path.join(stage_dir, f"{test_id}-sample-{sample_index + 1}-{log_filename}"), "w", encoding="utf-8") as f:
+            with open(os.path.join(stage_dir, f"{test_id}-{log_filename}"), "w", encoding="utf-8") as f:
                 f.write(log_content)
 
         session_info = driver.get_session_info(sandbox, session_id)
@@ -642,7 +647,7 @@ def run_test_suite_on_agent(
         completion_rate = round((earned_score / max_score) * 100.0, 1) if max_score > 0 else 100.0
         sample_trace = {
             "name": test_obj.name or test_id,
-            "sample_index": sample_index,
+            "sample_index": 0,
             "completion_rate": completion_rate,
             "earned_score": earned_score,
             "max_score": max_score,
@@ -664,8 +669,8 @@ def run_test_suite_on_agent(
         )
         entry["samples"].append(sample_trace)
 
-        h_logger.info("✓ Test '%s' sample %d complete: score %d/%d (%.1f%%) in %.2fs",
-                      test_id, sample_index + 1, earned_score, max_score, completion_rate, test_duration)
+        h_logger.info("✓ Test '%s' complete: score %d/%d (%.1f%%) in %.2fs",
+                      test_id, earned_score, max_score, completion_rate, test_duration)
 
     suite_trace["end_time"] = datetime.now(timezone.utc).isoformat()
     return {
@@ -694,9 +699,7 @@ def _merge_suite_outputs(
 
     for partial in partials:
         trace = partial["suite_trace"]
-        for name, entry in trace["tests"].items():
-            target = tests.setdefault(name, {"name": entry["name"], "samples": []})
-            target["samples"].extend(entry["samples"])
+        tests.update(trace["tests"])
         start_times.append(trace["start_time"])
         end_times.append(trace["end_time"])
         worker_stage = partial.get("stage_dir")
@@ -705,9 +708,6 @@ def _merge_suite_outputs(
                 worker_stage, stage_dir, symlinks=True, dirs_exist_ok=True, copy_function=shutil.copy
             )
             shutil.rmtree(worker_stage, ignore_errors=True)
-
-    for entry in tests.values():
-        entry["samples"].sort(key=lambda sample: sample.get("sample_index", 0))
 
     return {
         "eval_id": eval_id,
@@ -734,6 +734,21 @@ def _log_openrouter_cost(proxy: OpenRouterProxy | None) -> None:
     )
 
 
+def requested_test_names(test_arg: str) -> set[str]:
+    """Test names that this invocation would execute."""
+    if test_arg in DIRECT_BENCHMARKS:
+        return {test_arg}
+    if test_arg == "all":
+        names = set(DIRECT_BENCHMARKS)
+        names.update(
+            load_test_spec(str(TESTS_DIR / name / "run.py")).name
+            for name in get_available_tests()
+        )
+        return names
+    run_file = str(TESTS_DIR / test_arg / "run.py") if not os.path.isfile(test_arg) else test_arg
+    return {load_test_spec(run_file).name}
+
+
 def main():
     parser = argparse.ArgumentParser(description="Drive evaluation harness inside isolated Docker sandbox")
     parser.add_argument("--model", required=True, help="Model name (e.g. qwen/Qwen3.6-27B-FP8)")
@@ -743,14 +758,12 @@ def main():
     parser.add_argument("--reasoning", default=None, help="Reasoning effort override (e.g. 'low', 'medium', 'xhigh', 'off')")
     parser.add_argument("--base-url", default=None, help=f"LLM base URL override (default: {API_BASE_URL})")
     parser.add_argument("--memory-gb", type=float, default=None, help="Measured runtime GPU memory in GB")
-    parser.add_argument("--repeats", type=int, default=1, help="Run every selected test this many times (default: 1)")
-    parser.add_argument("--append", action="store_true", help="Merge new samples into the newest matching evaluation instead of creating one")
-    parser.add_argument("--eval-id", default=None, help="Existing evaluation id to append to (implies --append)")
+    update_group = parser.add_mutually_exclusive_group()
+    update_group.add_argument("--append", action="store_true", help="Merge new test results into the newest matching evaluation instead of creating one")
+    update_group.add_argument("--replace", action="store_true", help="Rerun existing tests and overwrite their results in the target evaluation")
+    parser.add_argument("--eval-id", default=None, help="Existing evaluation id to target (requires --append or --replace)")
     parser.add_argument("--v", dest="verbose", action="store_true", help="Verbose debug logging")
     args = parser.parse_args()
-
-    if args.repeats < 1:
-        parser.error("--repeats must be at least 1")
 
     if args.verbose:
         logger.setLevel(logging.DEBUG)
@@ -758,8 +771,12 @@ def main():
     harnesses_cfg = load_harnesses_config()
     target_harnesses = list(harnesses_cfg.keys()) if args.harness == "all" else [args.harness]
 
-    append_targets: dict[str, str] = {}
-    if args.eval_id or args.append:
+    update_mode = "replace" if args.replace else "append" if args.append else None
+    if args.eval_id and update_mode is None:
+        parser.error("--eval-id requires --append or --replace")
+
+    update_targets: dict[str, str] = {}
+    if update_mode:
         try:
             if args.eval_id:
                 record = find_evaluation(eval_id=args.eval_id)
@@ -768,15 +785,35 @@ def main():
                         f"Evaluation '{args.eval_id}' belongs to '{record['name']}', not '{args.model}'"
                     )
                 target_harnesses = [record["harness"]]
-                append_targets[record["harness"]] = record["eval_id"]
+                update_targets[record["harness"]] = record["eval_id"]
             else:
                 for harness_name in target_harnesses:
                     record = find_evaluation(model_name=args.model, harness_name=harness_name)
-                    append_targets[harness_name] = record["eval_id"]
+                    update_targets[harness_name] = record["eval_id"]
         except LookupError as e:
-            logger.error("%s. Omit --append to create a new evaluation.", e)
+            logger.error("%s. Run without --append/--replace to create a new evaluation.", e)
             sys.exit(1)
-        logger.info("Appending to evaluation(s): %s", append_targets)
+
+        requested = requested_test_names(args.test)
+        for harness_name, target_id in update_targets.items():
+            existing = existing_test_names(target_id)
+            if update_mode == "append":
+                overlap = sorted(existing & requested)
+                if overlap:
+                    logger.error(
+                        "Evaluation %s already contains %s; use --replace to overwrite them.",
+                        target_id, ", ".join(overlap),
+                    )
+                    sys.exit(1)
+            else:
+                missing = sorted(requested - existing)
+                if missing:
+                    logger.error(
+                        "Evaluation %s does not contain %s; use --append for new tests.",
+                        target_id, ", ".join(missing),
+                    )
+                    sys.exit(1)
+        logger.info("%s evaluation(s): %s", "Replacing tests in" if args.replace else "Appending to", update_targets)
 
     models_cfg = load_models()
     model_cfg = models_cfg.get(args.model, {})
@@ -832,11 +869,9 @@ def main():
         selected_direct = [(key, runner) for key, runner in direct_runners.items() if args.test in ("all", key)]
         direct_samples: dict[str, dict[str, Any]] = {}
         direct_t0 = time.perf_counter()
-        for sample_index in range(args.repeats):
-            for key, runner in selected_direct:
-                output = runner()
-                entry = direct_samples.setdefault(key, {"name": key, "samples": []})
-                entry["samples"].append({**output["trace"], "sample_index": sample_index})
+        for key, runner in selected_direct:
+            output = runner()
+            direct_samples[key] = {"name": key, "samples": [{**output["trace"], "sample_index": 0}]}
         direct_wall_sec = round(time.perf_counter() - direct_t0, 2)
 
         # If only running a direct benchmark, save results standalone without a sandbox harness
@@ -859,13 +894,14 @@ def main():
                     "suite_trace": suite_trace,
                     "stage_dir": None,
                 }
-                if harness_name in append_targets:
-                    append_evaluation_results(
-                        eval_id=append_targets[harness_name],
+                if harness_name in update_targets:
+                    merge_evaluation_results(
+                        eval_id=update_targets[harness_name],
                         evaluation_output=evaluation_output,
                         wall_time_sec=direct_wall_sec,
                         total_cost_usd=run_cost,
                         harness_version=harness_version,
+                        replace=args.replace,
                     )
                 else:
                     save_evaluation_results(
@@ -890,9 +926,7 @@ def main():
             if t_name in DIRECT_BENCHMARKS:
                 continue
             run_file = str(TESTS_DIR / t_name / "run.py") if not os.path.isfile(t_name) else t_name
-            test_spec = load_test_spec(run_file)
-            for sample_index in range(args.repeats):
-                test_specs.append((run_file, test_spec, sample_index))
+            test_specs.append((run_file, load_test_spec(run_file)))
 
         # Ensure host Docker Sandbox policy denies general internet
         ensure_sandbox_policy_isolated([proxy.lan_ip] if proxy else None)
@@ -908,9 +942,9 @@ def main():
                 work.put(spec)
 
             h_logger.info("==================================================")
-            h_logger.info("STARTING %s HARNESS FOR MODEL: %s (Reasoning Effort: %s, Tests: %s ×%d, Workers: %d)",
+            h_logger.info("STARTING %s HARNESS FOR MODEL: %s (Reasoning Effort: %s, Tests: %s, Workers: %d)",
                           harness_name.upper(), args.model, reasoning_effort,
-                          list(dict.fromkeys(t[1].name for t in test_specs)), args.repeats, worker_count)
+                          list(dict.fromkeys(t[1].name for t in test_specs)), worker_count)
             h_logger.info("==================================================")
 
             sandboxes: list[SandboxClient] = []
@@ -921,7 +955,7 @@ def main():
                 sandboxes.append(sandbox)
                 sandbox.ensure()
 
-                def next_test() -> Iterable[tuple[str, Any, int]]:
+                def next_test() -> Iterable[tuple[str, Any]]:
                     while True:
                         try:
                             yield work.get_nowait()
@@ -948,7 +982,7 @@ def main():
                         partials = [f.result() for f in futures]
 
                 evaluation_output = _merge_suite_outputs(
-                    partials, args.model, list(dict.fromkeys(spec.name for _, spec, _ in test_specs))
+                    partials, args.model, list(dict.fromkeys(spec.name for _, spec in test_specs))
                 )
 
                 # Attach pre-computed direct-API benchmark samples (deep copy for thread safety)
@@ -977,13 +1011,14 @@ def main():
 
         run_cost = proxy.summary()["cost_usd"] if proxy else None
         for harness_name, harness_version, evaluation_output in results:
-            if harness_name in append_targets:
-                append_evaluation_results(
-                    eval_id=append_targets[harness_name],
+            if harness_name in update_targets:
+                merge_evaluation_results(
+                    eval_id=update_targets[harness_name],
                     evaluation_output=evaluation_output,
                     wall_time_sec=evaluation_output["wall_time_sec"],
                     total_cost_usd=run_cost,
                     harness_version=harness_version,
+                    replace=args.replace,
                 )
             else:
                 save_evaluation_results(

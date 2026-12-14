@@ -96,10 +96,23 @@ uv run harness --model Qwen3.6-35B-A3B-NVFP4 --test test0
 uv run harness --model Qwen3.6-35B-A3B-NVFP4 --test all --harness all
 ```
 
-### Incremental tests & repeated samples
-Newly added tests can be appended to an existing evaluation instead of rerunning the whole
-suite. `--append` targets the newest record for the same model + harness; `--eval-id`
-targets a specific record when several runs exist:
+### Incremental runs, appends, and replaces
+Every invocation runs each selected test exactly once and writes its own evaluation record
+and `full_trace.json`. There is no `--repeats` flag: to sample model nondeterminism, run the
+same command again. Each run is a separate record with its own trace. The dashboard's
+**Average** mode averages runs of the same model + harness and its hover card links each
+individual trace; the **All** toggle plots each run separately.
+
+```bash
+# A complete evaluation
+uv run eval --model Qwen3.6-35B-A3B-NVFP4 --harness pi
+
+# A second independent sample (new record, new trace); the dashboard averages the two
+uv run eval --model Qwen3.6-35B-A3B-NVFP4 --harness pi
+```
+
+**Append a newly added test** without rerunning the suite. `--append` targets the newest
+record for the same model + harness, or the record named by `--eval-id`:
 
 ```bash
 # Run only the new test and merge it into the current record
@@ -110,31 +123,45 @@ uv run harness --model Qwen3.6-35B-A3B-NVFP4 --harness pi --test new_test \
   --eval-id 0c0a25a9-3c76-4cfa-8ef2-10b6cee79640
 ```
 
-The merge is complete: `full_trace.json` gains the new test's per-step trace, and
-intelligence, task speed, wall time, token counts, and intelligence density are recomputed
-from the full sample set. Every invocation is also recorded in `full_trace.json` under
-`runs`, so the total time and cost are auditable.
+The merge is complete: `full_trace.json` gains the new test's per-step trace and artifacts,
+and intelligence, task speed, wall time, token counts, and intelligence density are
+recomputed from the full test set. Every append is recorded under `runs`, so total time and
+cost remain auditable. `--append` refuses to add a test the record already contains.
 
-`--repeats N` samples each selected test N times to capture model nondeterminism:
+**Replace an existing test** — for example after changing a grader. The test must already
+exist in the target record; use `--append` for new tests:
 
 ```bash
-# Three samples per test, stored in one evaluation record
-uv run eval --model Qwen3.6-35B-A3B-NVFP4 --harness pi --test all --repeats 3
+# Rerun one test and replace its trace + score in the newest matching evaluation
+uv run eval --model Qwen3.6-35B-A3B-NVFP4 --harness pi --test test0 --replace
 
-# Add three fresh samples of a new test to the existing record
-uv run eval --model Qwen3.6-35B-A3B-NVFP4 --harness pi --test new_test --repeats 3 --append
+# Target a specific evaluation
+uv run harness --model Qwen3.6-35B-A3B-NVFP4 --harness pi --test test0 \
+  --eval-id 0c0a25a9-3c76-4cfa-8ef2-10b6cee79640 --replace
+
+# Re-run and overwrite every test in the record
+uv run eval --model Qwen3.6-35B-A3B-NVFP4 --harness pi --test all --replace
 ```
 
-Each `test_results` entry reports the mean score and mean duration across samples, the total
-tokens consumed, and a `samples` array holding every repeat. `intelligence` remains the
-equal-weight mean of per-test completion; `task_speed` divides total solved-equivalent work
-by total wall time across every invocation in the record. The trace viewer adds a repeat
-selector for tests with more than one sample.
+`--replace` reruns the test end-to-end (agent + grader), not a pure regrade of the old
+artifacts, then swaps its per-step trace and artifacts and recomputes every aggregate. The
+replacement invocation is appended to `runs` with a `replaced_tests` marker, so the run-level
+audit history survives even though the old test trace is overwritten. The replacement's wall
+time and cost are added to the record's totals. `--append` and `--replace` are mutually
+exclusive, and `--eval-id` requires one of them.
 
-Because repeats live inside one evaluation, a dashboard dot still maps to exactly one
-`full_trace.json`; clicking it opens the trace and the repeat selector switches samples. If
-older separate records exist for the same model + harness, the scatter's Average mode lists
-each trace as a link in its hover card instead of silently collapsing them.
+A test result carries one sample (the `samples` array has a single entry); a normal
+invocation writes one trace per test.
+
+**Rolling out a new test across existing runs**
+
+1. Add the test with `--append` to each complete run you want to update.
+2. Until a run receives the new test, it is partial under the [suite coverage](#suite-coverage)
+   rule and is excluded from the ranked dashboard; the coverage banner lists it with its
+   missing tests and a trace link.
+3. `--append` and `--replace` target only the newest matching record by default. If a model
+   + harness has several runs, use `--eval-id` for each one. Runs left untouched keep their
+   old test set/results, so update each run whose numbers should change.
 
 ### Suite coverage
 The dashboard treats the union of test names present in the dataset as the current suite. A

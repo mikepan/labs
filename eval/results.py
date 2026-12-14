@@ -29,8 +29,9 @@ __all__ = [
     "calculate_model_memory_gb",
     "get_model_metadata",
     "find_evaluation",
+    "existing_test_names",
     "save_evaluation_results",
-    "append_evaluation_results",
+    "merge_evaluation_results",
 ]
 
 logger = setup_logger("results")
@@ -315,12 +316,12 @@ def _unique_path(path: str) -> str:
 def _stage_artifacts(
     stage_root: str | None,
     eval_dir: str,
-    sample_offsets: dict[str, int] | None = None,
+    remove_tests: set[str] | None = None,
 ) -> None:
     """Move staged artifacts and harness logs into the evaluation directory.
 
-    When appending, ``sample_offsets`` shifts each test's sample directories past
-    the samples already stored so repeated appends never overwrite artifacts.
+    ``remove_tests`` clears a test's previous artifact directory before the new
+    one is copied in, which is how a --replace run overwrites old output.
     """
     if not stage_root or not os.path.exists(stage_root):
         return
@@ -331,22 +332,12 @@ def _stage_artifacts(
         if item.endswith(".log"):
             shutil.copy2(src, _unique_path(os.path.join(eval_dir, item)))
         elif os.path.isdir(src):
-            offset = (sample_offsets or {}).get(item)
-            if offset is None:
-                shutil.copytree(
-                    src, os.path.join(artifacts_dir, item),
-                    symlinks=True, dirs_exist_ok=True, copy_function=shutil.copy,
-                )
-                continue
-            target_root = os.path.join(artifacts_dir, item)
-            os.makedirs(target_root, exist_ok=True)
-            for sample_dir in os.listdir(src):
-                sample_index = int(sample_dir.rsplit("-", 1)[1])
-                shutil.copytree(
-                    os.path.join(src, sample_dir),
-                    os.path.join(target_root, f"sample-{offset + sample_index}"),
-                    symlinks=True, dirs_exist_ok=True, copy_function=shutil.copy,
-                )
+            if remove_tests and item in remove_tests:
+                shutil.rmtree(os.path.join(artifacts_dir, item), ignore_errors=True)
+            shutil.copytree(
+                src, os.path.join(artifacts_dir, item),
+                symlinks=True, dirs_exist_ok=True, copy_function=shutil.copy,
+            )
         else:
             shutil.copy2(src, os.path.join(artifacts_dir, item))
     shutil.rmtree(stage_root, ignore_errors=True)
@@ -408,6 +399,15 @@ def find_evaluation(
             return record
     target = eval_id or f"'{model_name}' on harness '{harness_name}'"
     raise LookupError(f"No existing evaluation found for {target}")
+
+
+def existing_test_names(eval_id: str, results_dir: str = RESULTS_DIR) -> set[str]:
+    """Test names already stored in an evaluation's trace."""
+    trace_path = os.path.join(results_dir, eval_id, "full_trace.json")
+    if not os.path.exists(trace_path):
+        raise FileNotFoundError(f"Evaluation trace not found: {trace_path}")
+    with open(trace_path, "r", encoding="utf-8") as f:
+        return set(json.load(f).get("tests", {}))
 
 
 def save_evaluation_results(
@@ -480,7 +480,7 @@ def save_evaluation_results(
     return eval_dir
 
 
-def append_evaluation_results(
+def merge_evaluation_results(
     eval_id: str,
     evaluation_output: dict[str, Any],
     wall_time_sec: float,
@@ -488,8 +488,13 @@ def append_evaluation_results(
     benchmark_data_file: str = BENCHMARK_DATA_FILE,
     total_cost_usd: float | None = None,
     harness_version: str | None = None,
+    replace: bool = False,
 ) -> str:
-    """Merge new test samples into an existing evaluation and rebuild every aggregate."""
+    """Merge new test results into an existing evaluation and rebuild every aggregate.
+
+    ``replace=False`` adds tests that are not present yet. ``replace=True``
+    overwrites existing tests, dropping their old trace and artifacts.
+    """
     eval_dir = os.path.join(results_dir, eval_id)
     trace_path = os.path.join(eval_dir, "full_trace.json")
     if not os.path.exists(trace_path):
@@ -498,6 +503,7 @@ def append_evaluation_results(
     new_trace = evaluation_output["suite_trace"]
     run_start = new_trace["start_time"]
     run_end = new_trace.get("end_time") or run_start
+    new_names = set(new_trace.get("tests", {}))
 
     with _benchmark_lock(benchmark_data_file):
         bench_data = _load_benchmark_data(benchmark_data_file)
@@ -513,16 +519,27 @@ def append_evaluation_results(
         with open(trace_path, "r", encoding="utf-8") as f:
             suite_trace = json.load(f)
 
-        sample_offsets = {
-            name: len(_trace_samples(suite_trace.get("tests", {}).get(name)))
-            for name in new_trace.get("tests", {})
-        }
-        _stage_artifacts(evaluation_output.get("stage_dir"), eval_dir, sample_offsets)
+        existing = set(suite_trace.get("tests", {}))
+        if replace:
+            missing = new_names - existing
+            if missing:
+                raise ValueError(
+                    f"Evaluation '{eval_id}' does not contain {', '.join(sorted(missing))}; "
+                    "use --append for new tests."
+                )
+        else:
+            overlap = new_names & existing
+            if overlap:
+                raise ValueError(
+                    f"Evaluation '{eval_id}' already contains {', '.join(sorted(overlap))}; "
+                    "use --replace to overwrite them or run without --append for a new evaluation."
+                )
+
+        _stage_artifacts(evaluation_output.get("stage_dir"), eval_dir, new_names if replace else None)
 
         for name, entry in new_trace.get("tests", {}).items():
-            prior = _trace_samples(suite_trace.get("tests", {}).get(name))
             suite_trace.setdefault("tests", {})[name] = _aggregate_test_trace(
-                name, prior + _trace_samples(entry)
+                name, _trace_samples(entry)
             )
 
         test_results = {
@@ -536,12 +553,15 @@ def append_evaluation_results(
             "wall_time_sec": record["wall_time_sec"],
             "cost_usd": record.get("cost_usd"),
         }]
-        runs.append({
+        run_entry = {
             "start_time": run_start,
             "end_time": run_end,
             "wall_time_sec": round(wall_time_sec, 2),
             "cost_usd": round(total_cost_usd, 6) if total_cost_usd is not None else None,
-        })
+        }
+        if replace:
+            run_entry["replaced_tests"] = sorted(new_names)
+        runs.append(run_entry)
         suite_trace["runs"] = runs
         total_wall_sec = round(sum(float(run["wall_time_sec"]) for run in runs), 2)
         costs = [float(run["cost_usd"]) for run in runs if run.get("cost_usd") is not None]
@@ -553,7 +573,7 @@ def append_evaluation_results(
         meta = _record_metadata(record)
         if harness_version and harness_version != record["harness_version"]:
             logger.warning(
-                "Appending samples produced by harness version %s to a record from %s",
+                "Merging results produced by harness version %s into a record from %s",
                 harness_version, record["harness_version"],
             )
         avg_completion, task_speed, intel_density = _compute_scores(
@@ -569,9 +589,10 @@ def append_evaluation_results(
         bench_data["evaluations"][index] = {**common, "test_results": test_results}
         _write_json_atomic(benchmark_data_file, bench_data)
 
+    action = "Replaced" if replace else "Appended"
     logger.info(
-        "✓ Appended %d test suite(s) to evaluation %s (wall %.1fs, samples: %s)",
-        len(new_trace.get("tests", {})), eval_id, total_wall_sec,
+        "✓ %s %d test suite(s) in evaluation %s (wall %.1fs, tests: %s)",
+        action, len(new_names), eval_id, total_wall_sec,
         ", ".join(f"{name}×{entry['sample_count']}" for name, entry in test_results.items()),
     )
     logger.info("EVALUATION RESULTS UPDATED at: %s", eval_dir)

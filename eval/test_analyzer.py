@@ -51,7 +51,7 @@ def main():
     for _, eid, _, t in models:
         for tname, tdata in t.get("tests", {}).items():
             tname_str = str(tname)
-            samples = tdata.get("samples") or [tdata]
+            samples = tdata["samples"]
             for sample in samples:
                 dur = sample.get("duration_seconds")
                 if dur is not None:

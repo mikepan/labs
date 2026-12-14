@@ -384,7 +384,10 @@ class TestEvaluationPipeline(unittest.TestCase):
                 "start_time": "2026-09-12T12:00:00Z",
                 "end_time": "2026-09-12T12:01:00Z",
                 "tests": {
-                    TOOL_EVAL_TEST_KEY: parsed["trace"],
+                    TOOL_EVAL_TEST_KEY: {
+                        "name": TOOL_EVAL_TEST_KEY,
+                        "samples": [{**parsed["trace"], "sample_index": 0}],
+                    },
                 }
             },
             "stage_dir": None,
@@ -786,56 +789,6 @@ class TestEvaluationPipeline(unittest.TestCase):
                     results_dir=res_dir,
                     benchmark_file=bench_file,
                 )
-
-    def test_15_append_upgrades_single_run_record(self) -> None:
-        """Verify a record written before append support is treated as one sample when appended."""
-        with tempfile.TemporaryDirectory() as tmp_dir:
-            bench_file = os.path.join(tmp_dir, "benchmark-data.json")
-            res_dir = os.path.join(tmp_dir, "results")
-            saved_dir = save_evaluation_results(
-                model_name="dummy-model",
-                harness_name="mock_harness",
-                harness_version="1.0.0",
-                evaluation_output=self._evaluation_output("eval-legacy", {
-                    "testA": {"name": "testA", "samples": [self._trace_sample("testA", 8, 10, 100.0, 1000, 100)]},
-                }),
-                wall_time_sec=60.0,
-                base_url=f"{self.base_url}/v1",
-                memory_gb=8.0,
-                results_dir=res_dir,
-                benchmark_data_file=bench_file,
-            )
-
-            # Strip repeat metadata to reproduce the shape written by the previous pipeline.
-            bench_data = json.loads(Path(bench_file).read_text())
-            for entry in bench_data["evaluations"][0]["test_results"].values():
-                entry.pop("samples")
-                entry.pop("sample_count")
-            Path(bench_file).write_text(json.dumps(bench_data))
-            trace_path = Path(saved_dir) / "full_trace.json"
-            trace = json.loads(trace_path.read_text())
-            for entry in trace["tests"].values():
-                entry.pop("samples")
-                entry.pop("sample_count")
-            trace.pop("runs", None)
-            trace_path.write_text(json.dumps(trace))
-
-            self._append(
-                "eval-legacy",
-                {"testB": {"name": "testB", "samples": [self._trace_sample("testB", 5, 10, 40.0, 300, 30)]}},
-                wall_time_sec=30.0,
-                results_dir=res_dir,
-                benchmark_file=bench_file,
-            )
-
-            record = json.loads(Path(bench_file).read_text())["evaluations"][0]
-            self.assertEqual(record["test_results"]["testA"]["sample_count"], 1)
-            self.assertEqual(record["test_results"]["testB"]["sample_count"], 1)
-            self.assertEqual(record["wall_time_sec"], 90.0)
-            self.assertEqual(record["intelligence"], 65.0)
-
-            trace = json.loads(trace_path.read_text())
-            self.assertEqual(len(trace["runs"]), 2)
 
     def test_17_append_stages_artifacts_for_new_test(self) -> None:
         """Verify appending a new test writes its artifacts and log beside the existing ones."""

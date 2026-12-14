@@ -197,11 +197,9 @@ def _build_benchmark_fields(
     return fields
 
 
-def _trace_samples(entry: dict[str, Any] | None) -> list[dict[str, Any]]:
-    """Full-trace samples for a test entry; a single run is itself one sample."""
-    if not entry:
-        return []
-    return list(entry.get("samples") or [entry])
+def _trace_samples(entry: dict[str, Any]) -> list[dict[str, Any]]:
+    """Full-trace samples recorded for a test entry."""
+    return entry["samples"]
 
 
 def _summary_samples(entry: dict[str, Any], name: str) -> list[dict[str, Any]]:
@@ -407,7 +405,7 @@ def existing_test_names(eval_id: str, results_dir: str = RESULTS_DIR) -> set[str
     if not os.path.exists(trace_path):
         raise FileNotFoundError(f"Evaluation trace not found: {trace_path}")
     with open(trace_path, "r", encoding="utf-8") as f:
-        return set(json.load(f).get("tests", {}))
+        return set(json.load(f)["tests"])
 
 
 def save_evaluation_results(
@@ -434,7 +432,7 @@ def save_evaluation_results(
 
     suite_trace["tests"] = {
         name: _aggregate_test_trace(name, _trace_samples(entry))
-        for name, entry in suite_trace.get("tests", {}).items()
+        for name, entry in suite_trace["tests"].items()
     }
     test_results = {
         name: _aggregate_test_result(name, _summary_samples(entry, name))
@@ -502,8 +500,8 @@ def merge_evaluation_results(
 
     new_trace = evaluation_output["suite_trace"]
     run_start = new_trace["start_time"]
-    run_end = new_trace.get("end_time") or run_start
-    new_names = set(new_trace.get("tests", {}))
+    run_end = new_trace["end_time"]
+    new_names = set(new_trace["tests"])
 
     with _benchmark_lock(benchmark_data_file):
         bench_data = _load_benchmark_data(benchmark_data_file)
@@ -519,7 +517,7 @@ def merge_evaluation_results(
         with open(trace_path, "r", encoding="utf-8") as f:
             suite_trace = json.load(f)
 
-        existing = set(suite_trace.get("tests", {}))
+        existing = set(suite_trace["tests"])
         if replace:
             missing = new_names - existing
             if missing:
@@ -537,22 +535,15 @@ def merge_evaluation_results(
 
         _stage_artifacts(evaluation_output.get("stage_dir"), eval_dir, new_names if replace else None)
 
-        for name, entry in new_trace.get("tests", {}).items():
-            suite_trace.setdefault("tests", {})[name] = _aggregate_test_trace(
-                name, _trace_samples(entry)
-            )
+        for name, entry in new_trace["tests"].items():
+            suite_trace["tests"][name] = _aggregate_test_trace(name, _trace_samples(entry))
 
         test_results = {
             name: _aggregate_test_result(name, _summary_samples(entry, name))
             for name, entry in suite_trace["tests"].items()
         }
 
-        runs = suite_trace.get("runs") or [{
-            "start_time": suite_trace.get("start_time"),
-            "end_time": suite_trace.get("end_time"),
-            "wall_time_sec": record["wall_time_sec"],
-            "cost_usd": record.get("cost_usd"),
-        }]
+        runs = suite_trace["runs"]
         run_entry = {
             "start_time": run_start,
             "end_time": run_end,

@@ -74,7 +74,7 @@ def _load_traces() -> list[dict[str, Any]]:
 
 def _primary_sample(test: dict[str, Any]) -> dict[str, Any]:
     """Use the first repeat so timing shares stay comparable across traces."""
-    return (test.get("samples") or [test])[0]
+    return test["samples"][0]
 
 
 def _decode_tps(trace: dict[str, Any]) -> float:

@@ -72,9 +72,14 @@ def _load_traces() -> list[dict[str, Any]]:
     return traces
 
 
+def _primary_sample(test: dict[str, Any]) -> dict[str, Any]:
+    """Use the first repeat so timing shares stay comparable across traces."""
+    return (test.get("samples") or [test])[0]
+
+
 def _decode_tps(trace: dict[str, Any]) -> float:
     """Per-stream decode rate, measured from the trace's own SimpleBench steps."""
-    bench = trace["tests"]["simplebench"]
+    bench = _primary_sample(trace["tests"]["simplebench"])
     elapsed = sum(s.get("duration_seconds") or 0 for s in bench["steps"])
     output = sum(s.get("tokens_out") or 0 for s in bench["steps"])
     if elapsed <= 0 or output <= 0:
@@ -127,8 +132,9 @@ def analyze() -> dict[str, Any]:
         for test_name in DIRECT_TESTS:
             test = trace["tests"].get(test_name)
             if test and test.get("duration_seconds"):
-                steps = sum(s.get("duration_seconds") or 0 for s in test["steps"])
-                ratios[test_name].append(steps / test["duration_seconds"])
+                sample = _primary_sample(test)
+                steps = sum(s.get("duration_seconds") or 0 for s in sample["steps"])
+                ratios[test_name].append(steps / sample["duration_seconds"])
     concurrency = {
         name: max(1, round(statistics.median(values)))
         for name, values in ratios.items()
@@ -145,13 +151,14 @@ def analyze() -> dict[str, Any]:
         fresh_tps, _ = _rates_for(name, rates)
         decode_tps = _decode_tps(trace)
 
-        for test_name, test in trace["tests"].items():
+        for test_name, test_entry in trace["tests"].items():
             direct = test_name in DIRECT_TESTS
             if direct and (name, test_name) in seen_direct:
                 continue
             if direct:
                 seen_direct.add((name, test_name))
 
+            test = _primary_sample(test_entry)
             wall = test.get("duration_seconds") or 0
             tokens_in = test.get("tokens_in") or 0
             tokens_out = test.get("tokens_out") or 0

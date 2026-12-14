@@ -51,33 +51,49 @@ def main():
     for _, eid, _, t in models:
         for tname, tdata in t.get("tests", {}).items():
             tname_str = str(tname)
-            dur = tdata.get("duration_seconds")
-            if dur is not None:
-                test_durations.setdefault(tname_str, []).append(float(dur))
+            samples = tdata.get("samples") or [tdata]
+            for sample in samples:
+                dur = sample.get("duration_seconds")
+                if dur is not None:
+                    test_durations.setdefault(tname_str, []).append(float(dur))
 
-            for s in tdata.get("steps", []):
-                sidx = s.get("step_index", 0)
-                sname = s.get("step_name") or f"Step {sidx+1}"
-                if tname_str == "tool-eval-bench":
-                    # Scenario step names embed the model's run-specific outcome
-                    # summary; collapse them to the stable TC id so every model
-                    # shares one row.
-                    sname = sname.split(":", 1)[0]
-                key = (tname_str, sidx, sname)
-                if key not in seen_steps:
-                    seen_steps.add(key)
-                    steps_order.append((key, (s.get("prompt") or "")[:50]))
+                for s in sample.get("steps", []):
+                    sidx = s.get("step_index", 0)
+                    sname = s.get("step_name") or f"Step {sidx+1}"
+                    if tname_str == "tool-eval-bench":
+                        # Scenario step names embed the model's run-specific outcome
+                        # summary; collapse them to the stable TC id so every model
+                        # shares one row.
+                        sname = sname.split(":", 1)[0]
+                    key = (tname_str, sidx, sname)
+                    if key not in seen_steps:
+                        seen_steps.add(key)
+                        steps_order.append((key, (s.get("prompt") or "")[:50]))
 
-                sdur = s.get("duration_seconds")
-                if sdur is not None:
-                    step_durations.setdefault(key, []).append(float(sdur))
+                    sdur = s.get("duration_seconds")
+                    if sdur is not None:
+                        step_durations.setdefault(key, []).append(float(sdur))
 
-                earned = s.get("earned_score", 0)
-                max_s = s.get("max_score") or s.get("point") or 1
-                ev = s.get("evaluation") or {}
-                passed = ev.get("passed", earned == max_s and max_s > 0)
-                fails = [c.get("message", "") for c in ev.get("check_results", []) if not c.get("passed")]
-                matrix.setdefault(key, {})[eid] = (passed, earned, max_s, "; ".join(fails), sdur)
+                    earned = s.get("earned_score", 0)
+                    max_s = s.get("max_score") or s.get("point") or 1
+                    ev = s.get("evaluation") or {}
+                    passed = ev.get("passed", earned == max_s and max_s > 0)
+                    fails = [c.get("message", "") for c in ev.get("check_results", []) if not c.get("passed")]
+                    observations = matrix.setdefault(key, {}).setdefault(eid, [])
+                    observations.append((passed, earned, max_s, "; ".join(fails), sdur))
+
+    # Collapse repeated samples: a step counts as passed only when every sample passed.
+    for per_model in matrix.values():
+        for eid, observations in per_model.items():
+            fails = list(dict.fromkeys(f for obs in observations for f in [obs[3]] if f))
+            durations = [obs[4] for obs in observations if obs[4] is not None]
+            per_model[eid] = (
+                all(obs[0] for obs in observations),
+                sum(obs[1] for obs in observations) / len(observations),
+                max(obs[2] for obs in observations),
+                "; ".join(fails),
+                sum(durations) / len(durations) if durations else None,
+            )
 
     # 3. Print Compact Matrix Table with Step-by-Step Timing
     col_w, step_w, rate_w, time_w = 3, 30, 6, 7

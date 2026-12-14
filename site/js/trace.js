@@ -9,6 +9,7 @@
 
 let currentTraceData = null;
 let activeTestKey = null;
+let activeSampleIndex = 0;
 let currentViewMode = 'simple';
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -28,7 +29,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (currentTraceData) {
         const testsObj = currentTraceData.tests || {};
         if (activeTestKey && testsObj[activeTestKey]) {
-          renderTestStepsTimeline(testsObj[activeTestKey]);
+          renderTestStepsTimeline(testsObj[activeTestKey], activeSampleIndex);
         }
       }
     });
@@ -141,9 +142,11 @@ function renderExecutiveSummary(data) {
   testsList.forEach(t => {
     let testIn = 0;
     let testOut = 0;
-    (t.steps || []).forEach(s => {
-      testIn += s.tokens_in || 0;
-      testOut += s.tokens_out || 0;
+    (t.samples || [t]).forEach(sample => {
+      (sample.steps || []).forEach(s => {
+        testIn += s.tokens_in || 0;
+        testOut += s.tokens_out || 0;
+      });
     });
     if (testIn === 0 && t.tokens_in) testIn = t.tokens_in;
     if (testOut === 0 && t.tokens_out) testOut = t.tokens_out;
@@ -264,8 +267,9 @@ function renderTestTabsAndTimeline(data, preferredTestKey) {
     }
 
     let label = baseLabel;
+    if (tData.sample_count > 1) label += ` ×${tData.sample_count}`;
     if (earned !== undefined && max !== undefined) {
-      label = `${baseLabel} (${formatScoreNumber(earned)}/${formatScoreNumber(max)})`;
+      label = `${label} (${formatScoreNumber(earned)}/${formatScoreNumber(max)})`;
     }
 
     return `
@@ -280,11 +284,12 @@ function renderTestTabsAndTimeline(data, preferredTestKey) {
       tabsContainer.querySelectorAll('.test-tab-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       activeTestKey = btn.getAttribute('data-key');
-      renderTestStepsTimeline(testsObj[activeTestKey]);
+      activeSampleIndex = 0;
+      renderTestStepsTimeline(testsObj[activeTestKey], 0);
     });
   });
 
-  renderTestStepsTimeline(testsObj[activeTestKey]);
+  renderTestStepsTimeline(testsObj[activeTestKey], 0);
 }
 
 function renderCompactions(compactions) {
@@ -305,28 +310,44 @@ function renderCompactions(compactions) {
   `;
 }
 
-function renderTestStepsTimeline(testData) {
+function renderTestStepsTimeline(testData, sampleIndex = 0) {
   const feed = document.getElementById('timeline-feed');
   if (!testData) {
     feed.innerHTML = `<div class="state-container"><p>Select a test suite above.</p></div>`;
     return;
   }
 
-  const steps = testData.steps || [];
+  const samples = Array.isArray(testData.samples) ? testData.samples : null;
+  const sample = samples ? samples[Math.min(sampleIndex, samples.length - 1)] : testData;
+  activeSampleIndex = samples ? Math.min(sampleIndex, samples.length - 1) : 0;
+
+  const steps = sample.steps || [];
+  const sampleNav = samples && samples.length > 1
+    ? `<div class="sample-nav">
+         <span class="sample-nav-label">Repeat:</span>
+         ${samples.map((s, i) => `
+           <button class="test-tab-btn sample-btn ${i === activeSampleIndex ? 'active' : ''}" data-sample="${i}">
+             #${i + 1} · ${formatScoreNumber(s.earned_score)}/${formatScoreNumber(s.max_score)} · ${Math.round((Number(s.duration_seconds) || 0) / 60)}m
+           </button>
+         `).join('')}
+       </div>`
+    : '';
+
   if (steps.length === 0) {
-    feed.innerHTML = `
+    feed.innerHTML = sampleNav + `
       <div class="state-container">
         <p>No sequential steps found for this test.</p>
       </div>
     `;
+    wireSampleNav(feed, testData);
     return;
   }
 
-  const isolatedNote = testData.isolate_steps
+  const isolatedNote = sample.isolate_steps
     ? `<div class="isolation-note"><strong>${steps.length} isolated days.</strong> Each step starts with a fresh agent session and a clean workspace; no context or files carry over from the previous day.</div>`
     : '';
 
-  feed.innerHTML = isolatedNote + steps.map((step, idx) => {
+  feed.innerHTML = sampleNav + isolatedNote + steps.map((step, idx) => {
     const isPassed = step.evaluation ? step.evaluation.passed : (step.earned_score > 0);
     const usedHint = Boolean(step.used_hint);
     const scoreText = `${step.earned_score ?? 0} / ${step.max_score ?? step.point ?? 1} pts${usedHint && isPassed ? ' (50% Hint)' : ''}`;
@@ -450,11 +471,21 @@ function renderTestStepsTimeline(testData) {
     `;
   }).join('');
 
+  wireSampleNav(feed, testData);
+
   // Wire collapsible step headers
   document.querySelectorAll('.step-header').forEach(header => {
     header.addEventListener('click', () => {
       const card = header.closest('.step-card');
       card.classList.toggle('collapsed');
+    });
+  });
+}
+
+function wireSampleNav(feed, testData) {
+  feed.querySelectorAll('.sample-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      renderTestStepsTimeline(testData, Number(btn.getAttribute('data-sample')));
     });
   });
 }

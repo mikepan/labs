@@ -68,8 +68,63 @@ function extractEvalMetrics(e) {
   };
 }
 
+/**
+ * The benchmark suite is the union of every test present in the dataset. A run
+ * that lacks any of those tests cannot be compared with one that has them all.
+ */
+function annotateSuiteCoverage(evaluations) {
+  const suite = new Set();
+  evaluations.forEach(e => Object.keys(e.test_results || {}).forEach(test => suite.add(test)));
+  const suiteTests = Array.from(suite).sort();
+
+  return {
+    suiteTests,
+    evaluations: evaluations.map(e => {
+      const present = Object.keys(e.test_results || {});
+      const missing = suiteTests.filter(test => !present.includes(test));
+      return {
+        ...e,
+        _coverage: { completed: present.length, total: suiteTests.length, missing }
+      };
+    })
+  };
+}
+
+function renderSuiteNote(suiteTests, completeCount, partialEvaluations) {
+  const note = document.getElementById('suite-note');
+  if (!note) return;
+  if (partialEvaluations.length === 0) {
+    note.hidden = true;
+    note.innerHTML = '';
+    return;
+  }
+
+  const items = partialEvaluations.slice(0, 6).map(e => {
+    const trace = e.eval_id ? ` <a href="./trace.html?eval_id=${encodeURIComponent(e.eval_id)}">trace</a>` : '';
+    return `<span class="suite-note-item"><strong>${escapeHtml(e.name)}</strong> · ${escapeHtml(e.harness)} — missing ${escapeHtml(e._coverage.missing.join(', '))}${trace}</span>`;
+  });
+  const extra = partialEvaluations.length > items.length
+    ? `<span class="suite-note-item">+${partialEvaluations.length - items.length} more</span>`
+    : '';
+
+  note.hidden = false;
+  const completeLabel = completeCount === 1 ? 'run that covers' : 'runs that cover';
+  const partialLabel = partialEvaluations.length === 1 ? 'run is' : 'runs are';
+  note.innerHTML = `
+    <strong>Ranking ${completeCount} ${completeLabel} the full ${suiteTests.length}-test suite.</strong>
+    ${partialEvaluations.length} ${partialLabel} still in progress and not ranked:
+    ${items.join('')}${extra}
+  `;
+}
+
 function initDashboard(data) {
-  const evaluations = Array.isArray(data.evaluations) ? data.evaluations : [];
+  const annotated = annotateSuiteCoverage(Array.isArray(data.evaluations) ? data.evaluations : []);
+  const suiteTests = annotated.suiteTests;
+  const completeEvaluations = annotated.evaluations.filter(e => e._coverage.missing.length === 0);
+  const partialEvaluations = annotated.evaluations.filter(e => e._coverage.missing.length > 0);
+  const evaluations = completeEvaluations;
+
+  renderSuiteNote(suiteTests, completeEvaluations.length, partialEvaluations);
 
   const models = evaluations.map(e => {
     const m = extractEvalMetrics(e);
@@ -830,6 +885,15 @@ function averageMetricsByConfig(metrics) {
     const first = runs[0];
     const costs = runs.map(m => m.costUsd).filter(cost => cost !== null);
 
+    const runDetails = runs
+      .filter(m => m.evalId)
+      .map(m => ({
+        eval_id: m.evalId,
+        benchmark_date: m.raw?.benchmark_date || '',
+        intelligence: m.intelligence,
+        task_speed: m.taskSpeed
+      }));
+
     const raw = {
       ...first.raw,
       intelligence: avg(m => m.intelligence),
@@ -842,7 +906,9 @@ function averageMetricsByConfig(metrics) {
       test_results: {},
       cost_usd: costs.length > 0 ? costs.reduce((sum, cost) => sum + cost, 0) / costs.length : null,
       average_runs: runs.length,
-      eval_id: ''
+      run_details: runDetails,
+      // A single run can link straight to its trace; a real average cannot.
+      eval_id: runDetails.length === 1 ? runDetails[0].eval_id : ''
     };
 
     const metric = extractEvalMetrics(raw);
@@ -1034,6 +1100,7 @@ function renderTopScatterChart(evaluations, viewMode = 'time', colorMode = 'base
       }
     } : undefined,
     tooltip: {
+      enterable: true,
       confine: true,
       backgroundColor: 'rgba(255, 255, 255, 0.96)',
       borderColor: '#e2e8f0',
@@ -1377,6 +1444,9 @@ function formatModelCardTooltip(evalRecord) {
 
   const m = extractEvalMetrics(evalRecord);
   const averageRuns = Number(evalRecord.average_runs) || 0;
+  const runDetails = Array.isArray(evalRecord.run_details)
+    ? evalRecord.run_details.filter(run => run.eval_id)
+    : [];
   const contextLength = Number(evalRecord.context_length) || 0;
   const contextDisplay = contextLength >= 1e6
     ? `${(contextLength / 1e6).toFixed(1)}M`
@@ -1432,6 +1502,16 @@ function formatModelCardTooltip(evalRecord) {
       ? row('Run Cost', costDisplay || 'N/A')
       : row('Memory Use', m.memoryGb > 0 ? `${m.memoryGb} GB` : 'Cloud (N/A)')}
       ${row('Tokens In / Out', `${formatTokensK(m.tokensIn)} / ${formatTokensK(m.tokensOut)}`)}
+      ${runDetails.length > 1 ? `
+        <div class="model-tip-divider"></div>
+        <div class="model-tip-runs-label">Runs · click to open a trace</div>
+        ${runDetails.map((run, index) => `
+          <a class="model-tip-run" href="./trace.html?eval_id=${encodeURIComponent(run.eval_id)}">
+            <span class="model-tip-run-label">${escapeHtml(run.benchmark_date || `Run ${index + 1}`)}</span>
+            <span class="model-tip-run-value">${Number(run.intelligence).toFixed(1)}% · ${Number(run.task_speed).toFixed(1)} tasks/hr</span>
+          </a>
+        `).join('')}
+      ` : ''}
     </div>
   `;
 }

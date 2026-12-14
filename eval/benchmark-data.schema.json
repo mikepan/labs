@@ -133,7 +133,9 @@
                 "run_time_sec",
                 "tokens_in",
                 "tokens_out",
-                "context_used_pct"
+                "context_used_pct",
+                "sample_count",
+                "samples"
               ],
               "additionalProperties": false,
               "properties": {
@@ -142,23 +144,28 @@
                 },
                 "earned_score": {
                   "type": "number",
-                  "minimum": 0
+                  "minimum": 0,
+                  "description": "Mean earned score across repeated samples"
                 },
                 "max_score": {
                   "type": "number",
-                  "minimum": 0
+                  "minimum": 0,
+                  "description": "Maximum possible score"
                 },
                 "run_time_sec": {
                   "type": "number",
-                  "minimum": 0
+                  "minimum": 0,
+                  "description": "Mean wall-clock duration across repeated samples"
                 },
                 "tokens_in": {
                   "type": "integer",
-                  "minimum": 0
+                  "minimum": 0,
+                  "description": "Total prompt tokens consumed across repeated samples"
                 },
                 "tokens_out": {
                   "type": "integer",
-                  "minimum": 0
+                  "minimum": 0,
+                  "description": "Total completion tokens consumed across repeated samples"
                 },
                 "peak_context_tokens": {
                   "type": "integer",
@@ -166,8 +173,70 @@
                 },
                 "context_used_pct": {
                   "type": "number",
-                  "minimum": 0,
-                  "maximum": 100
+                  "minimum": 0
+                },
+                "sample_count": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "Number of repeated samples aggregated into this test result"
+                },
+                "samples": {
+                  "type": "array",
+                  "minItems": 1,
+                  "description": "Per-repeat measurements aggregated into this test result",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "name",
+                      "sample_index",
+                      "earned_score",
+                      "max_score",
+                      "run_time_sec",
+                      "tokens_in",
+                      "tokens_out",
+                      "peak_context_tokens",
+                      "context_used_pct"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "sample_index": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "Zero-based repeat index within this evaluation"
+                      },
+                      "earned_score": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "max_score": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "run_time_sec": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "tokens_in": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "tokens_out": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "peak_context_tokens": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "context_used_pct": {
+                        "type": "number",
+                        "minimum": 0
+                      }
+                    }
+                  }
                 }
               }
             }

@@ -105,8 +105,10 @@ def _load_context_peaks() -> dict[str, dict[str, int]]:
             test = trace["tests"].get(test_name)
             if test is None:
                 continue
+            samples = test.get("samples") or [test]
             peaks[test_name][trace["name"]] = max(
-                step.get("peak_context_tokens") or 0 for step in test["steps"]
+                (step.get("peak_context_tokens") or 0 for sample in samples for step in sample.get("steps", [])),
+                default=0,
             )
     return peaks
 

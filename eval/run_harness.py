@@ -741,19 +741,20 @@ def _log_openrouter_cost(proxy: OpenRouterProxy | None) -> None:
     )
 
 
-def requested_test_names(test_arg: str) -> set[str]:
+def requested_test_names(test_arg: str, exclude: set[str] | None = None) -> set[str]:
     """Test names that this invocation would execute."""
     if test_arg in DIRECT_BENCHMARKS:
-        return {test_arg}
-    if test_arg == "all":
+        names = {test_arg}
+    elif test_arg == "all":
         names = set(DIRECT_BENCHMARKS)
         names.update(
             load_test_spec(str(TESTS_DIR / name / "run.py")).name
             for name in get_available_tests()
         )
-        return names
-    run_file = str(TESTS_DIR / test_arg / "run.py") if not os.path.isfile(test_arg) else test_arg
-    return {load_test_spec(run_file).name}
+    else:
+        run_file = str(TESTS_DIR / test_arg / "run.py") if not os.path.isfile(test_arg) else test_arg
+        names = {load_test_spec(run_file).name}
+    return names - (exclude or set())
 
 
 def main():
@@ -762,6 +763,7 @@ def main():
     parser.add_argument("--test", default="all", help="Specific test to run (e.g. 'test0', 'tool-eval-bench', or 'all', default: all)")
     parser.add_argument("--harness", default="all", help="Harness name (e.g. 'pi', 'opencode', 'freehand', or 'all', default: all)")
     parser.add_argument("--sequential", action="store_true", help="Run harnesses and tests one at a time, and direct benchmarks one question at a time")
+    parser.add_argument("--exclude-test", action="append", default=[], metavar="TEST", help="Test name to skip (repeatable)")
     parser.add_argument("--reasoning", default=None, help="Reasoning effort override (e.g. 'low', 'medium', 'xhigh', 'off')")
     parser.add_argument("--base-url", default=None, help=f"LLM base URL override (default: {API_BASE_URL})")
     parser.add_argument("--memory-gb", type=float, default=None, help="Measured runtime GPU memory in GB")
@@ -774,6 +776,10 @@ def main():
 
     if args.verbose:
         logger.setLevel(logging.DEBUG)
+
+    excluded_tests = set(args.exclude_test)
+    if args.test in excluded_tests:
+        parser.error(f"--test {args.test} is excluded by --exclude-test")
 
     harnesses_cfg = load_harnesses_config()
     target_harnesses = list(harnesses_cfg.keys()) if args.harness == "all" else [args.harness]
@@ -801,7 +807,7 @@ def main():
             logger.error("%s. Run without --append/--replace to create a new evaluation.", e)
             sys.exit(1)
 
-        requested = requested_test_names(args.test)
+        requested = requested_test_names(args.test, excluded_tests)
         for harness_name, target_id in update_targets.items():
             existing = existing_test_names(target_id)
             if update_mode == "append":
@@ -881,7 +887,10 @@ def main():
             ),
         }
         # One direct test at a time: each test fans out across its own questions.
-        selected_direct = [(key, runner) for key, runner in direct_runners.items() if args.test in ("all", key)]
+        selected_direct = [
+            (key, runner) for key, runner in direct_runners.items()
+            if args.test in ("all", key) and key not in excluded_tests
+        ]
         direct_samples: dict[str, dict[str, Any]] = {}
         direct_t0 = time.perf_counter()
         direct_artifacts: str | None = None
@@ -955,7 +964,10 @@ def main():
             return
 
         # 2. Run agent harness test suites inside isolated sandbox
-        target_tests = get_available_tests() if args.test == "all" else [args.test]
+        target_tests = [
+            name for name in (get_available_tests() if args.test == "all" else [args.test])
+            if name not in excluded_tests
+        ]
         test_specs = []
         for t_name in target_tests:
             if t_name in DIRECT_BENCHMARKS:

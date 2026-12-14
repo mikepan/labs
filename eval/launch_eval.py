@@ -100,12 +100,13 @@ def run_model_pipeline(
     append: bool = False,
     replace: bool = False,
     eval_id: str | None = None,
+    exclude_tests: list[str] | None = None,
 ) -> list[str]:
     """Run one model launch across all of its effort aliases, returning failed aliases."""
     primary = model_names[0]
     efforts = [model_configs[name]["reasoning_effort"] for name in model_names]
-    logger.info("STARTING PIPELINE FOR: %s (efforts: %s, harness: %s, test: %s)",
-                primary, efforts, harness, test_name)
+    logger.info("STARTING PIPELINE FOR: %s (efforts: %s, harness: %s, test: %s, exclude: %s)",
+                primary, efforts, harness, test_name, exclude_tests or [])
 
     is_remote = model_configs[primary].get("provider") == "openrouter"
     failed: list[str] = []
@@ -143,6 +144,8 @@ def run_model_pipeline(
                 cmd.append("--replace")
             if eval_id:
                 cmd.extend(["--eval-id", eval_id])
+            for excluded in exclude_tests or []:
+                cmd.extend(["--exclude-test", excluded])
             if memory_gb > 0:
                 cmd.extend(["--memory-gb", str(memory_gb)])
             if verbose:
@@ -170,6 +173,7 @@ def main():
     parser.add_argument("--model", default="all", help="Model to evaluate (e.g. 'all' or specific model, default: all)")
     parser.add_argument("--harness", default="all", help="Harness to run (e.g. 'pi', 'opencode', 'freehand', or 'all', default: all)")
     parser.add_argument("--test", default="all", help="Test to run (e.g. 'test0' or 'all', default: all)")
+    parser.add_argument("--exclude-test", action="append", default=[], metavar="TEST", help="Test name to skip (repeatable)")
     update_group = parser.add_mutually_exclusive_group()
     update_group.add_argument("--append", action="store_true", help="Merge new test results into the newest matching evaluation")
     update_group.add_argument("--replace", action="store_true", help="Rerun existing tests and overwrite their results in the target evaluation")
@@ -213,6 +217,7 @@ def main():
                 append=args.append,
                 replace=args.replace,
                 eval_id=args.eval_id,
+                exclude_tests=args.exclude_test,
             )
         )
 

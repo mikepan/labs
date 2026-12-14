@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the prompt-#1 Blender scene through a model using MCP tools."""
+"""Run a Blender benchmark prompt through a model using MCP tools."""
 
 from __future__ import annotations
 
@@ -19,11 +19,15 @@ MODEL_LABEL = os.environ.get("MODEL_LABEL", MODEL_ID)
 MAX_TURNS = int(os.environ.get("MAX_TURNS", "8"))
 EXTRA_BODY = json.loads(os.environ.get("MODEL_EXTRA_BODY", "{}"))
 
-SYSTEM_PROMPT = """You are an expert Blender technical artist controlling Blender exclusively through MCP tools.
-Your first action must be a call to execute_blender_code containing one complete bpy script that builds the entire scene.
+DEFAULT_SYSTEM_PROMPT = """You are an expert Blender technical artist controlling Blender exclusively through MCP tools.
+Your first action must be a call to execute_blender_code containing one complete bpy script that performs the task.
 Do not narrate, explain, or ask questions. After the tool result confirms success, reply DONE."""
 
+SYSTEM_PROMPT = os.environ.get("BLENDER_SYSTEM_PROMPT") or DEFAULT_SYSTEM_PROMPT
 USER_PROMPT = os.environ["BLENDER_PROMPT"]
+INITIAL_FILE = os.environ.get("BLENDER_INITIAL_FILE", "")
+SAVE_SCENE = os.environ.get("BLENDER_SAVE_SCENE", "1") == "1"
+RENDER_AFTER = os.environ.get("BLENDER_RENDER_AFTER", "1") == "1"
 
 ALLOWED_TOOLS = {
     "execute_blender_code",
@@ -95,6 +99,15 @@ async def main() -> None:
                 if tool.name in ALLOWED_TOOLS
             ]
 
+            if INITIAL_FILE:
+                open_code = (
+                    "import bpy\n"
+                    f"bpy.ops.wm.open_mainfile(filepath={INITIAL_FILE!r})\n"
+                    "result = {'file': bpy.data.filepath}\n"
+                )
+                opened = tool_payload(await session.call_tool("execute_blender_code", {"code": open_code}))
+                transcript.append({"role": "harness", "name": "open_scene", "content": opened})
+
             messages = [
                 {"role": "system", "content": SYSTEM_PROMPT},
                 {"role": "user", "content": USER_PROMPT},
@@ -138,7 +151,8 @@ async def main() -> None:
                     messages.append({"role": "tool", "tool_call_id": call["id"], "name": name, "content": text})
                     transcript.append({"role": "tool", "name": name, "content": text})
 
-            save_code = f"""
+            if SAVE_SCENE:
+                save_code = f"""
 import bpy
 scene = bpy.context.scene
 bpy.ops.wm.save_as_mainfile(filepath={str(WORK_DIR / 'scene.blend')!r})
@@ -147,10 +161,11 @@ result = {{
     "objects": sorted(obj.name for obj in bpy.data.objects),
 }}
 """
-            save = tool_payload(await session.call_tool("execute_blender_code", {"code": save_code}))
-            transcript.append({"role": "harness", "name": "save_scene", "content": save})
+                save = tool_payload(await session.call_tool("execute_blender_code", {"code": save_code}))
+                transcript.append({"role": "harness", "name": "save_scene", "content": save})
 
-            render_code = """
+            if RENDER_AFTER:
+                render_code = """
 import bpy
 scene = bpy.context.scene
 scene.render.engine = "BLENDER_EEVEE"
@@ -162,19 +177,19 @@ if hasattr(scene, "eevee"):
     scene.eevee.taa_render_samples = 8
 result = {"engine": scene.render.engine}
 """
-            await session.call_tool("execute_blender_code", {"code": render_code})
-            render = tool_payload(
-                await session.call_tool("render_viewport_to_path", {"output_path": str(WORK_DIR / "eevee.png")})
-            )
-            transcript.append({"role": "harness", "name": "render", "content": render})
-            render_path = render.get("result", {}).get("filepath")
-            if render_path:
-                copy_code = (
-                    "import shutil\n"
-                    f"shutil.copyfile({render_path!r}, {str(WORK_DIR / 'eevee.png')!r})\n"
-                    "result = {'copied': True}\n"
+                await session.call_tool("execute_blender_code", {"code": render_code})
+                render = tool_payload(
+                    await session.call_tool("render_viewport_to_path", {"output_path": str(WORK_DIR / "eevee.png")})
                 )
-                await session.call_tool("execute_blender_code", {"code": copy_code})
+                transcript.append({"role": "harness", "name": "render", "content": render})
+                render_path = render.get("result", {}).get("filepath")
+                if render_path:
+                    copy_code = (
+                        "import shutil\n"
+                        f"shutil.copyfile({render_path!r}, {str(WORK_DIR / 'eevee.png')!r})\n"
+                        "result = {'copied': True}\n"
+                    )
+                    await session.call_tool("execute_blender_code", {"code": copy_code})
 
     report = {
         "model": MODEL_LABEL,

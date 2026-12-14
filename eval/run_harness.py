@@ -68,7 +68,7 @@ from eval.results import (
 )
 from eval.sandbox import SandboxClient, ensure_sandbox_policy_isolated
 from eval.simplebench_eval import run_simplebench_benchmark, SIMPLEBENCH_TEST_KEY
-from eval.blender_eval import run_blender_benchmark, BLENDER_TEST_KEY
+from eval.blender_eval import run_blender_benchmark, BLENDER_TEST_KEY, SHADER_TEST_KEY
 from eval.tool_eval import run_tool_eval_benchmark, TOOL_EVAL_TEST_KEY
 from eval.trivia_eval import run_trivia_benchmark, TRIVIA_TEST_KEY
 from eval.trace import StepTrace, TurnData
@@ -77,7 +77,7 @@ from eval.trace import StepTrace, TurnData
 logger = setup_logger("run_harness")
 
 # Benchmarks that run outside the agent harness. Most call the endpoint directly; Blender provisions its own sandbox.
-DIRECT_BENCHMARKS = (TRIVIA_TEST_KEY, TOOL_EVAL_TEST_KEY, SIMPLEBENCH_TEST_KEY, BLENDER_TEST_KEY)
+DIRECT_BENCHMARKS = (TRIVIA_TEST_KEY, TOOL_EVAL_TEST_KEY, SIMPLEBENCH_TEST_KEY, BLENDER_TEST_KEY, SHADER_TEST_KEY)
 
 # Tests run concurrently within each harness, each in its own isolated sandbox.
 TEST_WORKERS = 2
@@ -871,58 +871,86 @@ def main():
                 reasoning_effort=reasoning_effort,
                 verbose=args.verbose,
             ),
+            SHADER_TEST_KEY: lambda: run_blender_benchmark(
+                model=args.model,
+                host_base_url=host_base_url,
+                sandbox_base_url=sandbox_base_url,
+                reasoning_effort=reasoning_effort,
+                verbose=args.verbose,
+                test_key=SHADER_TEST_KEY,
+            ),
         }
         # One direct test at a time: each test fans out across its own questions.
         selected_direct = [(key, runner) for key, runner in direct_runners.items() if args.test in ("all", key)]
         direct_samples: dict[str, dict[str, Any]] = {}
         direct_t0 = time.perf_counter()
+        direct_artifacts: str | None = None
         for key, runner in selected_direct:
             output = runner()
             direct_samples[key] = {"name": key, "samples": [{**output["trace"], "sample_index": 0}]}
+            if output.get("stage_dir"):
+                if direct_artifacts is None:
+                    direct_artifacts = tempfile.mkdtemp(prefix="eval_artifacts_")
+                shutil.copytree(
+                    output["stage_dir"], direct_artifacts,
+                    symlinks=True, dirs_exist_ok=True, copy_function=shutil.copy,
+                )
+                shutil.rmtree(output["stage_dir"], ignore_errors=True)
         direct_wall_sec = round(time.perf_counter() - direct_t0, 2)
 
         # If only running a direct benchmark, save results standalone without a sandbox harness
         if args.test in DIRECT_BENCHMARKS:
             run_cost = proxy.summary()["cost_usd"] if proxy else None
 
-            for harness_name in target_harnesses:
-                harness_version = harnesses_cfg.get(harness_name, {}).get("version", "unknown")
-                eval_id = str(uuid.uuid4())
-                now_str = datetime.now(timezone.utc).isoformat()
-                suite_trace = {
-                    "eval_id": eval_id,
-                    "model": args.model,
-                    "start_time": now_str,
-                    "tests": copy.deepcopy(direct_samples),
-                    "end_time": now_str,
-                }
-                evaluation_output = {
-                    "eval_id": eval_id,
-                    "suite_trace": suite_trace,
-                    "stage_dir": None,
-                }
-                if harness_name in update_targets:
-                    merge_evaluation_results(
-                        eval_id=update_targets[harness_name],
-                        evaluation_output=evaluation_output,
-                        wall_time_sec=direct_wall_sec,
-                        total_cost_usd=run_cost,
-                        harness_version=harness_version,
-                        replace=args.replace,
-                    )
-                else:
-                    save_evaluation_results(
-                        model_name=args.model,
-                        harness_name=harness_name,
-                        harness_version=harness_version,
-                        evaluation_output=evaluation_output,
-                        wall_time_sec=direct_wall_sec,
-                        base_url=host_base_url,
-                        memory_gb=args.memory_gb,
-                        reasoning_effort=reasoning_effort,
-                        total_cost_usd=run_cost,
-                        model_config=model_cfg,
-                    )
+            try:
+                for harness_name in target_harnesses:
+                    harness_version = harnesses_cfg.get(harness_name, {}).get("version", "unknown")
+                    eval_id = str(uuid.uuid4())
+                    now_str = datetime.now(timezone.utc).isoformat()
+                    suite_trace = {
+                        "eval_id": eval_id,
+                        "model": args.model,
+                        "start_time": now_str,
+                        "tests": copy.deepcopy(direct_samples),
+                        "end_time": now_str,
+                    }
+                    save_stage = None
+                    if direct_artifacts:
+                        save_stage = tempfile.mkdtemp(prefix="eval_artifacts_")
+                        shutil.copytree(
+                            direct_artifacts, save_stage,
+                            symlinks=True, dirs_exist_ok=True, copy_function=shutil.copy,
+                        )
+                    evaluation_output = {
+                        "eval_id": eval_id,
+                        "suite_trace": suite_trace,
+                        "stage_dir": save_stage,
+                    }
+                    if harness_name in update_targets:
+                        merge_evaluation_results(
+                            eval_id=update_targets[harness_name],
+                            evaluation_output=evaluation_output,
+                            wall_time_sec=direct_wall_sec,
+                            total_cost_usd=run_cost,
+                            harness_version=harness_version,
+                            replace=args.replace,
+                        )
+                    else:
+                        save_evaluation_results(
+                            model_name=args.model,
+                            harness_name=harness_name,
+                            harness_version=harness_version,
+                            evaluation_output=evaluation_output,
+                            wall_time_sec=direct_wall_sec,
+                            base_url=host_base_url,
+                            memory_gb=args.memory_gb,
+                            reasoning_effort=reasoning_effort,
+                            total_cost_usd=run_cost,
+                            model_config=model_cfg,
+                        )
+            finally:
+                if direct_artifacts:
+                    shutil.rmtree(direct_artifacts, ignore_errors=True)
             _log_openrouter_cost(proxy)
             return
 

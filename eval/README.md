@@ -48,8 +48,9 @@ Instead of vanity tokens-per-second, we measure **verified work delivered**:
 3. **SimpleBench (`simplebench`)**: The official 10-question public set, using SimpleBench's own system prompt and strict `Final Answer: X` scoring.
 4. **Structured Tool Calling (`tool-eval-bench`)**: Tests tool-calling decisions and schema accuracy across diverse scenarios.
 5. **Blender MCP (`blender`)**: Builds a blockout scene through the Blender MCP tools in an ARM64 Blender sandbox; validates geometry, camera, light, EEVEE render, and per-object visibility.
-6. **Advent of Code (`AoC`)**: 21 verbatim part-one puzzles from the 2025 and 2026 events. Each day runs in a fresh workspace and fresh agent session with only its own input. Inputs are generated locally (AoC inputs are personal), answers are compared by digest, and the suite is rebuilt with `uv run python eval/tools/build_advent.py`.
-7. **AoC-Alt (`test5-alt`)**: 21 original rewordings with altered mechanics for comparison against `test5`. Built with `uv run python eval/tools/build_advent_alt.py`; answers are compared by digest the same way.
+6. **Blender Shader (`blender_shader`)**: Converts the linked classroom scene from legacy Blender 2.79 shaders to Principled BSDF across the main file and all 11 asset libraries, preserving geometry, links, textures, and the original look.
+7. **Advent of Code (`AoC`)**: 21 verbatim part-one puzzles from the 2025 and 2026 events. Each day runs in a fresh workspace and fresh agent session with only its own input. Inputs are generated locally (AoC inputs are personal), answers are compared by digest, and the suite is rebuilt with `uv run python eval/tools/build_advent.py`.
+8. **AoC-Alt (`test5-alt`)**: 21 original rewordings with altered mechanics for comparison against `test5`. Built with `uv run python eval/tools/build_advent_alt.py`; answers are compared by digest the same way.
 
 ---
 
@@ -202,6 +203,30 @@ uv run eval --model Qwen3.8-27B-NVFP4 --test blender --harness opencode
 ```
 
 The model builds the blockout scene through MCP tools. Verification runs after the model loop and checks geometry, camera, light, EEVEE output, and object visibility with 34 per-check points (partial credit). EEVEE uses software rendering because the `sbx` VM has no GPU passthrough.
+
+### Blender Shader (`blender_shader`)
+The classroom project is staged from `eval/data/classroom/` (local, git-ignored). Populate it once from the asset pack:
+
+```bash
+rsync -a --exclude='.DS_Store' ~/Downloads/classroom/ eval/data/classroom/
+```
+
+The benchmark opens `classroom.blend`, which links 11 asset `.blend` files. The model must convert every material in the main file and in the linked assets to Principled BSDF without appending, localizing, or replacing the linked data, then save every edited file:
+
+```bash
+uv run eval --model Qwen3.8-27B-NVFP4 --test blender_shader --harness pi
+```
+
+Verification checks the evaluated polygon count (`308,289`), object and collection-instance counts, the 11 library paths, linked datablock counts, texture resolution, and every material in every file (one Principled BSDF, no legacy Diffuse/Glossy/Glass/Emission/Transparent/Translucent/Mix Shader nodes). It then forces a CPU Cycles render at 1280×720 (the original 16:9 aspect ratio), 32 samples, with denoising on and compositing off, and compares the result against `eval/blender/shader_reference.png` with an RMSE limit. The reference is rendered from the **original** scene, so the score measures the true visual delta of the conversion.
+
+The final render, the reference render, the verifier report, and every saved `.blend` file are copied to `site/results/<eval_id>/artifacts/blender_shader/sample-1/`.
+
+Rebuild the reference from the unmodified classroom scene with:
+
+```bash
+blender --background --factory-startup eval/data/classroom/classroom.blend \
+  --python eval/blender/build_shader_reference.py -- eval/blender/shader_reference.png
+```
 
 ### 4. Concurrency Scaling (`concurrency-sweep`)
 Launches every enabled vLLM model and measures combined decode throughput with

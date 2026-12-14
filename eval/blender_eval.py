@@ -40,10 +40,6 @@ SHADER_VERIFIER_SCRIPT = REPO_ROOT / "eval" / "blender" / "shader_verify.py"
 SHADER_REFERENCE_IMAGE = REPO_ROOT / "eval" / "blender" / "shader_reference.png"
 CLASSROOM_DIR = REPO_ROOT / "eval" / "data" / "classroom"
 SHADER_SCENE = f"{BLENDER_WORK_DIR}/classroom/classroom.blend"
-SHADER_SYSTEM_PROMPT = """You are an expert Blender technical artist controlling Blender exclusively through MCP tools.
-The classroom scene is already open. Work only through tool calls.
-Convert every surface material in the main file and in its linked asset files to Principled BSDF while preserving the existing look. Keep all library links intact; never append, make data local, or duplicate linked assets. Save every .blend file you change.
-Reply DONE when the conversion is complete."""
 
 
 def _sandbox_exec(sandbox: SandboxClient, command: str, timeout: int = BLENDER_TIMEOUT_SECONDS) -> tuple[int, str, str]:
@@ -68,7 +64,7 @@ def _start_bridge(sandbox: SandboxClient) -> None:
 
 
 def _run_model(sandbox: SandboxClient, model: str, model_id: str, base_url: str,
-               reasoning_effort: str | None, prompt: str, system_prompt: str,
+               reasoning_effort: str | None, prompt: str,
                initial_file: str = "", save_scene: bool = True, render_after: bool = True,
                max_turns: int = 8) -> tuple[dict[str, Any], str, str]:
     runner = RUNNER_SCRIPT.read_text(encoding="utf-8")
@@ -82,7 +78,6 @@ def _run_model(sandbox: SandboxClient, model: str, model_id: str, base_url: str,
     command = " ".join([
         f"BLENDER_WORK={shlex.quote(BLENDER_WORK_DIR)}",
         f"BLENDER_PROMPT={shlex.quote(prompt)}",
-        f"BLENDER_SYSTEM_PROMPT={shlex.quote(system_prompt)}",
         f"BLENDER_INITIAL_FILE={shlex.quote(initial_file)}",
         f"BLENDER_SAVE_SCENE={shlex.quote('1' if save_scene else '0')}",
         f"BLENDER_RENDER_AFTER={shlex.quote('1' if render_after else '0')}",
@@ -204,7 +199,6 @@ def run_blender_benchmark(
         reference_image = SHADER_REFERENCE_IMAGE
         initial_file = SHADER_SCENE
         scene_path = SHADER_SCENE
-        system_prompt = SHADER_SYSTEM_PROMPT
         step_name = "Classroom Principled shader conversion"
         save_scene = False
         render_after = False
@@ -215,7 +209,6 @@ def run_blender_benchmark(
         reference_image = None
         initial_file = ""
         scene_path = f"{BLENDER_WORK_DIR}/scene.blend"
-        system_prompt = ""
         step_name = "Blender blockout scene"
         save_scene = True
         render_after = True
@@ -253,7 +246,6 @@ def run_blender_benchmark(
         report, runner_stdout, runner_stderr = _run_model(
             sandbox, model, model_id, sandbox_base_url, reasoning_effort,
             prompt=prompt,
-            system_prompt=system_prompt,
             initial_file=initial_file,
             save_scene=save_scene,
             render_after=render_after,

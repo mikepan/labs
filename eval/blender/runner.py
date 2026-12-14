@@ -19,11 +19,10 @@ MODEL_LABEL = os.environ.get("MODEL_LABEL", MODEL_ID)
 MAX_TURNS = int(os.environ.get("MAX_TURNS", "8"))
 EXTRA_BODY = json.loads(os.environ.get("MODEL_EXTRA_BODY", "{}"))
 
-DEFAULT_SYSTEM_PROMPT = """You are an expert Blender technical artist controlling Blender exclusively through MCP tools.
+SYSTEM_PROMPT = """You are an expert Blender technical artist controlling Blender exclusively through MCP tools.
 Your first action must be a call to execute_blender_code containing one complete bpy script that performs the task.
 Do not narrate, explain, or ask questions. After the tool result confirms success, reply DONE."""
 
-SYSTEM_PROMPT = os.environ.get("BLENDER_SYSTEM_PROMPT") or DEFAULT_SYSTEM_PROMPT
 USER_PROMPT = os.environ["BLENDER_PROMPT"]
 INITIAL_FILE = os.environ.get("BLENDER_INITIAL_FILE", "")
 SAVE_SCENE = os.environ.get("BLENDER_SAVE_SCENE", "1") == "1"

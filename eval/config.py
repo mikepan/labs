@@ -28,6 +28,7 @@ DEFAULT_TEMPLATE_TAG = "eval-base-harness:latest"
 BLENDER_TEMPLATE_TAG = "eval-base-blender:5.3-preview"
 DEFAULT_OPENCODE_PORT = 4096
 DEFAULT_PI_PORT = 4097
+DEFAULT_FREEHAND_PORT = 4099
 
 # Timeout Defaults
 DEFAULT_MAX_STEP_TIMEOUT_MINUTES = 60     # Safety maximum ceiling per step

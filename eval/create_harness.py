@@ -81,6 +81,14 @@ def install_harness(
                 "mkdir -p ~/.local/bin && ln -sf ~/.opencode/bin/opencode ~/.local/bin/opencode 2>/dev/null || true"
             )
             version_cmd = "export PATH=$HOME/.opencode/bin:$HOME/.local/bin:$PATH; opencode --version"
+        elif "freehand" in norm_name:
+            install_cmd = (
+                "sudo mkdir -p /opt/freehand && "
+                "sudo python3 -m venv /opt/freehand/venv && "
+                "sudo /opt/freehand/venv/bin/pip install --quiet freehand-ai && "
+                "sudo ln -sf /opt/freehand/venv/bin/freehand /usr/local/bin/freehand"
+            )
+            version_cmd = "/opt/freehand/venv/bin/python -c 'import freehand; print(freehand.__version__)'"
         else:
             logger.warning("Unknown harness '%s' with no install_cmd specified. Skipping.", harness_name)
             return None

@@ -168,7 +168,7 @@ def main():
     models = load_models()
     parser = argparse.ArgumentParser(description="Run vLLM model evaluation pipeline across models, tests, and harnesses.")
     parser.add_argument("--model", default="all", help="Model to evaluate (e.g. 'all' or specific model, default: all)")
-    parser.add_argument("--harness", default="all", help="Harness to run (e.g. 'pi', 'opencode', or 'all', default: all)")
+    parser.add_argument("--harness", default="all", help="Harness to run (e.g. 'pi', 'opencode', 'freehand', or 'all', default: all)")
     parser.add_argument("--test", default="all", help="Test to run (e.g. 'test0' or 'all', default: all)")
     update_group = parser.add_mutually_exclusive_group()
     update_group.add_argument("--append", action="store_true", help="Merge new test results into the newest matching evaluation")

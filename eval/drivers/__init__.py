@@ -1,7 +1,7 @@
 """
 eval.drivers - Abstract harness driver interface and registry.
 
-Each agent harness (OpenCode, pi.dev, etc.) implements HarnessDriver,
+Each agent harness (OpenCode, pi.dev, FreeHand, etc.) implements HarnessDriver,
 converting its native response format into the common TurnData type
 so the orchestrator and full_trace.json stay harness-agnostic.
 """
@@ -95,6 +95,7 @@ def get_driver(harness_name: str) -> HarnessDriver:
     """
     # Import known driver modules so they self-register. Do this unconditionally:
     # importing only one driver elsewhere must not hide the others from the registry.
+    import eval.drivers.freehand  # noqa: F401
     import eval.drivers.opencode  # noqa: F401
     import eval.drivers.pi  # noqa: F401
 

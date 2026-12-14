@@ -2,7 +2,7 @@
 
 > **"Why does my self-hosted model feel so much dumber than official benchmarks suggest?"**
 
-Official model cards boast about FP16 scores on single-turn quizzes. In practice, self-hosters run quantized models (FP8, NVFP4, INT4, Q2_XSS) inside multi-turn coding loops (**OpenCode**, **Pi**).
+Official model cards boast about FP16 scores on single-turn quizzes. In practice, self-hosters run quantized models (FP8, NVFP4, INT4, Q2_XSS) inside multi-turn coding loops (**OpenCode**, **Pi**, **FreeHand**).
 
 Single-turn metrics fail to predict agentic success. Under the weight of sequential tool calls, compiler errors, and expanding context, lower-precision weights often derail completely. A 4-bit quant behaves nothing like its 16-bit original.
 
@@ -25,7 +25,7 @@ Instead of vanity tokens-per-second, we measure **verified work delivered**:
 │  ┌──────────────────┐           ┌─────────────────────────┐  │
 │  │   Orchestrator   │   stdin   │   Docker Sandbox (sbx)  │  │
 │  │ (eval / harness) │──────────>│   - Ephemeral workspace │  │
-│  │                  │  RAM-only │   - Agent CLI (Pi/OC)   │  │
+│  │                  │  RAM-only │   - Agent CLI (Pi/OC/FH)│  │
 │  └──────────────────┘ assertions└─────────────────────────┘  │
 └──────────────────────────────────────────────│───────────────┘
                                                │ HTTP / Port 8000
@@ -61,6 +61,20 @@ Requires [uv](https://docs.astral.sh/uv/) (Python 3.14 managed automatically):
 ```bash
 uv sync
 ```
+
+### Sandbox harnesses
+The base template installs Pi, OpenCode and FreeHand. After changing
+`eval/harnesses.json`, rebuild it once:
+
+```bash
+uv run create-harness
+```
+
+FreeHand is installed from PyPI into `/opt/freehand/venv` and runs as the same
+unprivileged `agent` user. Its sessions use the resolved model context window,
+the shared 65,536-token output cap, the same reasoning proxy and the same tool
+timeout as the other harnesses. The benchmark workspace is marked trusted, so
+FreeHand loads project `AGENTS.md`/skills the way Pi and OpenCode do.
 
 ---
 
@@ -375,7 +389,7 @@ uv run test
 # Verify thinking effort on the currently served model (2 prompts x 5 samples each)
 uv run test full
 
-# Launch every enabled model and verify it across both harnesses
+# Launch every enabled model and verify it across all harnesses
 uv run test full --models all --samples 5
 ```
 
@@ -396,7 +410,7 @@ python3 -m http.server 8080 --directory site
 - **Dynamic Asset Streaming**: Injects files on-the-fly without host volume mounts.
 - **Strict Network Guards**: Preflight checks enforce firewall isolation from public internet.
 - **Degenerate Output Guard**: Sandbox-side stream monitors abort models that fall into tight repetition loops (repeated punctuation, lines, or short patterns).
-- **Pluggable Drivers**: `HarnessDriver` unifies CLI and RPC agents (OpenCode, Pi) into standard `TurnData`.
+- **Pluggable Drivers**: `HarnessDriver` unifies CLI, RPC and embedded agents (OpenCode, Pi, FreeHand) into standard `TurnData`.
 - **Lifecycle Automation**: Automated vLLM deployment, `/v1/models` probing, and `--keep-alive` support.
 - **Sleep Prevention**: Engages `caffeinate` to protect long overnight runs from macOS sleep.
 - **Defect Analysis**: `test-analyzer` flags 0% pass bottlenecks and model-specific failure modes.

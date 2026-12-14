@@ -66,6 +66,7 @@ HARNESS_INSTALL_DIRS = (
     f"{AGENT_HOME}/.opencode",
     f"{AGENT_HOME}/.pi/agent/bin",
     f"{AGENT_HOME}/.pi/agent/install",
+    "/opt/freehand",
     f"{AGENT_HOME}/.local/bin",
 )
 
@@ -410,6 +411,7 @@ chmod -R a+rX {install_dirs}
 
 # Runtime state the harnesses still need to write.
 install -d -o {AGENT_USER} -g {AGENT_USER} -m 755 \
+    {AGENT_HOME}/.freehand \
     {AGENT_HOME}/.local/state \
     {AGENT_HOME}/.local/share/opencode \
     {AGENT_HOME}/.config/opencode

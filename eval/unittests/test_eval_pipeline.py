@@ -23,10 +23,13 @@ from typing import Any
 from eval.artifacts import dedupe_artifacts
 from eval.common import build_stuck_nudge, http_json
 from eval.config import (
+    DEFAULT_MAX_OUTPUT_TOKENS,
     DEFAULT_TEMPLATE_TAG,
+    DEFAULT_TOOL_TIMEOUT_SECONDS,
     TESTS_DIR,
 )
-from eval.drivers import HarnessDriver
+from eval.drivers import HarnessDriver, get_driver
+from eval.drivers.freehand import FreeHandDriver
 from eval.drivers.opencode import OpenCodeDriver
 from eval.drivers.pi import PiDriver
 from eval.launch_benchmark import write_results_file
@@ -213,7 +216,8 @@ class TestEvaluationPipeline(unittest.TestCase):
         driver = MockDriver()
 
         try:
-            test_specs = [(str(TESTS_DIR / "test0" / "run.py"), load_test_spec(str(TESTS_DIR / "test0" / "run.py")))]
+            spec = load_test_spec(str(TESTS_DIR / "test0" / "run.py"))
+            test_specs = [(str(TESTS_DIR / "test0" / "run.py"), spec)]
 
             # Run test suite orchestrator
             output = run_test_suite_on_agent(
@@ -230,7 +234,7 @@ class TestEvaluationPipeline(unittest.TestCase):
 
             suite_trace = output["suite_trace"]
             self.assertEqual(suite_trace["model"], "dummy-model")
-            samples = suite_trace["tests"]["test0"]["samples"]
+            samples = suite_trace["tests"][spec.name]["samples"]
             self.assertEqual([sample["sample_index"] for sample in samples], [0])
 
             with tempfile.TemporaryDirectory() as tmp_results_dir:
@@ -247,12 +251,12 @@ class TestEvaluationPipeline(unittest.TestCase):
                     benchmark_data_file=tmp_bench_file,
                 )
                 record = json.loads(Path(tmp_bench_file).read_text())["evaluations"][0]
-                self.assertEqual(record["test_results"]["test0"]["sample_count"], 1)
-                self.assertEqual(len(record["test_results"]["test0"]["samples"]), 1)
+                self.assertEqual(record["test_results"][spec.name]["sample_count"], 1)
+                self.assertEqual(len(record["test_results"][spec.name]["samples"]), 1)
 
                 self.assertTrue(os.path.isdir(saved_eval_dir))
                 self.assertTrue(os.path.exists(os.path.join(saved_eval_dir, "full_trace.json")))
-                self.assertTrue(os.path.exists(os.path.join(saved_eval_dir, "mock_server.log")))
+                self.assertTrue(os.path.exists(os.path.join(saved_eval_dir, f"{spec.name}-mock_server.log")))
                 self.assertTrue(os.path.exists(tmp_bench_file))
 
         finally:
@@ -1225,6 +1229,19 @@ Rule IDs:
                 opencode_sandbox, "active-model", "alias", "http://localhost:8000/v1", max_context=window
             )
             self.assertIn(f'"reserved": {expected}', opencode_sandbox.exec.call_args[0][0])
+
+    def test_freehand_registered_with_matching_limits(self):
+        """Freehand uses the same output cap, context window and tool timeout as the other harnesses."""
+        driver = get_driver("freehand")
+        self.assertIsInstance(driver, FreeHandDriver)
+
+        config = driver._config("active-model", "http://127.0.0.1:4098/v1", 262144)
+        self.assertEqual(config["provider"], "openai-chat")
+        self.assertEqual(config["auth"], "none")
+        self.assertEqual(config["context_window"], 262144)
+        self.assertEqual(config["max_output_tokens"], DEFAULT_MAX_OUTPUT_TOKENS)
+        self.assertEqual(config["bash_timeout_s"], DEFAULT_TOOL_TIMEOUT_SECONDS)
+        self.assertEqual(config["projects"], {"/home/agent/workspace": "trusted"})
 
 
 class TestGitChangeAssert(unittest.TestCase):

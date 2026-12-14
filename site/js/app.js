@@ -454,7 +454,7 @@ function renderModelDensityChart(evaluations) {
 }
 
 /**
- * Renders 2 pie / donut charts comparing pi vs opencode cli:
+ * Renders 2 pie / donut charts comparing pi, opencode cli and freehand:
  * 1. Problem Solving: Total Tasks Completed with full score
  * 2. Execution Speed: Total Execution Time Taken (in minutes/hours)
  */
@@ -465,7 +465,9 @@ function renderHarnessPieCharts(evaluations) {
     let rawHarness = (e.harness || '').trim();
     let normHarness = rawHarness;
     const lower = rawHarness.toLowerCase();
-    if (lower.includes('pi') && !lower.includes('opencode')) {
+    if (lower.includes('freehand')) {
+      normHarness = 'freehand';
+    } else if (lower.includes('pi') && !lower.includes('opencode')) {
       normHarness = 'pi';
     } else if (lower.includes('opencode')) {
       normHarness = 'opencode cli';
@@ -504,7 +506,8 @@ function renderHarnessPieCharts(evaluations) {
   // Distinct branded colors for harnesses
   const harnessColors = {
     'pi': '#f97316',          // Warm vibrant orange
-    'opencode cli': '#0284c7' // Modern electric cyan / blue
+    'opencode cli': '#0284c7', // Modern electric cyan / blue
+    'freehand': '#7c3aed'     // Violet
   };
 
   function getColor(harnessName) {
@@ -804,7 +807,8 @@ function getDistinctGroupColor(groupName, index, colorMode) {
   if (colorMode === 'harness') {
     const harnessColors = {
       'pi': '#f97316',
-      'opencode cli': '#0284c7'
+      'opencode cli': '#0284c7',
+      'freehand': '#7c3aed'
     };
     const key = (groupName || '').toLowerCase().trim();
     if (harnessColors[key]) return harnessColors[key];

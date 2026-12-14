@@ -405,9 +405,12 @@ rm -f /run/docker.sock /var/run/docker.sock
 chmod a-x /usr/bin/dockerd /usr/bin/containerd 2>/dev/null || true
 
 # Harness binaries are root-owned and read-only for the agent.
-chown -R root:root {install_dirs}
-chmod -R a-w {install_dirs}
-chmod -R a+rX {install_dirs}
+for dir in {install_dirs}; do
+    [ -e "$dir" ] || continue
+    chown -R root:root "$dir"
+    chmod -R a-w "$dir"
+    chmod -R a+rX "$dir"
+done
 
 # Runtime state the harnesses still need to write.
 install -d -o {AGENT_USER} -g {AGENT_USER} -m 755 \

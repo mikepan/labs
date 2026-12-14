@@ -19,9 +19,7 @@ MODEL_LABEL = os.environ.get("MODEL_LABEL", MODEL_ID)
 MAX_TURNS = int(os.environ.get("MAX_TURNS", "8"))
 EXTRA_BODY = json.loads(os.environ.get("MODEL_EXTRA_BODY", "{}"))
 
-SYSTEM_PROMPT = """You are an expert Blender technical artist controlling Blender exclusively through MCP tools.
-Your first action must be a call to execute_blender_code containing one complete bpy script that performs the task.
-Do not narrate, explain, or ask questions. After the tool result confirms success, reply DONE."""
+SYSTEM_PROMPT = """You are an expert Blender technical artist controlling Blender exclusively through MCP tools."""
 
 USER_PROMPT = os.environ["BLENDER_PROMPT"]
 INITIAL_FILE = os.environ.get("BLENDER_INITIAL_FILE", "")
@@ -125,7 +123,7 @@ async def main() -> None:
 
                 calls = message.get("tool_calls") or []
                 if not calls:
-                    if nudges < 2:
+                    if tool_calls_total == 0 and nudges < 2:
                         nudges += 1
                         nudge = "Use the execute_blender_code tool to apply the scene changes."
                         messages.append({"role": "user", "content": nudge})

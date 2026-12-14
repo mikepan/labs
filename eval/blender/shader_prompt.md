@@ -10,7 +10,4 @@ Upgrade every surface material in the classroom scene and in every linked asset 
 - Use exactly one Principled BSDF per material, connected directly to the material output.
 - Save every `.blend` file you edit. The linked asset files own their materials, so changes there must be saved in those files.
 - Re-save the main `classroom.blend` after the asset files.
-
-A 1280x720 CPU Cycles test shot at 32 samples with denoising enabled and compositing disabled will be checked against the original look.
-
-When finished, reply DONE.
+- No need to edit other scenes. Just the primary scene.

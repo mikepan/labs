@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LatentCam — A raw-first Android camera</title>
+  <meta name="description"
+    content="LatentCam is a raw-first Android camera that bypasses the ISP and renders soft, filmic video on the GPU. 4K 60, 200 Mbps, uncompromised highlight and shadow detail." />
+  <meta name="author" content="Mike Pan, The Pixelary" />
+  <link rel="stylesheet" href="shared.css" />
+</head>
+
+<body>
+  <header class="ed-nav">
+    <a class="ed-brand" href="./">LatentCam</a>
+    <nav>
+      <a href="#looks">Looks</a>
+      <a href="#pipeline">Pipeline</a>
+      <a href="#performance">Performance</a>
+      <a href="#devices">Devices</a>
+    </nav>
+    <a class="ed-cta" href="#build">Build it</a>
+  </header>
+
+  <main>
+    <!-- HERO -->
+    <section class="ed-hero">
+      <div class="ed-hero-copy">
+        <p class="eyebrow">Pixelary Labs · Android 15+</p>
+        <h1>Soft, filmic video. Straight from the sensor.</h1>
+        <p class="lede">A raw-first camera that skips the phone's ISP entirely and runs the whole imaging pipeline on
+          the GPU — at 4K 60.</p>
+        <div class="ed-hero-meta">
+          <span>Pixel 11 / 10 / 9</span>
+          <span>200 Mbps</span>
+          <span>0 dropped frames</span>
+        </div>
+      </div>
+      <figure class="ed-hero-media">
+        <img src="img/forest.jpg" alt="Backlit forest scene, stock camera versus LatentCam" />
+        <figcaption>Backlit forest · Pixel 10 Pro</figcaption>
+      </figure>
+    </section>
+
+    <!-- STATEMENT -->
+    <section class="ed-statement">
+      <p class="section-label">01 — Why it exists</p>
+      <div>
+        <h2>Every phone camera has an opinion about how your video should look. LatentCam treats the sensor as a raw
+          photon counter — and takes ownership of everything downstream.</h2>
+        <p class="section-body">Stock cameras demosaic, denoise, tone map and compress in a few milliseconds, then hand
+          you whatever survives. LatentCam unpacks the Bayer data once, keeps the whole frame in GPU memory, and renders
+          a look built for highlight rolloff and shadow separation instead of uniform HDR brightness.</p>
+      </div>
+    </section>
+
+    <!-- LOOKS -->
+    <section class="ed-looks" id="looks">
+      <div class="ed-section-head">
+        <p class="section-label">02 — Looks</p>
+        <p class="section-aside">Point and shoot by default. Full control when you want it.</p>
+      </div>
+      <div class="ed-look-grid">
+        <article class="ed-look">
+          <h3>Latent</h3>
+          <p>The signature filmic look — soft rolloff, cool shadow tint, gentle density.</p>
+        </article>
+        <article class="ed-look">
+          <h3>Digital</h3>
+          <p>Cleaner and more saturated, for when you want crisp modern colour.</p>
+        </article>
+        <article class="ed-look">
+          <h3>Film</h3>
+          <p>Stronger density, warm highlights, punchier contrast.</p>
+        </article>
+        <article class="ed-look">
+          <h3>Flat</h3>
+          <p>Wide log range, minimal grading — a neutral starting point.</p>
+        </article>
+      </div>
+      <p class="ed-look-note">Every step of the pipeline stays exposed as a toggle if the presets aren't enough.</p>
+    </section>
+
+    <!-- FEATURES -->
+    <section class="ed-features">
+      <p class="section-label">03 — In the app</p>
+      <div class="ed-feature-grid">
+        <article>
+          <h3>A/B comparison</h3>
+          <p>Stock camera next to Latent, live, so you can judge the look in the moment.</p>
+        </article>
+        <article>
+          <h3>Chroma-only denoise</h3>
+          <p>Guidance map supplies chroma, the current frame supplies luma. No edge softening, no halos.</p>
+        </article>
+        <article>
+          <h3>Manual + auto</h3>
+          <p>Lens zoom, exposure, and a debug overlay with false-colour exposure and confidence maps.</p>
+        </article>
+        <article>
+          <h3>Shader-accurate look dev</h3>
+          <p>A WebGL2 harness runs the app's actual shader source, validated against the phone.</p>
+        </article>
+        <article>
+          <h3>Built for flagships</h3>
+          <p>Pixel 11 / 10 / 9 first, with a generic profile for other Android 15+ devices.</p>
+        </article>
+        <article>
+          <h3>Raw, end to end</h3>
+          <p>RAW_SENSOR, RAW10 and RAW12 straight into a zero-copy EGLImage path.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- COMPARE -->
+    <section class="ed-compare" id="compare">
+      <div class="ed-section-head">
+        <p class="section-label">04 — The comparison</p>
+        <p class="section-aside">Stock pulls the frame toward uniform HDR. Latent holds both ends.</p>
+      </div>
+      <div class="ed-compare-grid">
+        <figure>
+          <img src="img/food.jpg" alt="Food scene captured with the stock camera and LatentCam" />
+          <figcaption><span>Food · tungsten</span><span>Stock → Latent</span></figcaption>
+        </figure>
+        <figure>
+          <img src="img/blacklevel.jpg" alt="Bilinear demosaic before and after black-level subtraction" />
+          <figcaption><span>Sensor linearisation</span><span>Demosaic → black level</span></figcaption>
+        </figure>
+      </div>
+      <p class="ed-compare-note">The stock frame pushes the whole bowl toward a uniform white. Latent keeps the wood,
+        the roe and the chives separate — clean colour without the neon push, and no smearing in the texture.</p>
+    </section>
+
+    <!-- PIPELINE -->
+    <section class="ed-pipeline" id="pipeline">
+      <div class="ed-section-head">
+        <p class="section-label">05 — Pipeline</p>
+        <p class="section-aside">Memory bandwidth is the binding constraint. So the frame is touched once.</p>
+      </div>
+      <div class="ed-pipeline-body">
+        <img src="img/color.jpg" alt="Colour pipeline progression from uncorrected to white balance to camera matrix" />
+        <div>
+          <ol>
+            <li><span>One fused pass</span><em>The RAW tile is unpacked into shared memory and every operation runs in a
+                single compute dispatch.</em></li>
+            <li><span>Zero-copy ingestion</span><em>RAW frames wrap as EGLImages — no plane access, no Gralloc locks, no
+                copies.</em></li>
+            <li><span>Chroma-only denoise</span><em>Luma detail clamped to ±5%, supplied by the current frame; chroma by
+                the guidance map.</em></li>
+            <li><span>Saturation-adaptive tonemap</span><em>Saturated colours normalise against a peak-channel white,
+                neutrals against luma.</em></li>
+            <li><span>Zero-readback auto-levels</span><em>Histogram and black/white points live in GPU SSBOs with EMA
+                smoothing.</em></li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- PERFORMANCE -->
+    <section class="ed-performance" id="performance">
+      <div class="ed-section-head">
+        <p class="section-label">06 — Performance</p>
+        <p class="section-aside">Pixel 10 Pro · Tensor G5 · open gate 4080 × 3072 @ 30 fps</p>
+      </div>
+      <div class="ed-stats">
+        <div><strong>15.2 <small>ms</small></strong><span>GPU compute, mean</span></div>
+        <div><strong>48.6 <small>%</small></strong><span>Frame budget headroom</span></div>
+        <div><strong>0.40 <small>W</small></strong><span>GPU rail power</span></div>
+        <div><strong>12+ <small>min</small></strong><span>Sustained 4K, no throttling</span></div>
+      </div>
+      <div class="ed-table-wrap">
+        <table>
+          <caption>Measured via Perfetto hardware power rails, denoise on, RAW12.</caption>
+          <tbody>
+            <tr>
+              <th scope="row">GPU compute time (mean / p50 / p95)</th>
+              <td>15.2 / 15.1 / 17.8 ms</td>
+            </tr>
+            <tr>
+              <th scope="row">ISP total frame (mean / p50)</th>
+              <td>17.1 / 17.0 ms</td>
+            </tr>
+            <tr>
+              <th scope="row">Battery rail power</th>
+              <td>4.9 W</td>
+            </tr>
+            <tr>
+              <th scope="row">Dropped frames</th>
+              <td>0</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- DEVICES + STACK -->
+    <section class="ed-devices" id="devices">
+      <div class="ed-section-head">
+        <p class="section-label">07 — Devices &amp; stack</p>
+      </div>
+      <div class="ed-devices-body">
+        <div>
+          <h2>Built for flagships first.</h2>
+          <p class="section-body">Per-device profiles encode real sensor truth: CFA layout, white and black levels,
+            active array, OIS, and the exact RAW formats and frame rates each configuration supports.</p>
+          <ul class="ed-list">
+            <li>Pixel 11 / 10 / 9 family — full per-sensor calibration</li>
+            <li>Galaxy S24 / S25 — planned follow-up</li>
+            <li>Other Android 15+ devices — generic StreamConfigurationMap profile</li>
+          </ul>
+        </div>
+        <dl class="ed-stack">
+          <div><dt>UI</dt><dd>Kotlin 2.0.21 · Jetpack Compose</dd></div>
+          <div><dt>Camera</dt><dd>Camera2 only · RAW_SENSOR / 10 / 12</dd></div>
+          <div><dt>Processing</dt><dd>OpenGL ES 3.1 compute · JNI EGLImage</dd></div>
+          <div><dt>Video</dt><dd>MediaCodec HEVC + AAC-LC · MediaMuxer</dd></div>
+          <div><dt>Build</dt><dd>Gradle 9.1 · AGP 9.0 · minSdk 35</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <!-- BUILD / CLOSING -->
+    <section class="ed-closing" id="build">
+      <p class="section-label">08 — Getting started</p>
+      <div class="ed-closing-body">
+        <div>
+          <h2>Requires a device on Android 15 or newer, with a sensor that exposes a RAW format.</h2>
+          <p class="section-body">The look-dev harness runs the same shaders in WebGL2, so colour work never waits on an
+            APK rebuild.</p>
+        </div>
+        <pre class="ed-code"><code># Build the debug APK
+./gradlew :app:assembleDebug
+
+# Install to a connected device
+./gradlew :app:installDebug
+
+# Serve the WebGL2 look-dev harness
+python3 webapp/serve.py</code></pre>
+      </div>
+    </section>
+  </main>
+
+  <footer class="ed-footer">
+    <span>Pixelary Labs · R&amp;D Division of <a href="https://thepixelary.com" target="_blank"
+        rel="noopener">The Pixelary</a></span>
+    <span>© 2026 The Pixelary Media</span>
+  </footer>
+
+  <style>
+    :root {
+      --paper: #f4f1ea;
+      --ink: #1c1a17;
+      --muted: #6f6a61;
+      --rule: rgba(28, 26, 23, .16);
+    }
+
+    body {
+      background: var(--paper);
+      color: var(--ink);
+      font-family: Helvetica, Arial, sans-serif;
+      font-weight: 300;
+      line-height: 1.55;
+    }
+
+    main { max-width: 1360px; margin: 0 auto; padding: 0 2.5rem 6rem; }
+
+    .ed-nav {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 2rem; padding: 1.6rem 2.5rem; border-bottom: 1px solid var(--rule);
+    }
+    .ed-brand { font-size: 1.25rem; letter-spacing: -.03em; font-weight: 500; text-decoration: none; color: var(--ink); }
+    .ed-nav nav { display: flex; gap: 1.6rem; }
+    .ed-nav nav a { color: var(--muted); font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; text-decoration: none; }
+    .ed-nav nav a:hover { color: var(--ink); }
+    .ed-cta { font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; text-decoration: none; color: var(--ink); border-bottom: 1px solid var(--ink); padding-bottom: 2px; }
+
+    .eyebrow, .section-label {
+      font-size: .7rem; letter-spacing: .18em; text-transform: uppercase; color: var(--muted);
+    }
+    .section-label { margin-bottom: 1.4rem; }
+    .section-aside { font-size: .8rem; color: var(--muted); max-width: 34ch; text-align: right; }
+    .section-body { color: var(--muted); font-size: 1rem; max-width: 58ch; }
+
+    .ed-section-head {
+      display: flex; align-items: end; justify-content: space-between; gap: 3rem;
+      border-top: 1px solid var(--rule); padding: 1.4rem 0 2.5rem;
+    }
+    .ed-section-head .section-label { margin-bottom: 0; }
+
+    .ed-hero { display: grid; grid-template-columns: .9fr 1.1fr; gap: 3.5rem; align-items: end; padding: 5rem 0 5.5rem; }
+    .ed-hero h1 { font-size: clamp(2.6rem, 5.2vw, 4.5rem); line-height: .98; letter-spacing: -.045em; font-weight: 400; margin: 1rem 0 1.4rem; max-width: 12ch; }
+    .ed-hero .lede { font-size: 1.08rem; color: var(--muted); max-width: 32ch; }
+    .ed-hero-meta { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 2rem; }
+    .ed-hero-meta span { font-family: ui-monospace, Menlo, monospace; font-size: .66rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--rule); border-radius: 999px; padding: .3rem .8rem; }
+    .ed-hero-media { margin: 0; min-width: 0; }
+    .ed-hero-media img { width: 100%; min-width: 0; aspect-ratio: 16 / 11; object-fit: cover; display: block; }
+    .ed-hero-media figcaption { margin-top: .7rem; font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+
+    .ed-statement { border-top: 1px solid var(--rule); padding: 4.5rem 0; display: grid; grid-template-columns: 220px 1fr; gap: 3rem; }
+    .ed-statement h2 { font-size: clamp(1.6rem, 2.9vw, 2.45rem); line-height: 1.22; letter-spacing: -.03em; font-weight: 300; max-width: 30ch; margin-bottom: 1.6rem; }
+
+    .ed-looks { border-top: 1px solid var(--rule); padding: 3rem 0 4rem; }
+    .ed-look-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2.5rem; }
+    .ed-look h3 { font-size: 1.05rem; font-weight: 500; letter-spacing: .02em; margin-bottom: .5rem; }
+    .ed-look p { font-size: .9rem; color: var(--muted); }
+    .ed-look-note { margin-top: 2.5rem; font-size: .85rem; color: var(--muted); border-top: 1px solid var(--rule); padding-top: 1.2rem; }
+
+    .ed-features { border-top: 1px solid var(--rule); padding: 4.5rem 0; }
+    .ed-feature-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5rem 3rem; }
+    .ed-feature-grid h3 { font-size: 1rem; font-weight: 500; margin-bottom: .4rem; }
+    .ed-feature-grid p { font-size: .88rem; color: var(--muted); }
+
+    .ed-compare { border-top: 1px solid var(--rule); padding: 3rem 0 4.5rem; }
+    .ed-compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+    .ed-compare-grid figure { margin: 0; }
+    .ed-compare-grid img { width: 100%; min-width: 0; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
+    .ed-compare-grid figcaption { display: flex; justify-content: space-between; gap: 1rem; margin-top: .6rem; font-size: .7rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+    .ed-compare-note { margin-top: 2rem; max-width: 62ch; font-size: .95rem; color: var(--muted); }
+
+    .ed-pipeline { border-top: 1px solid var(--rule); padding: 3rem 0 5rem; }
+    .ed-pipeline-body { display: grid; grid-template-columns: 1.15fr .85fr; gap: 3.5rem; align-items: start; }
+    .ed-pipeline-body img { width: 100%; min-width: 0; display: block; position: sticky; top: 2rem; }
+    .ed-pipeline ol { list-style: none; }
+    .ed-pipeline li { border-top: 1px solid var(--rule); padding: 1.1rem 0; }
+    .ed-pipeline li:last-child { border-bottom: 1px solid var(--rule); }
+    .ed-pipeline li span { display: block; font-size: .98rem; margin-bottom: .25rem; }
+    .ed-pipeline li em { display: block; font-style: normal; font-size: .85rem; color: var(--muted); max-width: 42ch; }
+
+    .ed-performance { border-top: 1px solid var(--rule); padding: 3rem 0 4.5rem; }
+    .ed-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2.5rem; margin-bottom: 3rem; }
+    .ed-stats strong { display: block; font-size: clamp(2rem, 3.6vw, 3rem); font-weight: 300; letter-spacing: -.04em; line-height: 1; }
+    .ed-stats small { font-size: .9rem; color: var(--muted); letter-spacing: 0; }
+    .ed-stats span { display: block; margin-top: .5rem; font-size: .76rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+    .ed-table-wrap table { width: 100%; border-collapse: collapse; }
+    .ed-table-wrap caption { text-align: left; font-size: .75rem; color: var(--muted); padding-bottom: .8rem; }
+    .ed-table-wrap th, .ed-table-wrap td { text-align: left; padding: .8rem 0; border-top: 1px solid var(--rule); font-size: .9rem; font-weight: 300; }
+    .ed-table-wrap th { color: var(--muted); width: 60%; }
+    .ed-table-wrap td { font-family: ui-monospace, Menlo, monospace; font-size: .8rem; }
+
+    .ed-devices { border-top: 1px solid var(--rule); padding: 3rem 0 5rem; }
+    .ed-devices-body { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; align-items: start; }
+    .ed-devices-body h2 { font-size: clamp(1.7rem, 3vw, 2.3rem); line-height: 1.15; letter-spacing: -.03em; font-weight: 300; margin-bottom: 1.2rem; }
+    .ed-list { list-style: none; margin-top: 1.5rem; }
+    .ed-list li { border-top: 1px solid var(--rule); padding: .7rem 0; font-size: .9rem; }
+    .ed-list li:last-child { border-bottom: 1px solid var(--rule); }
+    .ed-stack > div { display: flex; justify-content: space-between; gap: 1.5rem; border-top: 1px solid var(--rule); padding: .8rem 0; }
+    .ed-stack > div:last-child { border-bottom: 1px solid var(--rule); }
+    .ed-stack dt { font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); padding-top: .1rem; white-space: nowrap; }
+    .ed-stack dd { font-size: .85rem; text-align: right; }
+
+    .ed-closing { border-top: 1px solid var(--rule); padding: 3rem 0 5rem; }
+    .ed-closing-body { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; align-items: start; }
+    .ed-closing h2 { font-size: clamp(1.6rem, 2.8vw, 2.2rem); line-height: 1.2; letter-spacing: -.03em; font-weight: 300; margin-bottom: 1.2rem; }
+    .ed-code { background: #1c1a17; color: #e9e4d8; padding: 1.5rem; border-radius: 4px; overflow-x: auto; }
+    .ed-code code { font-family: ui-monospace, Menlo, monospace; font-size: .78rem; line-height: 1.8; white-space: pre; }
+
+    .ed-footer { display: flex; justify-content: space-between; gap: 2rem; border-top: 1px solid var(--rule); padding: 1.5rem 2.5rem; font-size: .75rem; color: var(--muted); }
+    .ed-footer a { color: inherit; }
+
+    @media (max-width: 980px) {
+      .ed-feature-grid { grid-template-columns: 1fr 1fr; }
+      .ed-look-grid { gap: 1.5rem; }
+      .ed-pipeline-body { grid-template-columns: 1fr; gap: 2.5rem; }
+      .ed-pipeline-body img { position: static; }
+      .ed-stats { grid-template-columns: 1fr 1fr; gap: 2rem; }
+      .ed-devices-body, .ed-closing-body { grid-template-columns: 1fr; gap: 2.5rem; }
+    }
+
+    @media (max-width: 760px) {
+      main { padding: 0 1.25rem 4rem; }
+      .ed-nav { padding: 1.2rem 1.25rem; }
+      .ed-nav nav { display: none; }
+      .ed-hero, .ed-statement { grid-template-columns: 1fr; gap: 2rem; }
+      .ed-hero { padding: 3rem 0 3.5rem; }
+      .ed-statement { padding: 3rem 0; }
+      .ed-section-head { flex-direction: column; align-items: start; gap: .6rem; }
+      .section-aside { text-align: left; max-width: none; }
+      .ed-look-grid { grid-template-columns: 1fr 1fr; gap: 1.75rem; }
+      .ed-feature-grid { grid-template-columns: 1fr; gap: 1.75rem; }
+      .ed-compare-grid { grid-template-columns: 1fr; }
+      .ed-stats { grid-template-columns: 1fr 1fr; }
+      .ed-footer { flex-direction: column; gap: .4rem; padding: 1.2rem 1.25rem; }
+    }
+  </style>
+</body>
+
+</html>

@@ -263,7 +263,7 @@ class _OpenRouterHandler(BaseHTTPRequestHandler):
         buffer = b""
         usage: dict[str, Any] | None = None
         while True:
-            chunk = resp.read(65536)
+            chunk = resp.read1(65536)
             if not chunk:
                 break
             self.wfile.write(chunk)

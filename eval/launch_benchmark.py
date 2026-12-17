@@ -121,15 +121,26 @@ def build_context_pressure_text(target_tokens: int, csv_file: Path = NEWS_CSV_FI
 def wait_until_idle(base_url: str = API_BASE_URL, timeout_sec: int = 30) -> None:
     """Pause until server has 0 active running requests."""
     start = time.perf_counter()
+    active_metrics = (
+        "vllm:num_requests_running",
+        "vllm_num_requests_running",
+        "sglang:num_running_reqs",
+        "llamacpp:requests_processing",
+        "llamacpp:requests_deferred",
+    )
     while time.perf_counter() - start < timeout_sec:
         try:
             req = urllib.request.Request(f"{base_url}/metrics")
             with urllib.request.urlopen(req, timeout=2.0) as res:
                 text = res.read().decode("utf-8", errors="ignore")
-                for line in text.splitlines():
-                    if line.startswith(("vllm:num_requests_running", "vllm_num_requests_running", "sglang:num_running_reqs")):
-                        if float(line.split()[-1]) == 0:
-                            return
+                active = {
+                    metric: float(line.split()[-1])
+                    for line in text.splitlines()
+                    for metric in active_metrics
+                    if line.startswith(metric)
+                }
+                if active and all(value == 0 for value in active.values()):
+                    return
         except urllib.error.HTTPError as e:
             if e.code == 404:
                 return

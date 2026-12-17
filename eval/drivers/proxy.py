@@ -82,7 +82,7 @@ class TelemetryHandler(http.server.BaseHTTPRequestHandler):
                 self.send_header("Connection", "close")
                 self.end_headers()
                 while True:
-                    chunk = resp.read(8192)
+                    chunk = resp.read1(8192)
                     if not chunk:
                         break
                     self.wfile.write(chunk)
@@ -120,7 +120,7 @@ class TelemetryHandler(http.server.BaseHTTPRequestHandler):
                 self.send_header("Connection", "close")
                 self.end_headers()
                 while True:
-                    chunk = resp.read(8192)
+                    chunk = resp.read1(8192)
                     if not chunk:
                         break
                     self.wfile.write(chunk)

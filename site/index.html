@@ -96,7 +96,7 @@
         Why does your self-hosted model feel dumber than the official benchmarks suggest?<br /><br />
         We benchmark the full stack —
         <strong>LLM &times; Weight Precision &times; Reasoning Effort &times; Harness</strong> — across a wide range
-        of multi-turn agentic AI tasks. By scoring end-to-end task completion instead of single-turn trivia, FiniBench
+        of multi-turn agentic AI tasks. By scoring end-to-end task completion, FiniBench
         cuts through advertised FP16 quality and reveals which local configurations still solve real problems when
         context, tool calls, and compiler errors pile up.
       </p>
@@ -113,25 +113,13 @@
           <div class="chart-header-left">
             <h3 class="chart-title">Intelligence vs Efficiency</h3>
           </div>
-          <div class="chart-header-right">
-            <div class="chart-control-group">
-              <span class="control-label">Color By</span>
-              <div class="toggle-group" id="scatter-color-toggle">
-                <button type="button" class="toggle-btn active" data-color="base_model">Base Model</button>
-                <button type="button" class="toggle-btn" data-color="harness">Harness</button>
-                <button type="button" class="toggle-btn" data-color="reasoning"
-                  title="Color runs by reasoning effort: none, low, medium (incl. on), high/xhigh">Reasoning</button>
-              </div>
-            </div>
-          </div>
         </div>
         <div class="chart-top-filter">
           <div class="toggle-group" id="scatter-aggregate-toggle" role="group"
             aria-label="Show averaged or individual runs">
             <button type="button" class="toggle-btn active" data-aggregate="average"
-              title="Average time and intelligence across runs of the same model and harness">Average</button>
-            <button type="button" class="toggle-btn" data-aggregate="all"
-              title="Show every individual run">All</button>
+              title="Average time and intelligence across all harnesses for the same model and reasoning effort">Average</button>
+            <button type="button" class="toggle-btn" data-aggregate="all" title="Show every individual run">All</button>
           </div>
           <div class="toggle-group" id="scatter-weights-toggle" role="group"
             aria-label="Highlight runs by weight availability">
@@ -153,56 +141,65 @@
             title="Non-dominated runs: no other run is both faster or leaner and more intelligent.">Pareto
             frontier</span>
         </div>
+
       </div>
 
-      <!-- Side-by-Side Leaderboard Charts Row -->
-      <div class="charts-row" style="margin-top: 1.5rem;">
-        <!-- Top Chart 2: Task Speed Leaderboard -->
-        <div class="chart-card">
-          <div class="chart-header">
-            <div class="chart-header-left">
-              <h3 class="chart-title">Task Speed Leaderboard</h3>
-              <p class="chart-desc">Completion-weighted speed (solved-task equivalents/hr) across evaluated model configurations.</p>
-            </div>
-            <div class="chart-header-right">
-              <div class="toggle-group">
-                <button type="button" class="toggle-btn" id="speed-frontier-toggle" aria-pressed="false"
-                  title="Include API-hosted frontier models (OpenRouter) in the ranking">Include frontier models</button>
+      <!-- Model Comparison Card: Intelligence / Speed / Memory Use -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <div class="chart-header-left">
+            <h3 class="chart-title" id="model-metric-title">Model Intelligence</h3>
+            <p class="chart-desc" id="model-metric-desc">Average intelligence for each model across all reasoning
+              efforts and harnesses.</p>
+          </div>
+          <div class="chart-header-right">
+            <div class="chart-control-group">
+              <span class="control-label">Metric</span>
+              <div class="toggle-group" id="model-metric-toggle" role="group" aria-label="Select model metric">
+                <button type="button" class="toggle-btn active" data-metric="intelligence">Intelligence</button>
+                <button type="button" class="toggle-btn" data-metric="speed">Speed</button>
+                <button type="button" class="toggle-btn" data-metric="memory">Memory Use</button>
               </div>
             </div>
           </div>
-          <div id="chart-model-speed" class="chart-container chart-container--compact"></div>
         </div>
+        <div id="chart-model-metric" class="chart-container chart-container--bars"></div>
+      </div>
 
-        <!-- Top Chart 3: Intelligence Density Leaderboard -->
-        <div class="chart-card">
-          <div class="chart-header">
-            <h3 class="chart-title">Intelligence Density Leaderboard</h3>
-            <p class="chart-desc">Comparing local-model hardware efficiency (score/GB); higher is better.</p>
+      <!-- Model Reasoning Card -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <div class="chart-header-left">
+            <h3 class="chart-title">Model Reasoning</h3>
+            <p class="chart-desc">Intelligence across reasoning levels for each model. Each bar starts at the
+              lowest-scoring level and stacks gains up to the highest-scoring level. Some models actually regress at
+              higher reasoning levels.</p>
           </div>
-          <div id="chart-model-density" class="chart-container chart-container--compact"></div>
         </div>
+        <div id="chart-model-reasoning" class="chart-container chart-container--bars"></div>
+        <div id="chart-reasoning-legend" class="chart-legend"></div>
       </div>
 
       <!-- Harness Comparison Pie Charts Row (Tasks Completed & Total Time) -->
       <div class="charts-row" style="margin-top: 1.5rem;">
-        <!-- Pie Chart 1: Tasks Solved / Completed -->
+        <!-- Harness Intelligence Bar Chart -->
         <div class="chart-card">
           <div class="chart-header">
-            <h3 class="chart-title">Problem Solving: Tasks Completed</h3>
-            <p class="chart-desc">Comparing total tasks completed with full score by each harness (pi vs opencode cli vs freehand).
-            </p>
+            <h3 class="chart-title">Harness Intelligence</h3>
+            <p class="chart-desc">Average intelligence across all models and reasoning efforts for each harness
+              (higher is better).</p>
           </div>
-          <div id="chart-harness-tasks" class="chart-container chart-container--pie"></div>
+          <div id="chart-harness-intelligence" class="chart-container chart-container--bars"></div>
         </div>
 
-        <!-- Pie Chart 2: Total Execution Time -->
+        <!-- Harness Time & Tokens Bar Chart -->
         <div class="chart-card">
           <div class="chart-header">
-            <h3 class="chart-title">Execution Speed: Total Time Taken</h3>
-            <p class="chart-desc">Comparing aggregate time spent completing tasks by each harness (lower is faster).</p>
+            <h3 class="chart-title">Harness Time &amp; Tokens</h3>
+            <p class="chart-desc">Total wall-clock time and weighted token usage by harness across all models
+              (lower is better). Input tokens are weighted at 0.1× output tokens to reflect their lower cost.</p>
           </div>
-          <div id="chart-harness-time" class="chart-container chart-container--pie"></div>
+          <div id="chart-harness-usage" class="chart-container chart-container--bars"></div>
         </div>
       </div>
     </section>
@@ -234,6 +231,9 @@
             <!-- Dynamically rendered from benchmark-data.json -->
           </tbody>
         </table>
+      </div>
+      <div class="table-more">
+        <button type="button" id="leaderboard-show-more" class="show-more-btn">Show more</button>
       </div>
     </section>
 

@@ -451,12 +451,8 @@ header {
   height: 410px;
 }
 
-.chart-container--compact {
-  height: 270px;
-}
-
-.chart-container--pie {
-  height: 340px;
+.chart-container--bars {
+  height: 360px;
 }
 
 /* Wrapping chart legend used on narrow screens */
@@ -801,6 +797,34 @@ header {
 
 .table-wrapper {
   overflow-x: auto;
+}
+
+.table-more {
+  display: flex;
+  justify-content: center;
+  margin-top: 1rem;
+}
+
+.show-more-btn {
+  padding: 0.6rem 1.4rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: #ffffff;
+  color: var(--text-main);
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s, box-shadow 0.2s;
+}
+
+.show-more-btn:hover {
+  border-color: var(--accent-orange);
+  color: var(--accent-orange);
+  box-shadow: 0 2px 8px rgba(249, 115, 22, 0.12);
+}
+
+.show-more-btn[hidden] {
+  display: none;
 }
 
 table {
@@ -1997,14 +2021,6 @@ footer a:hover {
   .chart-footer-controls .chart-note {
     width: 100%;
     justify-content: center;
-  }
-
-  .chart-container--compact {
-    height: 340px;
-  }
-
-  .chart-container--pie {
-    height: 320px;
   }
 
   .chart-title {

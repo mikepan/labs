@@ -149,24 +149,30 @@ function initDashboard(data) {
   });
 
   let currentScatterView = 'time';
-  let currentScatterColor = 'base_model';
   let currentWeightsMode = 'open';
   let currentScatterAggregate = 'average';
+  let currentModelMetric = 'intelligence';
 
-  renderTopScatterChart(evaluations, currentScatterView, currentScatterColor, currentWeightsMode, currentScatterAggregate);
-  renderModelSpeedChart(evaluations);
-  renderModelDensityChart(evaluations);
-  renderHarnessPieCharts(evaluations);
+  renderTopScatterChart(evaluations, currentScatterView, currentWeightsMode, currentScatterAggregate);
+  renderModelComparisonChart(evaluations, currentModelMetric);
+  renderReasoningComparisonChart(evaluations);
+  renderHarnessCharts(evaluations);
   renderLeaderboard(models);
 
-  // Toggle frontier (API-hosted) models in the task speed ranking.
-  const frontierToggle = document.getElementById('speed-frontier-toggle');
-  if (frontierToggle) {
-    frontierToggle.addEventListener('click', () => {
-      const includeFrontier = frontierToggle.getAttribute('aria-pressed') !== 'true';
-      frontierToggle.setAttribute('aria-pressed', String(includeFrontier));
-      frontierToggle.classList.toggle('active', includeFrontier);
-      renderModelSpeedChart(evaluations, includeFrontier);
+  // Bind the three-way metric toggle on the model comparison card.
+  const modelMetricToggle = document.getElementById('model-metric-toggle');
+  if (modelMetricToggle) {
+    modelMetricToggle.addEventListener('click', (e) => {
+      const btn = e.target.closest('.toggle-btn');
+      if (!btn) return;
+
+      const metric = btn.getAttribute('data-metric');
+      if (!metric || metric === currentModelMetric) return;
+
+      currentModelMetric = metric;
+      modelMetricToggle.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderModelComparisonChart(evaluations, currentModelMetric);
     });
   }
 
@@ -184,25 +190,7 @@ function initDashboard(data) {
       viewToggleGroup.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
 
-      renderTopScatterChart(evaluations, currentScatterView, currentScatterColor, currentWeightsMode, currentScatterAggregate);
-    });
-  }
-
-  // Bind toggle buttons for Color By (Base Model vs Harness vs Reasoning)
-  const colorToggleGroup = document.getElementById('scatter-color-toggle');
-  if (colorToggleGroup) {
-    colorToggleGroup.addEventListener('click', (e) => {
-      const btn = e.target.closest('.toggle-btn');
-      if (!btn) return;
-
-      const colorMode = btn.getAttribute('data-color');
-      if (!colorMode || colorMode === currentScatterColor) return;
-
-      currentScatterColor = colorMode;
-      colorToggleGroup.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-
-      renderTopScatterChart(evaluations, currentScatterView, currentScatterColor, currentWeightsMode, currentScatterAggregate);
+      renderTopScatterChart(evaluations, currentScatterView, currentWeightsMode, currentScatterAggregate);
     });
   }
 
@@ -220,11 +208,11 @@ function initDashboard(data) {
       weightsToggleGroup.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
 
-      renderTopScatterChart(evaluations, currentScatterView, currentScatterColor, currentWeightsMode, currentScatterAggregate);
+      renderTopScatterChart(evaluations, currentScatterView, currentWeightsMode, currentScatterAggregate);
     });
   }
 
-  // Bind toggle for averaging runs per model + harness vs showing all runs
+  // Bind toggle for averaging runs per model + reasoning vs showing all runs
   const aggregateToggleGroup = document.getElementById('scatter-aggregate-toggle');
   if (aggregateToggleGroup) {
     aggregateToggleGroup.addEventListener('click', (e) => {
@@ -238,7 +226,7 @@ function initDashboard(data) {
       aggregateToggleGroup.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
 
-      renderTopScatterChart(evaluations, currentScatterView, currentScatterColor, currentWeightsMode, currentScatterAggregate);
+      renderTopScatterChart(evaluations, currentScatterView, currentWeightsMode, currentScatterAggregate);
     });
   }
 }
@@ -252,7 +240,7 @@ function handleFetchError(error) {
     </div>
   `;
 
-  ['chart-top-scatter', 'chart-model-speed', 'chart-model-density', 'chart-harness-tasks', 'chart-harness-time'].forEach(id => {
+  ['chart-top-scatter', 'chart-model-metric', 'chart-model-reasoning', 'chart-harness-intelligence', 'chart-harness-usage'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.innerHTML = errorHtml;
   });
@@ -340,17 +328,75 @@ function formatChartModelLabel(name) {
   return name;
 }
 
-function renderRankingBarChart(containerId, evaluations, options) {
-  const { metricKey, yAxisName, gradientColors, hoverColor, filterFn } = options;
-  const chartEl = document.getElementById(containerId);
+const MODEL_METRICS = {
+  intelligence: {
+    title: 'Model Intelligence',
+    description: 'Average intelligence for each model across all reasoning efforts and harnesses.',
+    tooltipLabel: 'Average Intelligence',
+    value: row => row.intelligence,
+    formatValue: value => `${value.toFixed(1)}%`,
+    axisLabel: value => `${value}%`,
+    labelText: value => `${value.toFixed(1)}%`,
+    gradient: ['#2563eb', '#93c5fd'],
+    hoverColor: '#1d4ed8'
+  },
+  speed: {
+    title: 'Model Speed',
+    description: 'Completion-weighted speed: failed tasks drag the rate down, so a fast model that fails cannot outrank a slower model that solves.',
+    tooltipLabel: 'Average Speed',
+    value: row => row.taskSpeed,
+    formatValue: value => `${value.toFixed(1)} tasks/hr`,
+    axisLabel: value => `${value}`,
+    labelText: value => value.toFixed(1),
+    gradient: ['#ea580c', '#fb923c'],
+    hoverColor: '#c2410c'
+  },
+  memory: {
+    title: 'Model Memory Use',
+    description: 'Memory use includes model weights, runtime overhead, and the KV cache reserved by vLLM. We reserve enough KV cache for 4 times the model\'s full context length (4× full context — e.g. 4 × 262,144 = 1,048,576 tokens).',
+    tooltipLabel: 'Average Memory Use',
+    value: row => row.memoryGb,
+    formatValue: value => `${value.toFixed(1)} GB`,
+    axisLabel: value => `${value} GB`,
+    labelText: value => value.toFixed(1),
+    gradient: ['#059669', '#34d399'],
+    hoverColor: '#047857'
+  }
+};
+
+function renderModelComparisonChart(evaluations, metric = 'intelligence') {
+  const chartEl = document.getElementById('chart-model-metric');
   const chart = getOrCreateChart(chartEl);
   if (!chart) return;
 
-  const normalized = evaluations.map(e => extractEvalMetrics(e)).filter(filterFn || (() => true));
-  const sorted = normalized.sort((a, b) => (b[metricKey] || 0) - (a[metricKey] || 0)).slice(0, 10);
-  const modelLabels = sorted.map(m => m.modelName);
-  const metricValues = sorted.map(m => Number(m[metricKey] || 0).toFixed(1));
+  const config = MODEL_METRICS[metric];
+  const titleEl = document.getElementById('model-metric-title');
+  const descEl = document.getElementById('model-metric-desc');
+  if (titleEl) titleEl.textContent = config.title;
+  if (descEl) descEl.textContent = config.description;
+
+  const groups = new Map();
+  evaluations.map(extractEvalMetrics).forEach(m => {
+    const name = m.baseModel || m.modelName;
+    if (!groups.has(name)) groups.set(name, []);
+    groups.get(name).push(m);
+  });
+
+  const rows = Array.from(groups, ([name, runs]) => ({
+    name,
+    intelligence: runs.reduce((sum, m) => sum + m.intelligence, 0) / runs.length,
+    taskSpeed: runs.reduce((sum, m) => sum + m.taskSpeed, 0) / runs.length,
+    memoryGb: runs.reduce((sum, m) => sum + m.runMemGb, 0) / runs.length,
+    runCount: runs.length,
+    harnesses: [...new Set(runs.map(m => m.harnessName).filter(Boolean))],
+    reasonings: [...new Set(runs.map(m => m.reasoning).filter(Boolean))]
+  })).filter(row => metric !== 'memory' || row.memoryGb > 0)
+    .sort((a, b) => config.value(b) - config.value(a) || a.name.localeCompare(b.name, undefined, { numeric: true }));
+
   const isNarrow = isNarrowChart(chartEl, 450);
+  const labels = rows.map(row => row.name);
+  const values = rows.map(row => Number(config.value(row).toFixed(1)));
+  const axisMax = getScatterAxisMax(Math.max(0, ...values));
 
   const option = {
     backgroundColor: 'transparent',
@@ -362,11 +408,37 @@ function renderRankingBarChart(containerId, evaluations, options) {
       shadowColor: 'rgba(0, 0, 0, 0.08)',
       shadowBlur: 12,
       textStyle: { color: '#0f172a', fontFamily: 'system-ui, -apple-system, sans-serif' },
-      formatter: (params) => formatModelCardTooltip(sorted[params[0].dataIndex]?.raw)
+      formatter: (params) => {
+        const row = rows[params[0].dataIndex];
+        return `
+          <div class="model-tip">
+            <div class="model-tip-name">${escapeHtml(row.name)}</div>
+            <div class="model-tip-row">
+              <span class="model-tip-key">${config.tooltipLabel}</span>
+              <span class="model-tip-leader"></span>
+              <span class="model-tip-value">${config.formatValue(config.value(row))}</span>
+            </div>
+            <div class="model-tip-row">
+              <span class="model-tip-key">Runs</span>
+              <span class="model-tip-leader"></span>
+              <span class="model-tip-value">${row.runCount}</span>
+            </div>
+            <div class="model-tip-config">
+              <span class="model-tip-config-key">Harnesses</span>
+              <span class="model-tip-config-value">${escapeHtml(row.harnesses.join(', ') || '—')}</span>
+            </div>
+            <div class="model-tip-config">
+              <span class="model-tip-config-key">Reasoning</span>
+              <span class="model-tip-config-value">${escapeHtml(row.reasonings.join(', ') || '—')}</span>
+            </div>
+          </div>
+        `;
+      }
     },
-    grid: { left: 4, right: 38, top: 10, bottom: 6, containLabel: true },
+    grid: { left: 4, right: 52, top: 10, bottom: 6, containLabel: true },
     xAxis: {
       type: 'value',
+      max: axisMax,
       splitNumber: 4,
       axisLine: { show: false },
       axisTick: { show: false },
@@ -374,12 +446,13 @@ function renderRankingBarChart(containerId, evaluations, options) {
       axisLabel: {
         color: '#94a3b8',
         fontFamily: 'system-ui, -apple-system, sans-serif',
-        fontSize: isNarrow ? 10 : 11
+        fontSize: isNarrow ? 10 : 11,
+        formatter: config.axisLabel
       }
     },
     yAxis: {
       type: 'category',
-      data: modelLabels,
+      data: labels,
       inverse: true,
       axisLine: { show: false },
       axisTick: { show: false },
@@ -389,19 +462,19 @@ function renderRankingBarChart(containerId, evaluations, options) {
         interval: 0,
         fontSize: isNarrow ? 9 : 10,
         lineHeight: isNarrow ? 11 : 12,
-        width: isNarrow ? 170 : 180,
+        width: isNarrow ? 170 : 190,
         overflow: 'break',
         formatter: (value) => formatChartModelLabel(value)
       }
     },
     series: [{
-      name: yAxisName,
+      name: config.tooltipLabel,
       type: 'bar',
-      data: metricValues,
+      data: values,
       itemStyle: {
         color: new echarts.graphic.LinearGradient(1, 0, 0, 0, [
-          { offset: 0, color: gradientColors[0] },
-          { offset: 1, color: gradientColors[1] }
+          { offset: 0, color: config.gradient[0] },
+          { offset: 1, color: config.gradient[1] }
         ]),
         borderRadius: [0, 6, 6, 0]
       },
@@ -412,56 +485,197 @@ function renderRankingBarChart(containerId, evaluations, options) {
         color: '#64748b',
         fontFamily: 'system-ui, -apple-system, sans-serif',
         fontSize: isNarrow ? 9 : 10,
-        formatter: (params) => Number(params.value).toFixed(1)
+        formatter: (params) => config.labelText(Number(params.value))
       },
-      emphasis: { itemStyle: { color: hoverColor } }
+      emphasis: { itemStyle: { color: config.hoverColor } }
     }]
   };
 
   chart.setOption(option, true);
   chartEl._relayout = () => {
     if (isNarrowChart(chartEl, 450) !== isNarrow) {
-      renderRankingBarChart(containerId, evaluations, options);
+      renderModelComparisonChart(evaluations, metric);
     }
   };
   chart.off('click');
-  chart.on('click', function (params) {
-    const rawEval = sorted[params.dataIndex]?.raw;
-    if (rawEval && rawEval.eval_id) {
-      window.location.href = `./trace.html?eval_id=${encodeURIComponent(rawEval.eval_id)}`;
+}
+
+function renderReasoningComparisonChart(evaluations) {
+  const chartEl = document.getElementById('chart-model-reasoning');
+  const chart = getOrCreateChart(chartEl);
+  if (!chart) return;
+  const legendEl = document.getElementById('chart-reasoning-legend');
+
+  const grouped = new Map();
+  evaluations.map(extractEvalMetrics).forEach(m => {
+    const model = m.baseModel || m.modelName;
+    if (!grouped.has(model)) grouped.set(model, new Map());
+    const levels = grouped.get(model);
+    if (!levels.has(m.reasoning)) levels.set(m.reasoning, { total: 0, count: 0 });
+    const entry = levels.get(m.reasoning);
+    entry.total += m.intelligence;
+    entry.count += 1;
+  });
+
+  const rows = Array.from(grouped, ([name, levelsMap]) => {
+    const levels = Array.from(levelsMap, ([reasoning, stats]) => ({
+      reasoning,
+      score: stats.total / stats.count
+    })).sort((a, b) => a.score - b.score);
+    return {
+      name,
+      levels,
+      maxScore: Math.max(...levels.map(level => level.score))
+    };
+  }).sort((a, b) => b.maxScore - a.maxScore || a.name.localeCompare(b.name, undefined, { numeric: true }));
+
+  const isNarrow = isNarrowChart(chartEl, 450);
+  const maxLevels = Math.max(0, ...rows.map(row => row.levels.length));
+  const reasoningLabels = [...new Set(rows.flatMap(row => row.levels.map(level => level.reasoning)))]
+    .sort((a, b) => {
+      const aIndex = REASONING_STYLES.findIndex(style => style.label === getReasoningGroup(a));
+      const bIndex = REASONING_STYLES.findIndex(style => style.label === getReasoningGroup(b));
+      return aIndex - bIndex || a.localeCompare(b);
+    });
+
+  const series = Array.from({ length: maxLevels }, (_, rank) => ({
+    name: `Reasoning rank ${rank + 1}`,
+    type: 'bar',
+    stack: 'reasoning',
+    barWidth: isNarrow ? 14 : 16,
+    data: rows.map(row => {
+      const level = row.levels[rank];
+      if (!level) return 0;
+      const previousScore = rank === 0 ? 0 : row.levels[rank - 1].score;
+      return {
+        value: Number((level.score - previousScore).toFixed(1)),
+        itemStyle: { color: getReasoningStyle(level.reasoning).color },
+        reasoning: level.reasoning,
+        score: level.score
+      };
+    }),
+    label: {
+      show: true,
+      position: 'right',
+      color: '#64748b',
+      fontFamily: 'system-ui, -apple-system, sans-serif',
+      fontSize: isNarrow ? 9 : 10,
+      formatter: (params) => {
+        const row = rows[params.dataIndex];
+        if (row.levels.length - 1 !== rank) return '';
+        return `${row.maxScore.toFixed(1)}%`;
+      }
     }
-  });
-}
+  }));
 
-function renderModelSpeedChart(evaluations, includeFrontier = false) {
-  renderRankingBarChart('chart-model-speed', evaluations, {
-    metricKey: 'taskSpeed',
-    yAxisName: 'Task Speed',
-    gradientColors: ['#ea580c', '#fb923c'],
-    hoverColor: '#c2410c',
-    filterFn: m => includeFrontier || !isFrontierModel(m)
-  });
-}
+  const option = {
+    backgroundColor: 'transparent',
+    tooltip: {
+      trigger: 'axis',
+      confine: true,
+      backgroundColor: 'rgba(255, 255, 255, 0.96)',
+      borderColor: '#e2e8f0',
+      shadowColor: 'rgba(0, 0, 0, 0.08)',
+      shadowBlur: 12,
+      textStyle: { color: '#0f172a', fontFamily: 'system-ui, -apple-system, sans-serif' },
+      formatter: (params) => {
+        const row = rows[params[0].dataIndex];
+        const levelRows = row.levels.map((level, index) => {
+          const previousScore = index === 0 ? 0 : row.levels[index - 1].score;
+          const delta = level.score - previousScore;
+          const deltaText = index === 0 ? '' : ` (+${delta.toFixed(1)})`;
+          return `
+            <div class="model-tip-row">
+              <span class="model-tip-key">
+                <span class="legend-dot" style="display:inline-block; background:${getReasoningStyle(level.reasoning).color}; margin-right:6px;"></span>
+                ${escapeHtml(level.reasoning)}
+              </span>
+              <span class="model-tip-leader"></span>
+              <span class="model-tip-value">${level.score.toFixed(1)}%${deltaText}</span>
+            </div>
+          `;
+        }).join('');
+        return `
+          <div class="model-tip">
+            <div class="model-tip-name">${escapeHtml(row.name)}</div>
+            ${levelRows}
+          </div>
+        `;
+      }
+    },
+    grid: { left: 4, right: 52, top: 10, bottom: 34, containLabel: true },
+    xAxis: {
+      type: 'value',
+      name: 'Intelligence',
+      min: 0,
+      max: 100,
+      splitNumber: 4,
+      nameLocation: 'middle',
+      nameGap: 26,
+      nameTextStyle: {
+        color: '#94a3b8',
+        fontFamily: 'system-ui, -apple-system, sans-serif',
+        fontSize: isNarrow ? 11 : 12
+      },
+      axisLine: { show: false },
+      axisTick: { show: false },
+      splitLine: { lineStyle: { color: '#f1f5f9' } },
+      axisLabel: {
+        color: '#94a3b8',
+        fontFamily: 'system-ui, -apple-system, sans-serif',
+        fontSize: isNarrow ? 10 : 11,
+        formatter: '{value}%'
+      }
+    },
+    yAxis: {
+      type: 'category',
+      data: rows.map(row => row.name),
+      inverse: true,
+      axisLine: { show: false },
+      axisTick: { show: false },
+      axisLabel: {
+        color: '#64748b',
+        fontFamily: 'system-ui, -apple-system, sans-serif',
+        interval: 0,
+        fontSize: isNarrow ? 9 : 10,
+        lineHeight: isNarrow ? 11 : 12,
+        width: isNarrow ? 170 : 190,
+        overflow: 'break',
+        formatter: (value) => formatChartModelLabel(value)
+      }
+    },
+    series
+  };
 
-function renderModelDensityChart(evaluations) {
-  renderRankingBarChart('chart-model-density', evaluations, {
-    metricKey: 'intelligenceDensity',
-    yAxisName: 'Intelligence Density',
-    gradientColors: ['#059669', '#34d399'],
-    hoverColor: '#047857',
-    filterFn: m => m.runMemGb > 0
-  });
+  chart.setOption(option, true);
+
+  if (legendEl) {
+    legendEl.innerHTML = reasoningLabels.map(reasoning => `
+      <span class="legend-chip">
+        <span class="legend-dot" style="background:${getReasoningStyle(reasoning).color};"></span>
+        <span>${escapeHtml(reasoning)}</span>
+      </span>
+    `).join('');
+  }
+
+  chartEl._relayout = () => {
+    if (isNarrowChart(chartEl, 450) !== isNarrow) {
+      renderReasoningComparisonChart(evaluations);
+    }
+  };
+  chart.off('click');
 }
 
 /**
- * Renders 2 pie / donut charts comparing pi, opencode cli and freehand:
- * 1. Problem Solving: Total Tasks Completed with full score
- * 2. Execution Speed: Total Execution Time Taken (in minutes/hours)
+ * Renders harness comparison charts:
+ * 1. Average intelligence per harness across all models
+ * 2. Total wall-clock time and weighted token usage per harness
  */
-function renderHarnessPieCharts(evaluations) {
+function renderHarnessCharts(evaluations) {
   const harnessStats = {};
 
   evaluations.forEach(e => {
+    const metrics = extractEvalMetrics(e);
     let rawHarness = (e.harness || '').trim();
     let normHarness = rawHarness;
     const lower = rawHarness.toLowerCase();
@@ -478,30 +692,28 @@ function renderHarnessPieCharts(evaluations) {
     if (!harnessStats[normHarness]) {
       harnessStats[normHarness] = {
         name: normHarness,
-        tasksCompleted: 0,
+        intelligenceTotal: 0,
+        evalCount: 0,
         totalTimeSec: 0,
-        evalCount: 0
+        weightedTokens: 0
       };
     }
 
     harnessStats[normHarness].evalCount += 1;
+    harnessStats[normHarness].intelligenceTotal += Number(e.intelligence || 0);
     harnessStats[normHarness].totalTimeSec += Number(e.wall_time_sec || 0);
-
-    const tests = Object.values(e.test_results || {});
-    tests.forEach(t => {
-      const earned = Number(t.earned_score || 0);
-      const max = Number(t.max_score || 0);
-
-      if (max > 0 && earned >= max) {
-        harnessStats[normHarness].tasksCompleted += 1;
-      }
-    });
+    harnessStats[normHarness].weightedTokens += metrics.tokensOut + metrics.tokensIn * 0.1;
   });
 
-  const harnessList = Object.values(harnessStats);
+  const harnessList = Object.values(harnessStats)
+    .map(h => ({
+      ...h,
+      intelligence: h.evalCount > 0 ? h.intelligenceTotal / h.evalCount : 0
+    }))
+    .sort((a, b) => b.intelligence - a.intelligence || a.name.localeCompare(b.name));
   if (harnessList.length === 0) return;
 
-  const isNarrow = isNarrowChart(document.getElementById('chart-harness-tasks'), 450);
+  const isNarrow = isNarrowChart(document.getElementById('chart-harness-intelligence'), 450);
 
   // Distinct branded colors for harnesses
   const harnessColors = {
@@ -514,197 +726,225 @@ function renderHarnessPieCharts(evaluations) {
     return harnessColors[harnessName] || stringToColor(harnessName);
   }
 
-  // 1. Tasks Completed Pie Chart
-  const tasksChartEl = document.getElementById('chart-harness-tasks');
-  const tasksChart = getOrCreateChart(tasksChartEl);
-  if (tasksChart) {
-    const tasksData = harnessList.map(h => ({
-      name: h.name,
-      value: h.tasksCompleted,
-      itemStyle: { color: getColor(h.name) }
-    }));
-
-    const totalTasks = tasksData.reduce((sum, d) => sum + d.value, 0);
-
-    const tasksOption = {
+  // 1. Average Intelligence by Harness Bar Chart
+  const intelligenceChartEl = document.getElementById('chart-harness-intelligence');
+  const intelligenceChart = getOrCreateChart(intelligenceChartEl);
+  if (intelligenceChart) {
+    const intelligenceOption = {
       backgroundColor: 'transparent',
       tooltip: {
-        trigger: 'item',
+        trigger: 'axis',
+        confine: true,
         backgroundColor: 'rgba(255, 255, 255, 0.96)',
         borderColor: '#e2e8f0',
         shadowBlur: 12,
         shadowColor: 'rgba(0, 0, 0, 0.08)',
         textStyle: { color: '#0f172a', fontFamily: 'system-ui, -apple-system, sans-serif' },
         formatter: (params) => {
-          const pct = totalTasks > 0 ? ((params.value / totalTasks) * 100).toFixed(1) : '0.0';
+          const harness = harnessList[params[0].dataIndex];
           return `
-            <div style="font-weight:600; color:#0f172a; margin-bottom:4px;">${escapeHtml(params.name)}</div>
-            <div style="font-size:0.85rem; color:#64748b;">
-              Tasks Completed: <strong style="color:#0f172a;">${params.value}</strong> (${pct}%)
+            <div class="model-tip">
+              <div class="model-tip-name">${escapeHtml(harness.name)}</div>
+              <div class="model-tip-row">
+                <span class="model-tip-key">Average Intelligence</span>
+                <span class="model-tip-leader"></span>
+                <span class="model-tip-value">${harness.intelligence.toFixed(1)}%</span>
+              </div>
+              <div class="model-tip-row">
+                <span class="model-tip-key">Runs</span>
+                <span class="model-tip-leader"></span>
+                <span class="model-tip-value">${harness.evalCount}</span>
+              </div>
             </div>
           `;
         }
       },
-      legend: isNarrow ? {
-        show: true,
-        bottom: 4,
-        left: 'center',
-        orient: 'horizontal',
-        icon: 'circle',
-        itemWidth: 9,
-        itemHeight: 9,
-        itemGap: 18,
+      grid: { left: 4, right: 4, top: 10, bottom: 6, containLabel: true },
+      xAxis: {
+        type: 'category',
         data: harnessList.map(h => h.name),
-        formatter: (name) => {
-          const item = tasksData.find(d => d.name === name);
-          return `${name} (${item ? item.value : 0})`;
-        },
-        textStyle: {
+        axisLine: { lineStyle: { color: '#cbd5e1' } },
+        axisTick: { show: false },
+        axisLabel: {
           color: '#64748b',
           fontFamily: 'system-ui, -apple-system, sans-serif',
-          fontSize: 11
+          interval: 0,
+          fontSize: isNarrow ? 9 : 11
         }
-      } : undefined,
-      series: [
-        {
-          name: 'Tasks Completed',
-          type: 'pie',
-          radius: isNarrow ? ['40%', '64%'] : ['45%', '72%'],
-          center: isNarrow ? ['50%', '44%'] : ['50%', '50%'],
-          avoidLabelOverlap: true,
-          itemStyle: {
-            borderRadius: 8,
-            borderColor: '#ffffff',
-            borderWidth: 2
-          },
-          label: {
-            show: !isNarrow,
-            formatter: '{b}\n{c} ({d}%)',
-            fontFamily: 'system-ui, -apple-system, sans-serif',
-            fontSize: 12,
-            fontWeight: 500,
-            color: '#334155'
-          },
-          labelLine: { show: !isNarrow },
-          emphasis: {
-            scale: true,
-            scaleSize: 8,
-            label: {
-              show: !isNarrow,
-              fontSize: 14,
-              fontWeight: 700
-            }
-          },
-          data: tasksData
+      },
+      yAxis: {
+        type: 'value',
+        min: 0,
+        max: 100,
+        splitNumber: 4,
+        axisLine: { show: false },
+        axisTick: { show: false },
+        splitLine: { lineStyle: { color: '#f1f5f9' } },
+        axisLabel: {
+          color: '#94a3b8',
+          fontFamily: 'system-ui, -apple-system, sans-serif',
+          fontSize: isNarrow ? 9 : 10,
+          formatter: '{value}%'
         }
-      ]
+      },
+      series: [{
+        name: 'Average Intelligence',
+        type: 'bar',
+        barWidth: isNarrow ? 18 : 22,
+        data: harnessList.map(h => ({
+          value: Number(h.intelligence.toFixed(1)),
+          itemStyle: { color: getColor(h.name) }
+        })),
+        itemStyle: { borderRadius: [6, 6, 0, 0] },
+        label: {
+          show: true,
+          position: 'top',
+          color: '#64748b',
+          fontFamily: 'system-ui, -apple-system, sans-serif',
+          fontSize: isNarrow ? 9 : 10,
+          formatter: (params) => `${Number(params.value).toFixed(1)}%`
+        }
+      }]
     };
 
-    tasksChart.setOption(tasksOption, true);
+    intelligenceChart.setOption(intelligenceOption, true);
   }
 
-  // 2. Total Time Taken Pie Chart
-  const timeChartEl = document.getElementById('chart-harness-time');
-  const timeChart = getOrCreateChart(timeChartEl);
-  if (timeChart) {
-    const timeData = harnessList.map(h => {
-      const mins = Math.round(h.totalTimeSec / 60);
-      const hours = (h.totalTimeSec / 3600).toFixed(1);
-      return {
-        name: h.name,
-        value: mins,
-        hours: hours,
-        itemStyle: { color: getColor(h.name) }
-      };
-    });
-
-    const totalMins = timeData.reduce((sum, d) => sum + d.value, 0);
-
-    const timeOption = {
+  // 2. Total Wall Time and Tokens by Harness Bar Chart
+  const usageChartEl = document.getElementById('chart-harness-usage');
+  const usageChart = getOrCreateChart(usageChartEl);
+  if (usageChart) {
+    const usageOption = {
       backgroundColor: 'transparent',
       tooltip: {
-        trigger: 'item',
+        trigger: 'axis',
+        confine: true,
         backgroundColor: 'rgba(255, 255, 255, 0.96)',
         borderColor: '#e2e8f0',
         shadowBlur: 12,
         shadowColor: 'rgba(0, 0, 0, 0.08)',
         textStyle: { color: '#0f172a', fontFamily: 'system-ui, -apple-system, sans-serif' },
         formatter: (params) => {
-          const pct = totalMins > 0 ? ((params.value / totalMins) * 100).toFixed(1) : '0.0';
-          const hrs = params.data.hours || (params.value / 60).toFixed(1);
+          const harness = harnessList[params[0].dataIndex];
+          const hours = (harness.totalTimeSec / 3600).toFixed(1);
+          const minutes = Math.round(harness.totalTimeSec / 60).toLocaleString();
           return `
-            <div style="font-weight:600; color:#0f172a; margin-bottom:4px;">${escapeHtml(params.name)}</div>
-            <div style="font-size:0.85rem; color:#64748b;">
-              Total Time: <strong style="color:#0f172a;">${params.value.toLocaleString()} min</strong> (~${hrs} hrs) (${pct}%)
+            <div class="model-tip">
+              <div class="model-tip-name">${escapeHtml(harness.name)}</div>
+              <div class="model-tip-row">
+                <span class="model-tip-key">Wall time</span>
+                <span class="model-tip-leader"></span>
+                <span class="model-tip-value">${hours} hr (${minutes} min)</span>
+              </div>
+              <div class="model-tip-row">
+                <span class="model-tip-key">Weighted tokens</span>
+                <span class="model-tip-leader"></span>
+                <span class="model-tip-value">${(harness.weightedTokens / 1e6).toFixed(1)}M</span>
+              </div>
             </div>
           `;
         }
       },
-      legend: isNarrow ? {
+      legend: {
         show: true,
-        bottom: 4,
+        top: 0,
         left: 'center',
-        orient: 'horizontal',
-        icon: 'circle',
-        itemWidth: 9,
-        itemHeight: 9,
-        itemGap: 18,
-        data: harnessList.map(h => h.name),
-        formatter: (name) => {
-          const item = timeData.find(d => d.name === name);
-          return `${name} (${item ? item.value.toLocaleString() : 0} min)`;
-        },
+        icon: 'roundRect',
+        itemWidth: 10,
+        itemHeight: 10,
         textStyle: {
           color: '#64748b',
           fontFamily: 'system-ui, -apple-system, sans-serif',
           fontSize: 11
+        },
+        data: ['Wall time (hr)', 'Weighted tokens']
+      },
+      grid: { left: 4, right: 4, top: 36, bottom: 6, containLabel: true },
+      xAxis: {
+        type: 'category',
+        data: harnessList.map(h => h.name),
+        axisLine: { lineStyle: { color: '#cbd5e1' } },
+        axisTick: { show: false },
+        axisLabel: {
+          color: '#64748b',
+          fontFamily: 'system-ui, -apple-system, sans-serif',
+          interval: 0,
+          fontSize: isNarrow ? 9 : 11
         }
-      } : undefined,
+      },
+      yAxis: [
+        {
+          type: 'value',
+          splitNumber: 4,
+          axisLine: { show: false },
+          axisTick: { show: false },
+          splitLine: { lineStyle: { color: '#f1f5f9' } },
+          axisLabel: {
+            color: '#94a3b8',
+            fontFamily: 'system-ui, -apple-system, sans-serif',
+            fontSize: isNarrow ? 9 : 10,
+            formatter: '{value}h'
+          }
+        },
+        {
+          type: 'value',
+          splitNumber: 4,
+          axisLine: { show: false },
+          axisTick: { show: false },
+          splitLine: { show: false },
+          axisLabel: {
+            color: '#94a3b8',
+            fontFamily: 'system-ui, -apple-system, sans-serif',
+            fontSize: isNarrow ? 9 : 10,
+            formatter: '{value}M'
+          }
+        }
+      ],
       series: [
         {
-          name: 'Total Time Taken',
-          type: 'pie',
-          radius: isNarrow ? ['40%', '64%'] : ['45%', '72%'],
-          center: isNarrow ? ['50%', '44%'] : ['50%', '50%'],
-          avoidLabelOverlap: true,
-          itemStyle: {
-            borderRadius: 8,
-            borderColor: '#ffffff',
-            borderWidth: 2
-          },
+          name: 'Wall time (hr)',
+          type: 'bar',
+          barWidth: isNarrow ? 12 : 18,
+          data: harnessList.map(h => Number((h.totalTimeSec / 3600).toFixed(2))),
+          itemStyle: { color: '#ea580c', borderRadius: [6, 6, 0, 0] },
           label: {
-            show: !isNarrow,
-            formatter: (params) => `${params.name}\n${params.value} min (${params.percent}%)`,
+            show: true,
+            position: 'top',
+            color: '#64748b',
             fontFamily: 'system-ui, -apple-system, sans-serif',
-            fontSize: 12,
-            fontWeight: 500,
-            color: '#334155'
-          },
-          labelLine: { show: !isNarrow },
-          emphasis: {
-            scale: true,
-            scaleSize: 8,
-            label: {
-              show: !isNarrow,
-              fontSize: 14,
-              fontWeight: 700
-            }
-          },
-          data: timeData
+            fontSize: isNarrow ? 8 : 9,
+            formatter: (params) => `${Number(params.value).toFixed(1)}h`
+          }
+        },
+        {
+          name: 'Weighted tokens',
+          type: 'bar',
+          yAxisIndex: 1,
+          barWidth: isNarrow ? 12 : 18,
+          data: harnessList.map(h => Number((h.weightedTokens / 1e6).toFixed(1))),
+          itemStyle: { color: '#0284c7', borderRadius: [6, 6, 0, 0] },
+          label: {
+            show: true,
+            position: 'top',
+            color: '#64748b',
+            fontFamily: 'system-ui, -apple-system, sans-serif',
+            fontSize: isNarrow ? 8 : 9,
+            formatter: (params) => `${Number(params.value).toFixed(1)}M`
+          }
         }
       ]
     };
 
-    timeChart.setOption(timeOption, true);
+    usageChart.setOption(usageOption, true);
   }
 
-  const relayoutPie = () => {
-    if (isNarrowChart(tasksChartEl, 450) !== isNarrow) {
-      renderHarnessPieCharts(evaluations);
+  const relayoutHarnessCharts = () => {
+    if (isNarrowChart(intelligenceChartEl, 450) !== isNarrow) {
+      renderHarnessCharts(evaluations);
     }
   };
-  if (tasksChartEl) tasksChartEl._relayout = relayoutPie;
-  if (timeChartEl) timeChartEl._relayout = relayoutPie;
+  if (intelligenceChartEl) intelligenceChartEl._relayout = relayoutHarnessCharts;
+  if (usageChartEl) usageChartEl._relayout = relayoutHarnessCharts;
 }
 
 /**
@@ -785,7 +1025,7 @@ const REASONING_STYLES = [
   { label: 'None', color: '#2563eb' },
   { label: 'Low', color: '#16a34a' },
   { label: 'Medium', color: '#eab308' },
-  { label: 'High / xhigh', color: '#dc2626' },
+  { label: 'High / xhigh', color: '#f97316' },
   { label: 'Other', color: '#64748b' }
 ];
 
@@ -798,22 +1038,11 @@ function getReasoningGroup(reasoning) {
   return REASONING_STYLES[4].label;
 }
 
-function getDistinctGroupColor(groupName, index, colorMode) {
-  if (colorMode === 'reasoning') {
-    const style = REASONING_STYLES.find(s => s.label === groupName);
-    if (style) return style.color;
-  }
+function getReasoningStyle(reasoning) {
+  return REASONING_STYLES.find(style => style.label === getReasoningGroup(reasoning)) || REASONING_STYLES[REASONING_STYLES.length - 1];
+}
 
-  if (colorMode === 'harness') {
-    const harnessColors = {
-      'pi': '#f97316',
-      'opencode cli': '#0284c7',
-      'freehand': '#7c3aed'
-    };
-    const key = (groupName || '').toLowerCase().trim();
-    if (harnessColors[key]) return harnessColors[key];
-  }
-
+function getDistinctColor(index) {
   if (index < DISTINCT_PALETTE.length) {
     return DISTINCT_PALETTE[index];
   }
@@ -847,19 +1076,6 @@ function getScatterAxisMax(value) {
   return Math.ceil(value / step) * step;
 }
 
-// Pseudo-log (symlog) scale: linear near zero, logarithmic past the threshold.
-// It keeps fast runs readable without squeezing the slow end as hard as log.
-const PSEUDO_LOG_LINEAR_MIN = 50;
-const PSEUDO_LOG_TICKS = [10, 30, 100, 300, 1000, 3000];
-
-function pseudoLog(value) {
-  return Math.sign(value) * Math.log10(1 + Math.abs(value) / PSEUDO_LOG_LINEAR_MIN);
-}
-
-function pseudoLogInverse(value) {
-  return Math.sign(value) * PSEUDO_LOG_LINEAR_MIN * (10 ** Math.abs(value) - 1);
-}
-
 const CLOSED_WEIGHT_PATH = 'M15.26 0 A6.18 6.18 0 0 1 24 8.74 L20.74 12 L24 15.26 A6.18 6.18 0 0 1 15.26 24 L12 20.74 L8.74 24 A6.18 6.18 0 0 1 0 15.26 L3.26 12 L0 8.74 A6.18 6.18 0 0 1 8.74 0 L12 3.26 Z';
 const CLOSED_WEIGHT_SYMBOL = `path://${CLOSED_WEIGHT_PATH}`;
 const CLOSED_WEIGHT_LEGEND_PATH = 'M15.36 0 A6.11 6.11 0 0 1 24 8.64 L20.64 12 L24 15.36 A6.11 6.11 0 0 1 15.36 24 L12 20.64 L8.64 24 A6.11 6.11 0 0 1 0 15.36 L3.36 12 L0 8.64 A6.11 6.11 0 0 1 8.64 0 L12 3.36 Z';
@@ -873,13 +1089,13 @@ function isFrontierModel(metric) {
 }
 
 /**
- * Collapse runs into one point per model + harness, averaging the runtime
- * metrics so repeated runs do not crowd the scatter plot.
+ * Collapse runs into one point per model + reasoning effort, averaging across
+ * harnesses and repeated runs so the scatter plot stays readable.
  */
 function averageMetricsByConfig(metrics) {
   const groups = new Map();
   metrics.forEach(m => {
-    const key = `${m.modelName}\u0000${m.harnessName}`;
+    const key = `${m.baseModel}\u0000${m.reasoning}`;
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(m);
   });
@@ -888,11 +1104,13 @@ function averageMetricsByConfig(metrics) {
     const avg = (getter) => runs.reduce((sum, m) => sum + (Number(getter(m)) || 0), 0) / runs.length;
     const first = runs[0];
     const costs = runs.map(m => m.costUsd).filter(cost => cost !== null);
+    const harnesses = [...new Set(runs.map(m => m.harnessName).filter(Boolean))];
 
     const runDetails = runs
       .filter(m => m.evalId)
       .map(m => ({
         eval_id: m.evalId,
+        harness: m.harnessName,
         benchmark_date: m.raw?.benchmark_date || '',
         intelligence: m.intelligence,
         task_speed: m.taskSpeed
@@ -900,6 +1118,7 @@ function averageMetricsByConfig(metrics) {
 
     const raw = {
       ...first.raw,
+      harness: harnesses.join(', '),
       intelligence: avg(m => m.intelligence),
       wall_time_sec: avg(m => m.totalTimeSec),
       memory_gb: avg(m => m.runMemGb),
@@ -921,7 +1140,7 @@ function averageMetricsByConfig(metrics) {
   });
 }
 
-function renderTopScatterChart(evaluations, viewMode = 'time', colorMode = 'base_model', weightsMode = 'open', aggregateMode = 'average') {
+function renderTopScatterChart(evaluations, viewMode = 'time', weightsMode = 'open', aggregateMode = 'average') {
   const chartEl = document.getElementById('chart-top-scatter');
   const chart = getOrCreateChart(chartEl);
   if (!chart) return;
@@ -931,16 +1150,17 @@ function renderTopScatterChart(evaluations, viewMode = 'time', colorMode = 'base
   const DIMMED_OPACITY = 0.15;
 
   // 1. Prepare raw data points. Each plotted point is either a single run or
-  // the average of every run for a model + harness. The axis domain is derived
+  // the average of every run for a model + reasoning effort. The axis domain is derived
   // from the plotted points so switching the weight filter never rescales it.
   const allMetrics = evaluations.map(extractEvalMetrics);
   const plottedMetrics = aggregateMode === 'average' ? averageMetricsByConfig(allMetrics) : allMetrics;
   const isTimeView = viewMode === 'time';
   const timeMax = Math.max(0, ...plottedMetrics.map(m => m.timeMin));
+  const timeMin = plottedMetrics.length > 0 ? Math.min(...plottedMetrics.map(m => m.timeMin)) : 0;
   const memoryMax = Math.max(0, ...plottedMetrics.filter(m => m.runMemGb > 0).map(m => m.runMemGb));
   const xMax = getScatterAxisMax(memoryMax);
-  const timeAxisMax = pseudoLog(getScatterAxisMax(timeMax));
-  const timeTicks = PSEUDO_LOG_TICKS.map(pseudoLog).filter(t => t <= timeAxisMax);
+  const timeAxisMin = Math.max(0, Math.floor((timeMin * 0.9) / 10) * 10);
+  const timeAxisMax = getScatterAxisMax(timeMax);
 
   const rawPoints = [];
   plottedMetrics.forEach((m, idx) => {
@@ -949,7 +1169,7 @@ function renderTopScatterChart(evaluations, viewMode = 'time', colorMode = 'base
     if (viewMode === 'size' && isClosedWeight) return;
 
     const yVal = m.intelligence;
-    const xVal = isTimeView ? pseudoLog(m.timeMin) : m.runMemGb;
+    const xVal = isTimeView ? m.timeMin : m.runMemGb;
     if (xVal !== undefined && yVal !== undefined) {
       rawPoints.push({
         id: idx,
@@ -957,8 +1177,6 @@ function renderTopScatterChart(evaluations, viewMode = 'time', colorMode = 'base
         y: yVal,
         name: m.modelName,
         baseModel: m.baseModel,
-        harnessName: m.harnessName,
-        reasoning: m.reasoning,
         isClosedWeight,
         dimmed: !isSelected,
         rawEval: m.raw
@@ -966,25 +1184,14 @@ function renderTopScatterChart(evaluations, viewMode = 'time', colorMode = 'base
     }
   });
 
-  // 2. Group points dynamically by colorMode (base_model, harness, or reasoning)
+  // 2. Group points by base model.
   const groupsMap = new Map();
   const activeGroupKeys = new Set();
   const groupWeights = new Map();
   rawPoints.forEach(p => {
-    let groupKey;
-    if (colorMode === 'harness') {
-      groupKey = p.harnessName || 'Unknown';
-    } else if (colorMode === 'reasoning') {
-      groupKey = getReasoningGroup(p.reasoning);
-    } else {
-      groupKey = p.baseModel || 'Unknown';
-    }
-    groupKey = groupKey.trim();
-
-    if (colorMode === 'base_model') {
-      if (groupKey.startsWith('Nvidia-') || /^nvidia-/i.test(groupKey)) {
-        groupKey = groupKey.replace(/^nvidia-/i, '');
-      }
+    let groupKey = (p.baseModel || 'Unknown').trim();
+    if (groupKey.startsWith('Nvidia-') || /^nvidia-/i.test(groupKey)) {
+      groupKey = groupKey.replace(/^nvidia-/i, '');
     }
 
     if (!p.dimmed) activeGroupKeys.add(groupKey);
@@ -1010,12 +1217,9 @@ function renderTopScatterChart(evaluations, viewMode = 'time', colorMode = 'base
     });
   });
 
-  const sortedGroupKeys = Array.from(groupsMap.keys()).sort((a, b) => {
-    if (colorMode === 'reasoning') {
-      return REASONING_STYLES.findIndex(s => s.label === a) - REASONING_STYLES.findIndex(s => s.label === b);
-    }
-    return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
-  });
+  const sortedGroupKeys = Array.from(groupsMap.keys()).sort((a, b) =>
+    a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' })
+  );
   const legendGroupKeys = sortedGroupKeys.filter(key => activeGroupKeys.has(key));
   const isClosedOnlyGroup = (name) => {
     const weights = groupWeights.get(name) || { open: false, closed: false };
@@ -1028,7 +1232,7 @@ function renderTopScatterChart(evaluations, viewMode = 'time', colorMode = 'base
 
   // 3. Build series configuration for each group with distinct colors
   const series = sortedGroupKeys.map((groupName, idx) => {
-    const color = getDistinctGroupColor(groupName, idx, colorMode);
+    const color = getDistinctColor(idx);
     const shadow = hexToRgba(color, 0.35);
     const data = groupsMap.get(groupName);
     const weights = groupWeights.get(groupName) || { open: false, closed: false };
@@ -1084,7 +1288,7 @@ function renderTopScatterChart(evaluations, viewMode = 'time', colorMode = 'base
     z: 1
   };
 
-  const xAxisName = isTimeView ? 'Total Completion Time (min, pseudo-log scale)' : 'Memory with 4x Full Length KV Cache (GB)';
+  const xAxisName = isTimeView ? 'Total Completion Time (min)' : 'Memory with 4x Full Length KV Cache (GB)';
   const isEmpty = rawPoints.length === 0;
 
   const option = {
@@ -1136,7 +1340,7 @@ function renderTopScatterChart(evaluations, viewMode = 'time', colorMode = 'base
     xAxis: {
       type: 'value',
       name: xAxisName,
-      min: 0,
+      min: isTimeView ? timeAxisMin : 0,
       max: isTimeView ? timeAxisMax : xMax,
       nameLocation: 'middle',
       nameGap: isNarrow ? 30 : 32,
@@ -1146,11 +1350,7 @@ function renderTopScatterChart(evaluations, viewMode = 'time', colorMode = 'base
       axisLabel: {
         color: '#64748b',
         fontFamily: 'system-ui, -apple-system, sans-serif',
-        fontSize: isNarrow ? 11 : 12,
-        ...(isTimeView ? {
-          customValues: timeTicks,
-          formatter: (value) => Math.round(pseudoLogInverse(value))
-        } : {})
+        fontSize: isNarrow ? 11 : 12
       }
     },
     yAxis: {
@@ -1179,7 +1379,7 @@ function renderTopScatterChart(evaluations, viewMode = 'time', colorMode = 'base
     legendEl.hidden = !isNarrow || isEmpty;
     legendEl.innerHTML = isNarrow ? legendGroupKeys.map(name => {
       const idx = sortedGroupKeys.indexOf(name);
-      const color = getDistinctGroupColor(name, idx, colorMode);
+      const color = getDistinctColor(idx);
       const isClosedOnly = isClosedOnlyGroup(name);
       const marker = isClosedOnly
         ? `<svg class="legend-x" viewBox="0 0 24 24" aria-hidden="true" style="color:${color};"><path d="${CLOSED_WEIGHT_LEGEND_PATH}" fill="currentColor"/></svg>`
@@ -1200,7 +1400,7 @@ function renderTopScatterChart(evaluations, viewMode = 'time', colorMode = 'base
 
   chartEl._relayout = () => {
     if (isNarrowChart(chartEl) !== isNarrow) {
-      renderTopScatterChart(evaluations, viewMode, colorMode, weightsMode, aggregateMode);
+      renderTopScatterChart(evaluations, viewMode, weightsMode, aggregateMode);
     }
   };
 
@@ -1313,13 +1513,16 @@ function renderTopScatterChart(evaluations, viewMode = 'time', colorMode = 'base
 function renderLeaderboard(models) {
   const tbody = document.getElementById('leaderboard-body');
   const searchInput = document.getElementById('model-search');
+  const showMoreButton = document.getElementById('leaderboard-show-more');
   const headers = document.querySelectorAll('th.sortable-header');
   if (!tbody) return;
 
   let currentSortKey = 'intelligence';
   let currentSortOrder = 'desc';
+  let visibleCount = 10;
 
-  function updateTable() {
+  function updateTable(resetLimit = false) {
+    if (resetLimit) visibleCount = 10;
     const filterText = searchInput ? searchInput.value.trim().toLowerCase() : '';
 
     const filtered = models.filter(m =>
@@ -1365,12 +1568,13 @@ function renderLeaderboard(models) {
           </td>
         </tr>
       `;
+      if (showMoreButton) showMoreButton.hidden = true;
       return;
     }
 
     const cls = (key) => key === currentSortKey ? 'sort-active' : '';
 
-    tbody.innerHTML = filtered.map(m => {
+    tbody.innerHTML = filtered.slice(0, visibleCount).map(m => {
       const evalId = m.eval_id || '';
       const traceHref = evalId ? `./trace.html?eval_id=${encodeURIComponent(evalId)}` : './trace.html';
       const memoryDisplay = m.memory_gb > 0 ? `${Math.round(m.memory_gb)} GB` : 'Cloud';
@@ -1393,6 +1597,8 @@ function renderLeaderboard(models) {
         </tr>
       `;
     }).join('');
+
+    if (showMoreButton) showMoreButton.hidden = filtered.length <= visibleCount;
   }
 
   headers.forEach(th => {
@@ -1405,15 +1611,22 @@ function renderLeaderboard(models) {
         currentSortKey = key;
         currentSortOrder = ['name', 'harness_name', 'reasoning'].includes(key) ? 'asc' : 'desc';
       }
-      updateTable();
+      updateTable(true);
     });
   });
 
   if (searchInput) {
-    searchInput.addEventListener('input', () => updateTable());
+    searchInput.addEventListener('input', () => updateTable(true));
   }
 
-  updateTable();
+  if (showMoreButton) {
+    showMoreButton.addEventListener('click', () => {
+      visibleCount += 10;
+      updateTable();
+    });
+  }
+
+  updateTable(true);
 }
 
 function escapeHtml(str) {
@@ -1511,7 +1724,7 @@ function formatModelCardTooltip(evalRecord) {
         <div class="model-tip-runs-label">Runs · click to open a trace</div>
         ${runDetails.map((run, index) => `
           <a class="model-tip-run" href="./trace.html?eval_id=${encodeURIComponent(run.eval_id)}">
-            <span class="model-tip-run-label">${escapeHtml(run.benchmark_date || `Run ${index + 1}`)}</span>
+            <span class="model-tip-run-label">${escapeHtml([run.harness, run.benchmark_date].filter(Boolean).join(' · ') || `Run ${index + 1}`)}</span>
             <span class="model-tip-run-value">${Number(run.intelligence).toFixed(1)}% · ${Number(run.task_speed).toFixed(1)} tasks/hr</span>
           </a>
         `).join('')}

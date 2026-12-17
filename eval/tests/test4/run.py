@@ -4631,8 +4631,9 @@ _CHESS_FOCUS = (
     "Keep this step tight: make the smallest edit that satisfies the change. If you sanity check, "
     "use only the starting position and one short command, then stop. Do not write a test harness, "
     "an independent reference implementation, or a script that enumerates positions; do not "
-    "hand-compute expected move lists, and do not invent your own FEN positions. Do not create, "
-    "copy, or rename any files, and do not leave debug prints."
+    "hand-compute expected move lists, and do not invent your own FEN positions. Do not create "
+    "any files other than the required `movegen.py`; do not copy or rename files, and do not leave "
+    "debug prints."
 )
 
 TEST = Test(

@@ -32,6 +32,7 @@ __all__ = [
     "existing_test_names",
     "save_evaluation_results",
     "merge_evaluation_results",
+    "load_reusable_direct_results",
 ]
 
 logger = setup_logger("results")
@@ -406,6 +407,49 @@ def existing_test_names(eval_id: str, results_dir: str = RESULTS_DIR) -> set[str
         raise FileNotFoundError(f"Evaluation trace not found: {trace_path}")
     with open(trace_path, "r", encoding="utf-8") as f:
         return set(json.load(f)["tests"])
+
+
+def load_reusable_direct_results(
+    model_name: str,
+    test_names: list[str],
+    results_dir: str = RESULTS_DIR,
+    benchmark_data_file: str = BENCHMARK_DATA_FILE,
+) -> tuple[dict[str, dict[str, Any]], float]:
+    """Load direct-test traces from the newest saved evaluation of *model_name*."""
+    if not test_names:
+        return {}, 0.0
+
+    candidates: list[tuple[str, str, dict[str, Any]]] = []
+    for record in _load_benchmark_data(benchmark_data_file).get("evaluations", []):
+        if record.get("name") != model_name:
+            continue
+        trace_path = os.path.join(results_dir, record.get("eval_id", ""), "full_trace.json")
+        if not os.path.isfile(trace_path):
+            continue
+        with open(trace_path, "r", encoding="utf-8") as f:
+            trace = json.load(f)
+        if not all(name in trace.get("tests", {}) for name in test_names):
+            continue
+        started = trace.get("start_time") or record.get("benchmark_date") or ""
+        candidates.append((started, record.get("eval_id", ""), trace))
+
+    if not candidates:
+        raise LookupError(
+            f"No saved evaluation for '{model_name}' contains direct results for: {', '.join(test_names)}"
+        )
+
+    _, source_eval_id, trace = max(candidates, key=lambda item: (item[0], item[1]))
+    samples = {name: trace["tests"][name] for name in test_names}
+    direct_wall_sec = sum(
+        float(sample.get("duration_seconds") or 0.0)
+        for name in test_names
+        for sample in samples[name].get("samples", [])
+    )
+    logger.info(
+        "Reusing direct benchmark results for %s from evaluation %s: %s",
+        model_name, source_eval_id, ", ".join(test_names),
+    )
+    return samples, round(direct_wall_sec, 2)
 
 
 def save_evaluation_results(

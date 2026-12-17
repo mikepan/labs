@@ -81,6 +81,10 @@ def utcnow():
     return datetime.now(timezone.utc).isoformat()
 
 
+def ascii_text(value):
+    return str(value).encode("ascii", "replace").decode("ascii")
+
+
 def text_of(content):
     if isinstance(content, str):
         return content
@@ -199,6 +203,7 @@ class HandSession:
 
             start = time.time()
             last_activity = start
+            model_active = False   # Freehand emits no events for tool-call argument deltas
             tools = []
             running = []
             reasoning = []
@@ -214,6 +219,8 @@ class HandSession:
                     ts = None
                 if ts is not None:
                     last_activity = ts
+                    if kind == "model_call":
+                        model_active = True
                     if kind == "stream":
                         event_name = data.get("event")
                         delta = str((data.get("data") or {}).get("delta") or "")
@@ -226,6 +233,7 @@ class HandSession:
                         elif event_name == "response.reasoning_summary_text.delta":
                             reasoning.append(delta)
                     elif kind == "tool_start":
+                        model_active = False
                         running.append({
                             "tool": str(data.get("name") or "bash"),
                             "call_id": uuid.uuid4().hex[:12],
@@ -237,6 +245,7 @@ class HandSession:
                             "started": time.time(),
                         })
                     elif kind == "tool_end":
+                        model_active = False
                         if running:
                             entry = running.pop()
                             result_text = str(data.get("result") or "")
@@ -264,7 +273,7 @@ class HandSession:
                         failure = f"Tool execution exceeded {tool_timeout}s without completing"
                         self.agent.cancel()
                         break
-                elif now - last_activity > idle_timeout:
+                elif not model_active and now - last_activity > idle_timeout:
                     failure = (
                         f"Agent stalled: no activity for {now - last_activity:.1f}s "
                         f"(idle timeout {idle_timeout}s)"
@@ -352,7 +361,7 @@ class RequestHandler(http.server.BaseHTTPRequestHandler):
                     sessions[session_id] = current
                 self._send_json({"id": session_id})
             except Exception as exc:  # noqa: BLE001
-                self.send_error(500, str(exc))
+                self.send_error(500, ascii_text(exc))
             return
 
         if self.path.startswith("/session/"):
@@ -384,9 +393,9 @@ class RequestHandler(http.server.BaseHTTPRequestHandler):
                     )
                     self._send_json({"status": "ok", "turn": turn})
                 except TimeoutError as exc:
-                    self.send_error(504, str(exc))
+                    self.send_error(504, ascii_text(exc))
                 except Exception as exc:  # noqa: BLE001
-                    self.send_error(500, str(exc))
+                    self.send_error(500, ascii_text(exc))
                 return
         self.send_error(404, "Not found")
 
@@ -619,7 +628,7 @@ except Exception as e:
             f"python3 -c \""
             f"import subprocess; "
             f"subprocess.Popen(['{FREIHAND_PYTHON}', '{self._server_script_path}'], "
-            f"stdout=open('{self._log_path}', 'a'), stderr=subprocess.STDOUT, "
+            f"stdout=open('{self._log_path}', 'w'), stderr=subprocess.STDOUT, "
             f"start_new_session=True, cwd='{self.workspace}')\""
         )
         sandbox.exec(agent_exec(daemon_cmd), user="root")

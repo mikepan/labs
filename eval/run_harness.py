@@ -53,6 +53,7 @@ from eval.config import (
     DEFAULT_HINT_SCORE_FACTOR,
     DEFAULT_IDLE_TIMEOUT_SECONDS,
     DEFAULT_MAX_STEP_TIMEOUT_MINUTES,
+    DEFAULT_AGENT_BENCHMARK_PARALLEL,
     DEFAULT_DIRECT_BENCHMARK_PARALLEL,
     TESTS_DIR,
 )
@@ -63,6 +64,7 @@ from eval.results import (
     existing_test_names,
     find_evaluation,
     get_vllm_model_info,
+    load_reusable_direct_results,
     merge_evaluation_results,
     save_evaluation_results,
 )
@@ -78,9 +80,6 @@ logger = setup_logger("run_harness")
 
 # Benchmarks that run outside the agent harness. Most call the endpoint directly; Blender provisions its own sandbox.
 DIRECT_BENCHMARKS = (TRIVIA_TEST_KEY, TOOL_EVAL_TEST_KEY, SIMPLEBENCH_TEST_KEY, BLENDER_TEST_KEY, SHADER_TEST_KEY)
-
-# Tests run concurrently within each harness, each in its own isolated sandbox.
-TEST_WORKERS = 2
 
 
 # =====================================================================
@@ -764,6 +763,7 @@ def main():
     parser.add_argument("--harness", default="all", help="Harness name (e.g. 'pi', 'opencode', 'freehand', or 'all', default: all)")
     parser.add_argument("--sequential", action="store_true", help="Run harnesses and tests one at a time, and direct benchmarks one question at a time")
     parser.add_argument("--exclude-test", action="append", default=[], metavar="TEST", help="Test name to skip (repeatable)")
+    parser.add_argument("--reuse-direct-results", action="store_true", help="Reuse direct benchmark results from the newest previous evaluation instead of running them")
     parser.add_argument("--reasoning", default=None, help="Reasoning effort override (e.g. 'low', 'medium', 'xhigh', 'off')")
     parser.add_argument("--base-url", default=None, help=f"LLM base URL override (default: {API_BASE_URL})")
     parser.add_argument("--memory-gb", type=float, default=None, help="Measured runtime GPU memory in GB")
@@ -892,20 +892,27 @@ def main():
             if args.test in ("all", key) and key not in excluded_tests
         ]
         direct_samples: dict[str, dict[str, Any]] = {}
-        direct_t0 = time.perf_counter()
+        direct_wall_sec = 0.0
         direct_artifacts: str | None = None
-        for key, runner in selected_direct:
-            output = runner()
-            direct_samples[key] = {"name": key, "samples": [{**output["trace"], "sample_index": 0}]}
-            if output.get("stage_dir"):
-                if direct_artifacts is None:
-                    direct_artifacts = tempfile.mkdtemp(prefix="eval_artifacts_")
-                shutil.copytree(
-                    output["stage_dir"], direct_artifacts,
-                    symlinks=True, dirs_exist_ok=True, copy_function=shutil.copy,
+        if args.reuse_direct_results:
+            if selected_direct:
+                direct_samples, direct_wall_sec = load_reusable_direct_results(
+                    args.model, [key for key, _ in selected_direct]
                 )
-                shutil.rmtree(output["stage_dir"], ignore_errors=True)
-        direct_wall_sec = round(time.perf_counter() - direct_t0, 2)
+        else:
+            direct_t0 = time.perf_counter()
+            for key, runner in selected_direct:
+                output = runner()
+                direct_samples[key] = {"name": key, "samples": [{**output["trace"], "sample_index": 0}]}
+                if output.get("stage_dir"):
+                    if direct_artifacts is None:
+                        direct_artifacts = tempfile.mkdtemp(prefix="eval_artifacts_")
+                    shutil.copytree(
+                        output["stage_dir"], direct_artifacts,
+                        symlinks=True, dirs_exist_ok=True, copy_function=shutil.copy,
+                    )
+                    shutil.rmtree(output["stage_dir"], ignore_errors=True)
+            direct_wall_sec = round(time.perf_counter() - direct_t0, 2)
 
         # If only running a direct benchmark, save results standalone without a sandbox harness
         if args.test in DIRECT_BENCHMARKS:
@@ -982,7 +989,7 @@ def main():
             harness_t0 = time.perf_counter()
             h_logger = get_harness_logger(harness_name)
             harness_version = harnesses_cfg.get(harness_name, {}).get("version", "unknown")
-            test_workers = 1 if args.sequential else TEST_WORKERS
+            test_workers = 1 if args.sequential else DEFAULT_AGENT_BENCHMARK_PARALLEL
             worker_count = min(test_workers, len(test_specs))
             work: queue.Queue[tuple[str, Any, int]] = queue.Queue()
             for spec in test_specs:

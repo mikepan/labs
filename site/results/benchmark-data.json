@@ -2,6 +2,4582 @@
   "$schema": "../../eval/benchmark-data.schema.json",
   "evaluations": [
     {
+      "eval_id": "f5cd0914-2467-4e2a-b96a-76cbbd91cd88",
+      "name": "Qwen3.6-27B-NVFP4-off",
+      "company": "nvidia",
+      "base_model": "Qwen3.6-27B-NVFP4",
+      "kv_quant": "FP8",
+      "context_length": 262144,
+      "memory_gb": 64.3,
+      "benchmark_date": "2026-12-17",
+      "llm_server": "vLLM",
+      "speculative_decoding": "mtp",
+      "harness": "freehand",
+      "harness_version": "0.1.5",
+      "reasoning": "off",
+      "launch_config": "vllm serve nvidia/Qwen3.6-27B-NVFP4 --enable-prefix-caching --max-num-batched-tokens 8192 --trust-remote-code --reasoning-parser qwen3 --enable-auto-tool-choice --tool-call-parser qwen3_coder --max-num-seqs 16",
+      "intelligence": 83.5,
+      "task_speed": 6.2,
+      "intelligence_density": 1.299,
+      "wall_time_sec": 5339.99,
+      "test_results": {
+        "multilingual_presentation": {
+          "name": "multilingual_presentation",
+          "earned_score": 8.0,
+          "max_score": 8.0,
+          "run_time_sec": 1105.12,
+          "tokens_in": 423497,
+          "tokens_out": 18094,
+          "peak_context_tokens": 25085,
+          "context_used_pct": 9.57,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "multilingual_presentation",
+              "sample_index": 0,
+              "earned_score": 8,
+              "max_score": 8,
+              "run_time_sec": 1105.12,
+              "tokens_in": 423497,
+              "tokens_out": 18094,
+              "peak_context_tokens": 25085,
+              "context_used_pct": 9.57
+            }
+          ]
+        },
+        "data_analytics": {
+          "name": "data_analytics",
+          "earned_score": 10.0,
+          "max_score": 10.0,
+          "run_time_sec": 384.87,
+          "tokens_in": 137591,
+          "tokens_out": 4864,
+          "peak_context_tokens": 12274,
+          "context_used_pct": 4.68,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "data_analytics",
+              "sample_index": 0,
+              "earned_score": 10,
+              "max_score": 10,
+              "run_time_sec": 384.87,
+              "tokens_in": 137591,
+              "tokens_out": 4864,
+              "peak_context_tokens": 12274,
+              "context_used_pct": 4.68
+            }
+          ]
+        },
+        "android_kotlin": {
+          "name": "android_kotlin",
+          "earned_score": 10.0,
+          "max_score": 10.0,
+          "run_time_sec": 863.89,
+          "tokens_in": 1613623,
+          "tokens_out": 11118,
+          "peak_context_tokens": 46294,
+          "context_used_pct": 17.66,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "android_kotlin",
+              "sample_index": 0,
+              "earned_score": 10,
+              "max_score": 10,
+              "run_time_sec": 863.89,
+              "tokens_in": 1613623,
+              "tokens_out": 11118,
+              "peak_context_tokens": 46294,
+              "context_used_pct": 17.66
+            }
+          ]
+        },
+        "game_dev": {
+          "name": "game_dev",
+          "earned_score": 10.0,
+          "max_score": 10.0,
+          "run_time_sec": 644.11,
+          "tokens_in": 135059,
+          "tokens_out": 7127,
+          "peak_context_tokens": 19644,
+          "context_used_pct": 7.49,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "game_dev",
+              "sample_index": 0,
+              "earned_score": 10,
+              "max_score": 10,
+              "run_time_sec": 644.11,
+              "tokens_in": 135059,
+              "tokens_out": 7127,
+              "peak_context_tokens": 19644,
+              "context_used_pct": 7.49
+            }
+          ]
+        },
+        "chess_movegen": {
+          "name": "chess_movegen",
+          "earned_score": 4.0,
+          "max_score": 10.0,
+          "run_time_sec": 1392.4,
+          "tokens_in": 781320,
+          "tokens_out": 23968,
+          "peak_context_tokens": 35202,
+          "context_used_pct": 13.43,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "chess_movegen",
+              "sample_index": 0,
+              "earned_score": 4,
+              "max_score": 10,
+              "run_time_sec": 1392.4,
+              "tokens_in": 781320,
+              "tokens_out": 23968,
+              "peak_context_tokens": 35202,
+              "context_used_pct": 13.43
+            }
+          ]
+        },
+        "AoC": {
+          "name": "AoC",
+          "earned_score": 18.0,
+          "max_score": 21.0,
+          "run_time_sec": 4650.93,
+          "tokens_in": 1471042,
+          "tokens_out": 95768,
+          "peak_context_tokens": 51322,
+          "context_used_pct": 19.58,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "AoC",
+              "sample_index": 0,
+              "earned_score": 18,
+              "max_score": 21,
+              "run_time_sec": 4650.93,
+              "tokens_in": 1471042,
+              "tokens_out": 95768,
+              "peak_context_tokens": 51322,
+              "context_used_pct": 19.58
+            }
+          ]
+        },
+        "AoC-Alt": {
+          "name": "AoC-Alt",
+          "earned_score": 20.0,
+          "max_score": 21.0,
+          "run_time_sec": 1921.84,
+          "tokens_in": 823107,
+          "tokens_out": 34184,
+          "peak_context_tokens": 27189,
+          "context_used_pct": 10.37,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "AoC-Alt",
+              "sample_index": 0,
+              "earned_score": 20,
+              "max_score": 21,
+              "run_time_sec": 1921.84,
+              "tokens_in": 823107,
+              "tokens_out": 34184,
+              "peak_context_tokens": 27189,
+              "context_used_pct": 10.37
+            }
+          ]
+        },
+        "trivia": {
+          "name": "trivia",
+          "earned_score": 14.0,
+          "max_score": 20.0,
+          "run_time_sec": 62.97,
+          "tokens_in": 65273,
+          "tokens_out": 440,
+          "peak_context_tokens": 651,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "trivia",
+              "sample_index": 0,
+              "earned_score": 14.0,
+              "max_score": 20.0,
+              "run_time_sec": 62.97,
+              "tokens_in": 65273,
+              "tokens_out": 440,
+              "peak_context_tokens": 651,
+              "context_used_pct": 0.0
+            }
+          ]
+        },
+        "tool-eval-bench": {
+          "name": "tool-eval-bench",
+          "earned_score": 34.0,
+          "max_score": 40.0,
+          "run_time_sec": 312.78,
+          "tokens_in": 485151,
+          "tokens_out": 22410,
+          "peak_context_tokens": 0,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "tool-eval-bench",
+              "sample_index": 0,
+              "earned_score": 34,
+              "max_score": 40,
+              "run_time_sec": 312.78,
+              "tokens_in": 485151,
+              "tokens_out": 22410,
+              "peak_context_tokens": 0,
+              "context_used_pct": 0.0
+            }
+          ]
+        },
+        "simplebench": {
+          "name": "simplebench",
+          "earned_score": 12.0,
+          "max_score": 20.0,
+          "run_time_sec": 186.57,
+          "tokens_in": 2308,
+          "tokens_out": 18211,
+          "peak_context_tokens": 325,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "simplebench",
+              "sample_index": 0,
+              "earned_score": 12.0,
+              "max_score": 20.0,
+              "run_time_sec": 186.57,
+              "tokens_in": 2308,
+              "tokens_out": 18211,
+              "peak_context_tokens": 325,
+              "context_used_pct": 0.0
+            }
+          ]
+        },
+        "blender": {
+          "name": "blender",
+          "earned_score": 28.0,
+          "max_score": 34.0,
+          "run_time_sec": 101.28,
+          "tokens_in": 18520,
+          "tokens_out": 2706,
+          "peak_context_tokens": 0,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "blender",
+              "sample_index": 0,
+              "earned_score": 28,
+              "max_score": 34,
+              "run_time_sec": 101.28,
+              "tokens_in": 18520,
+              "tokens_out": 2706,
+              "peak_context_tokens": 0,
+              "context_used_pct": 0.0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "eval_id": "7b3bd53d-5b08-44a0-84b0-22e9c926f220",
+      "name": "Muse-Glimmer-30B-NVFP4-W4A4-medium",
+      "company": "Inferact",
+      "base_model": "Muse-Glimmer-30B-NVFP4-W4A4",
+      "kv_quant": "FP8",
+      "context_length": 131072,
+      "memory_gb": 54.6,
+      "benchmark_date": "2026-12-17",
+      "llm_server": "vLLM",
+      "speculative_decoding": "dflash",
+      "harness": "freehand",
+      "harness_version": "0.1.5",
+      "reasoning": "medium",
+      "launch_config": "vllm serve Inferact/Muse-Glimmer-30B-NVFP4-W4A4 --enable-prefix-caching --max-num-batched-tokens 8192 --generation-config auto --reasoning-parser muse_glimmer --enable-auto-tool-choice --tool-call-parser muse_glimmer --max-num-seqs 16",
+      "intelligence": 80.1,
+      "task_speed": 1.7,
+      "intelligence_density": 1.467,
+      "wall_time_sec": 18481.61,
+      "test_results": {
+        "multilingual_presentation": {
+          "name": "multilingual_presentation",
+          "earned_score": 8.0,
+          "max_score": 8.0,
+          "run_time_sec": 564.1,
+          "tokens_in": 668369,
+          "tokens_out": 13630,
+          "peak_context_tokens": 23324,
+          "context_used_pct": 17.79,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "multilingual_presentation",
+              "sample_index": 0,
+              "earned_score": 8,
+              "max_score": 8,
+              "run_time_sec": 564.1,
+              "tokens_in": 668369,
+              "tokens_out": 13630,
+              "peak_context_tokens": 23324,
+              "context_used_pct": 17.79
+            }
+          ]
+        },
+        "data_analytics": {
+          "name": "data_analytics",
+          "earned_score": 10.0,
+          "max_score": 10.0,
+          "run_time_sec": 520.5,
+          "tokens_in": 669898,
+          "tokens_out": 14244,
+          "peak_context_tokens": 24050,
+          "context_used_pct": 18.35,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "data_analytics",
+              "sample_index": 0,
+              "earned_score": 10,
+              "max_score": 10,
+              "run_time_sec": 520.5,
+              "tokens_in": 669898,
+              "tokens_out": 14244,
+              "peak_context_tokens": 24050,
+              "context_used_pct": 18.35
+            }
+          ]
+        },
+        "android_kotlin": {
+          "name": "android_kotlin",
+          "earned_score": 10.0,
+          "max_score": 10.0,
+          "run_time_sec": 1148.25,
+          "tokens_in": 1590220,
+          "tokens_out": 23410,
+          "peak_context_tokens": 35920,
+          "context_used_pct": 27.4,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "android_kotlin",
+              "sample_index": 0,
+              "earned_score": 10,
+              "max_score": 10,
+              "run_time_sec": 1148.25,
+              "tokens_in": 1590220,
+              "tokens_out": 23410,
+              "peak_context_tokens": 35920,
+              "context_used_pct": 27.4
+            }
+          ]
+        },
+        "game_dev": {
+          "name": "game_dev",
+          "earned_score": 0.0,
+          "max_score": 10.0,
+          "run_time_sec": 2264.49,
+          "tokens_in": 5588696,
+          "tokens_out": 48824,
+          "peak_context_tokens": 77078,
+          "context_used_pct": 58.81,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "game_dev",
+              "sample_index": 0,
+              "earned_score": 0,
+              "max_score": 10,
+              "run_time_sec": 2264.49,
+              "tokens_in": 5588696,
+              "tokens_out": 48824,
+              "peak_context_tokens": 77078,
+              "context_used_pct": 58.81
+            }
+          ]
+        },
+        "chess_movegen": {
+          "name": "chess_movegen",
+          "earned_score": 8.0,
+          "max_score": 10.0,
+          "run_time_sec": 4183.29,
+          "tokens_in": 2603653,
+          "tokens_out": 97266,
+          "peak_context_tokens": 49698,
+          "context_used_pct": 37.92,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "chess_movegen",
+              "sample_index": 0,
+              "earned_score": 8,
+              "max_score": 10,
+              "run_time_sec": 4183.29,
+              "tokens_in": 2603653,
+              "tokens_out": 97266,
+              "peak_context_tokens": 49698,
+              "context_used_pct": 37.92
+            }
+          ]
+        },
+        "AoC": {
+          "name": "AoC",
+          "earned_score": 20.0,
+          "max_score": 21.0,
+          "run_time_sec": 15495.26,
+          "tokens_in": 7034459,
+          "tokens_out": 377747,
+          "peak_context_tokens": 62389,
+          "context_used_pct": 47.6,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "AoC",
+              "sample_index": 0,
+              "earned_score": 20,
+              "max_score": 21,
+              "run_time_sec": 15495.26,
+              "tokens_in": 7034459,
+              "tokens_out": 377747,
+              "peak_context_tokens": 62389,
+              "context_used_pct": 47.6
+            }
+          ]
+        },
+        "AoC-Alt": {
+          "name": "AoC-Alt",
+          "earned_score": 20.0,
+          "max_score": 21.0,
+          "run_time_sec": 17560.92,
+          "tokens_in": 5842520,
+          "tokens_out": 439323,
+          "peak_context_tokens": 55324,
+          "context_used_pct": 42.21,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "AoC-Alt",
+              "sample_index": 0,
+              "earned_score": 20,
+              "max_score": 21,
+              "run_time_sec": 17560.92,
+              "tokens_in": 5842520,
+              "tokens_out": 439323,
+              "peak_context_tokens": 55324,
+              "context_used_pct": 42.21
+            }
+          ]
+        },
+        "trivia": {
+          "name": "trivia",
+          "earned_score": 13.6,
+          "max_score": 20.0,
+          "run_time_sec": 195.4,
+          "tokens_in": 82140,
+          "tokens_out": 33658,
+          "peak_context_tokens": 1614,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "trivia",
+              "sample_index": 0,
+              "earned_score": 13.6,
+              "max_score": 20.0,
+              "run_time_sec": 195.4,
+              "tokens_in": 82140,
+              "tokens_out": 33658,
+              "peak_context_tokens": 1614,
+              "context_used_pct": 0.0
+            }
+          ]
+        },
+        "tool-eval-bench": {
+          "name": "tool-eval-bench",
+          "earned_score": 33.0,
+          "max_score": 40.0,
+          "run_time_sec": 414.21,
+          "tokens_in": 819229,
+          "tokens_out": 76036,
+          "peak_context_tokens": 0,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "tool-eval-bench",
+              "sample_index": 0,
+              "earned_score": 33,
+              "max_score": 40,
+              "run_time_sec": 414.21,
+              "tokens_in": 819229,
+              "tokens_out": 76036,
+              "peak_context_tokens": 0,
+              "context_used_pct": 0.0
+            }
+          ]
+        },
+        "simplebench": {
+          "name": "simplebench",
+          "earned_score": 12.0,
+          "max_score": 20.0,
+          "run_time_sec": 148.21,
+          "tokens_in": 2705,
+          "tokens_out": 20141,
+          "peak_context_tokens": 357,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "simplebench",
+              "sample_index": 0,
+              "earned_score": 12.0,
+              "max_score": 20.0,
+              "run_time_sec": 148.21,
+              "tokens_in": 2705,
+              "tokens_out": 20141,
+              "peak_context_tokens": 357,
+              "context_used_pct": 0.0
+            }
+          ]
+        },
+        "blender": {
+          "name": "blender",
+          "earned_score": 34.0,
+          "max_score": 34.0,
+          "run_time_sec": 138.89,
+          "tokens_in": 17889,
+          "tokens_out": 3766,
+          "peak_context_tokens": 0,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "blender",
+              "sample_index": 0,
+              "earned_score": 34,
+              "max_score": 34,
+              "run_time_sec": 138.89,
+              "tokens_in": 17889,
+              "tokens_out": 3766,
+              "peak_context_tokens": 0,
+              "context_used_pct": 0.0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "eval_id": "13c04f89-68d4-4eb9-a42f-3be56675aef5",
+      "name": "Muse-Glimmer-30B-NVFP4-W4A4-low",
+      "company": "Inferact",
+      "base_model": "Muse-Glimmer-30B-NVFP4-W4A4",
+      "kv_quant": "FP8",
+      "context_length": 131072,
+      "memory_gb": 54.6,
+      "benchmark_date": "2026-12-16",
+      "llm_server": "vLLM",
+      "speculative_decoding": "dflash",
+      "harness": "freehand",
+      "harness_version": "0.1.5",
+      "reasoning": "low",
+      "launch_config": "vllm serve Inferact/Muse-Glimmer-30B-NVFP4-W4A4 --enable-prefix-caching --max-num-batched-tokens 8192 --generation-config auto --reasoning-parser muse_glimmer --enable-auto-tool-choice --tool-call-parser muse_glimmer --max-num-seqs 16",
+      "intelligence": 80.7,
+      "task_speed": 1.9,
+      "intelligence_density": 1.478,
+      "wall_time_sec": 16404.32,
+      "test_results": {
+        "multilingual_presentation": {
+          "name": "multilingual_presentation",
+          "earned_score": 8.0,
+          "max_score": 8.0,
+          "run_time_sec": 441.81,
+          "tokens_in": 271221,
+          "tokens_out": 11423,
+          "peak_context_tokens": 16632,
+          "context_used_pct": 12.69,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "multilingual_presentation",
+              "sample_index": 0,
+              "earned_score": 8,
+              "max_score": 8,
+              "run_time_sec": 441.81,
+              "tokens_in": 271221,
+              "tokens_out": 11423,
+              "peak_context_tokens": 16632,
+              "context_used_pct": 12.69
+            }
+          ]
+        },
+        "data_analytics": {
+          "name": "data_analytics",
+          "earned_score": 10.0,
+          "max_score": 10.0,
+          "run_time_sec": 515.84,
+          "tokens_in": 636548,
+          "tokens_out": 14554,
+          "peak_context_tokens": 24804,
+          "context_used_pct": 18.92,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "data_analytics",
+              "sample_index": 0,
+              "earned_score": 10,
+              "max_score": 10,
+              "run_time_sec": 515.84,
+              "tokens_in": 636548,
+              "tokens_out": 14554,
+              "peak_context_tokens": 24804,
+              "context_used_pct": 18.92
+            }
+          ]
+        },
+        "android_kotlin": {
+          "name": "android_kotlin",
+          "earned_score": 8.0,
+          "max_score": 10.0,
+          "run_time_sec": 532.82,
+          "tokens_in": 1404232,
+          "tokens_out": 12247,
+          "peak_context_tokens": 33812,
+          "context_used_pct": 25.8,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "android_kotlin",
+              "sample_index": 0,
+              "earned_score": 8,
+              "max_score": 10,
+              "run_time_sec": 532.82,
+              "tokens_in": 1404232,
+              "tokens_out": 12247,
+              "peak_context_tokens": 33812,
+              "context_used_pct": 25.8
+            }
+          ]
+        },
+        "game_dev": {
+          "name": "game_dev",
+          "earned_score": 0.0,
+          "max_score": 10.0,
+          "run_time_sec": 2193.31,
+          "tokens_in": 3595995,
+          "tokens_out": 45281,
+          "peak_context_tokens": 86161,
+          "context_used_pct": 65.74,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "game_dev",
+              "sample_index": 0,
+              "earned_score": 0,
+              "max_score": 10,
+              "run_time_sec": 2193.31,
+              "tokens_in": 3595995,
+              "tokens_out": 45281,
+              "peak_context_tokens": 86161,
+              "context_used_pct": 65.74
+            }
+          ]
+        },
+        "chess_movegen": {
+          "name": "chess_movegen",
+          "earned_score": 8.0,
+          "max_score": 10.0,
+          "run_time_sec": 3614.16,
+          "tokens_in": 3609690,
+          "tokens_out": 98554,
+          "peak_context_tokens": 61119,
+          "context_used_pct": 46.63,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "chess_movegen",
+              "sample_index": 0,
+              "earned_score": 8,
+              "max_score": 10,
+              "run_time_sec": 3614.16,
+              "tokens_in": 3609690,
+              "tokens_out": 98554,
+              "peak_context_tokens": 61119,
+              "context_used_pct": 46.63
+            }
+          ]
+        },
+        "AoC": {
+          "name": "AoC",
+          "earned_score": 21.0,
+          "max_score": 21.0,
+          "run_time_sec": 15416.0,
+          "tokens_in": 3983969,
+          "tokens_out": 356900,
+          "peak_context_tokens": 33766,
+          "context_used_pct": 25.76,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "AoC",
+              "sample_index": 0,
+              "earned_score": 21,
+              "max_score": 21,
+              "run_time_sec": 15416.0,
+              "tokens_in": 3983969,
+              "tokens_out": 356900,
+              "peak_context_tokens": 33766,
+              "context_used_pct": 25.76
+            }
+          ]
+        },
+        "AoC-Alt": {
+          "name": "AoC-Alt",
+          "earned_score": 20.0,
+          "max_score": 21.0,
+          "run_time_sec": 15895.71,
+          "tokens_in": 4947864,
+          "tokens_out": 388488,
+          "peak_context_tokens": 49647,
+          "context_used_pct": 37.88,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "AoC-Alt",
+              "sample_index": 0,
+              "earned_score": 20,
+              "max_score": 21,
+              "run_time_sec": 15895.71,
+              "tokens_in": 4947864,
+              "tokens_out": 388488,
+              "peak_context_tokens": 49647,
+              "context_used_pct": 37.88
+            }
+          ]
+        },
+        "trivia": {
+          "name": "trivia",
+          "earned_score": 14.1,
+          "max_score": 20.0,
+          "run_time_sec": 115.61,
+          "tokens_in": 72969,
+          "tokens_out": 20141,
+          "peak_context_tokens": 627,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "trivia",
+              "sample_index": 0,
+              "earned_score": 14.1,
+              "max_score": 20.0,
+              "run_time_sec": 115.61,
+              "tokens_in": 72969,
+              "tokens_out": 20141,
+              "peak_context_tokens": 627,
+              "context_used_pct": 0.0
+            }
+          ]
+        },
+        "tool-eval-bench": {
+          "name": "tool-eval-bench",
+          "earned_score": 33.0,
+          "max_score": 40.0,
+          "run_time_sec": 211.35,
+          "tokens_in": 656765,
+          "tokens_out": 43874,
+          "peak_context_tokens": 0,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "tool-eval-bench",
+              "sample_index": 0,
+              "earned_score": 33,
+              "max_score": 40,
+              "run_time_sec": 211.35,
+              "tokens_in": 656765,
+              "tokens_out": 43874,
+              "peak_context_tokens": 0,
+              "context_used_pct": 0.0
+            }
+          ]
+        },
+        "simplebench": {
+          "name": "simplebench",
+          "earned_score": 16.0,
+          "max_score": 20.0,
+          "run_time_sec": 67.7,
+          "tokens_in": 2705,
+          "tokens_out": 8141,
+          "peak_context_tokens": 357,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "simplebench",
+              "sample_index": 0,
+              "earned_score": 16.0,
+              "max_score": 20.0,
+              "run_time_sec": 67.7,
+              "tokens_in": 2705,
+              "tokens_out": 8141,
+              "peak_context_tokens": 357,
+              "context_used_pct": 0.0
+            }
+          ]
+        },
+        "blender": {
+          "name": "blender",
+          "earned_score": 34.0,
+          "max_score": 34.0,
+          "run_time_sec": 90.53,
+          "tokens_in": 30522,
+          "tokens_out": 3621,
+          "peak_context_tokens": 0,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "blender",
+              "sample_index": 0,
+              "earned_score": 34,
+              "max_score": 34,
+              "run_time_sec": 90.53,
+              "tokens_in": 30522,
+              "tokens_out": 3621,
+              "peak_context_tokens": 0,
+              "context_used_pct": 0.0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "eval_id": "b30fb195-8bf0-4a12-af8d-f75bc4fc3ed7",
+      "name": "Qwen4-35B-A3B-NVFP4-low",
+      "company": "local-inference-lab",
+      "base_model": "Qwen4-35B-A3B-NVFP4",
+      "kv_quant": "FP8",
+      "context_length": 524288,
+      "memory_gb": 72.6,
+      "benchmark_date": "2026-12-16",
+      "llm_server": "vLLM",
+      "speculative_decoding": "off",
+      "harness": "freehand",
+      "harness_version": "0.1.5",
+      "reasoning": "low",
+      "launch_config": "vllm serve local-inference-lab/Qwen4-35B-A3B-NVFP4 --enable-prefix-caching --max-num-batched-tokens 4096 --trust-remote-code --tokenizer-mode qwen4 --reasoning-parser qwen4 --tool-call-parser qwen4 --enable-auto-tool-choice --max-num-seqs 16",
+      "intelligence": 77.5,
+      "task_speed": 5.5,
+      "intelligence_density": 1.067,
+      "wall_time_sec": 5565.64,
+      "test_results": {
+        "multilingual_presentation": {
+          "name": "multilingual_presentation",
+          "earned_score": 8.0,
+          "max_score": 8.0,
+          "run_time_sec": 2486.26,
+          "tokens_in": 1234439,
+          "tokens_out": 64588,
+          "peak_context_tokens": 74570,
+          "context_used_pct": 14.22,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "multilingual_presentation",
+              "sample_index": 0,
+              "earned_score": 8,
+              "max_score": 8,
+              "run_time_sec": 2486.26,
+              "tokens_in": 1234439,
+              "tokens_out": 64588,
+              "peak_context_tokens": 74570,
+              "context_used_pct": 14.22
+            }
+          ]
+        },
+        "data_analytics": {
+          "name": "data_analytics",
+          "earned_score": 10.0,
+          "max_score": 10.0,
+          "run_time_sec": 512.58,
+          "tokens_in": 338832,
+          "tokens_out": 11058,
+          "peak_context_tokens": 22931,
+          "context_used_pct": 4.37,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "data_analytics",
+              "sample_index": 0,
+              "earned_score": 10,
+              "max_score": 10,
+              "run_time_sec": 512.58,
+              "tokens_in": 338832,
+              "tokens_out": 11058,
+              "peak_context_tokens": 22931,
+              "context_used_pct": 4.37
+            }
+          ]
+        },
+        "android_kotlin": {
+          "name": "android_kotlin",
+          "earned_score": 8.0,
+          "max_score": 10.0,
+          "run_time_sec": 3667.77,
+          "tokens_in": 4468311,
+          "tokens_out": 101222,
+          "peak_context_tokens": 140662,
+          "context_used_pct": 26.83,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "android_kotlin",
+              "sample_index": 0,
+              "earned_score": 8,
+              "max_score": 10,
+              "run_time_sec": 3667.77,
+              "tokens_in": 4468311,
+              "tokens_out": 101222,
+              "peak_context_tokens": 140662,
+              "context_used_pct": 26.83
+            }
+          ]
+        },
+        "game_dev": {
+          "name": "game_dev",
+          "earned_score": 0.0,
+          "max_score": 10.0,
+          "run_time_sec": 3602.73,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "peak_context_tokens": 0,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "game_dev",
+              "sample_index": 0,
+              "earned_score": 0,
+              "max_score": 10,
+              "run_time_sec": 3602.73,
+              "tokens_in": 0,
+              "tokens_out": 0,
+              "peak_context_tokens": 0,
+              "context_used_pct": 0.0
+            }
+          ]
+        },
+        "chess_movegen": {
+          "name": "chess_movegen",
+          "earned_score": 6.0,
+          "max_score": 10.0,
+          "run_time_sec": 890.39,
+          "tokens_in": 246100,
+          "tokens_out": 20548,
+          "peak_context_tokens": 25037,
+          "context_used_pct": 4.78,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "chess_movegen",
+              "sample_index": 0,
+              "earned_score": 6,
+              "max_score": 10,
+              "run_time_sec": 890.39,
+              "tokens_in": 246100,
+              "tokens_out": 20548,
+              "peak_context_tokens": 25037,
+              "context_used_pct": 4.78
+            }
+          ]
+        },
+        "AoC": {
+          "name": "AoC",
+          "earned_score": 21.0,
+          "max_score": 21.0,
+          "run_time_sec": 2996.08,
+          "tokens_in": 888186,
+          "tokens_out": 63188,
+          "peak_context_tokens": 29535,
+          "context_used_pct": 5.63,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "AoC",
+              "sample_index": 0,
+              "earned_score": 21,
+              "max_score": 21,
+              "run_time_sec": 2996.08,
+              "tokens_in": 888186,
+              "tokens_out": 63188,
+              "peak_context_tokens": 29535,
+              "context_used_pct": 5.63
+            }
+          ]
+        },
+        "AoC-Alt": {
+          "name": "AoC-Alt",
+          "earned_score": 20.0,
+          "max_score": 21.0,
+          "run_time_sec": 4939.91,
+          "tokens_in": 650826,
+          "tokens_out": 43356,
+          "peak_context_tokens": 33715,
+          "context_used_pct": 6.43,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "AoC-Alt",
+              "sample_index": 0,
+              "earned_score": 20,
+              "max_score": 21,
+              "run_time_sec": 4939.91,
+              "tokens_in": 650826,
+              "tokens_out": 43356,
+              "peak_context_tokens": 33715,
+              "context_used_pct": 6.43
+            }
+          ]
+        },
+        "trivia": {
+          "name": "trivia",
+          "earned_score": 17.9,
+          "max_score": 20.0,
+          "run_time_sec": 102.58,
+          "tokens_in": 76127,
+          "tokens_out": 19680,
+          "peak_context_tokens": 1460,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "trivia",
+              "sample_index": 0,
+              "earned_score": 17.9,
+              "max_score": 20.0,
+              "run_time_sec": 102.58,
+              "tokens_in": 76127,
+              "tokens_out": 19680,
+              "peak_context_tokens": 1460,
+              "context_used_pct": 0.0
+            }
+          ]
+        },
+        "tool-eval-bench": {
+          "name": "tool-eval-bench",
+          "earned_score": 35.0,
+          "max_score": 40.0,
+          "run_time_sec": 245.18,
+          "tokens_in": 469741,
+          "tokens_out": 37816,
+          "peak_context_tokens": 0,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "tool-eval-bench",
+              "sample_index": 0,
+              "earned_score": 35,
+              "max_score": 40,
+              "run_time_sec": 245.18,
+              "tokens_in": 469741,
+              "tokens_out": 37816,
+              "peak_context_tokens": 0,
+              "context_used_pct": 0.0
+            }
+          ]
+        },
+        "simplebench": {
+          "name": "simplebench",
+          "earned_score": 8.0,
+          "max_score": 20.0,
+          "run_time_sec": 194.98,
+          "tokens_in": 2418,
+          "tokens_out": 13203,
+          "peak_context_tokens": 336,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "simplebench",
+              "sample_index": 0,
+              "earned_score": 8.0,
+              "max_score": 20.0,
+              "run_time_sec": 194.98,
+              "tokens_in": 2418,
+              "tokens_out": 13203,
+              "peak_context_tokens": 336,
+              "context_used_pct": 0.0
+            }
+          ]
+        },
+        "blender": {
+          "name": "blender",
+          "earned_score": 34.0,
+          "max_score": 34.0,
+          "run_time_sec": 59.15,
+          "tokens_in": 12063,
+          "tokens_out": 1722,
+          "peak_context_tokens": 0,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "blender",
+              "sample_index": 0,
+              "earned_score": 34,
+              "max_score": 34,
+              "run_time_sec": 59.15,
+              "tokens_in": 12063,
+              "tokens_out": 1722,
+              "peak_context_tokens": 0,
+              "context_used_pct": 0.0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "eval_id": "e8b1d27b-e94f-43d4-845f-0937abc3ce09",
+      "name": "Qwen4-35B-A3B-NVFP4-high",
+      "company": "local-inference-lab",
+      "base_model": "Qwen4-35B-A3B-NVFP4",
+      "kv_quant": "FP8",
+      "context_length": 524288,
+      "memory_gb": 72.6,
+      "benchmark_date": "2026-12-16",
+      "llm_server": "vLLM",
+      "speculative_decoding": "off",
+      "harness": "freehand",
+      "harness_version": "0.1.5",
+      "reasoning": "high",
+      "launch_config": "vllm serve local-inference-lab/Qwen4-35B-A3B-NVFP4 --enable-prefix-caching --max-num-batched-tokens 4096 --trust-remote-code --tokenizer-mode qwen4 --reasoning-parser qwen4 --tool-call-parser qwen4 --enable-auto-tool-choice --max-num-seqs 16",
+      "intelligence": 87.7,
+      "task_speed": 9.9,
+      "intelligence_density": 1.208,
+      "wall_time_sec": 3498.1,
+      "test_results": {
+        "multilingual_presentation": {
+          "name": "multilingual_presentation",
+          "earned_score": 8.0,
+          "max_score": 8.0,
+          "run_time_sec": 1721.5,
+          "tokens_in": 1167727,
+          "tokens_out": 41794,
+          "peak_context_tokens": 55568,
+          "context_used_pct": 10.6,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "multilingual_presentation",
+              "sample_index": 0,
+              "earned_score": 8,
+              "max_score": 8,
+              "run_time_sec": 1721.5,
+              "tokens_in": 1167727,
+              "tokens_out": 41794,
+              "peak_context_tokens": 55568,
+              "context_used_pct": 10.6
+            }
+          ]
+        },
+        "data_analytics": {
+          "name": "data_analytics",
+          "earned_score": 10.0,
+          "max_score": 10.0,
+          "run_time_sec": 688.42,
+          "tokens_in": 584869,
+          "tokens_out": 15344,
+          "peak_context_tokens": 37639,
+          "context_used_pct": 7.18,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "data_analytics",
+              "sample_index": 0,
+              "earned_score": 10,
+              "max_score": 10,
+              "run_time_sec": 688.42,
+              "tokens_in": 584869,
+              "tokens_out": 15344,
+              "peak_context_tokens": 37639,
+              "context_used_pct": 7.18
+            }
+          ]
+        },
+        "android_kotlin": {
+          "name": "android_kotlin",
+          "earned_score": 10.0,
+          "max_score": 10.0,
+          "run_time_sec": 2079.97,
+          "tokens_in": 3167065,
+          "tokens_out": 52065,
+          "peak_context_tokens": 98486,
+          "context_used_pct": 18.78,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "android_kotlin",
+              "sample_index": 0,
+              "earned_score": 10,
+              "max_score": 10,
+              "run_time_sec": 2079.97,
+              "tokens_in": 3167065,
+              "tokens_out": 52065,
+              "peak_context_tokens": 98486,
+              "context_used_pct": 18.78
+            }
+          ]
+        },
+        "game_dev": {
+          "name": "game_dev",
+          "earned_score": 10.0,
+          "max_score": 10.0,
+          "run_time_sec": 2373.62,
+          "tokens_in": 1197407,
+          "tokens_out": 34535,
+          "peak_context_tokens": 82783,
+          "context_used_pct": 15.79,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "game_dev",
+              "sample_index": 0,
+              "earned_score": 10,
+              "max_score": 10,
+              "run_time_sec": 2373.62,
+              "tokens_in": 1197407,
+              "tokens_out": 34535,
+              "peak_context_tokens": 82783,
+              "context_used_pct": 15.79
+            }
+          ]
+        },
+        "chess_movegen": {
+          "name": "chess_movegen",
+          "earned_score": 6.0,
+          "max_score": 10.0,
+          "run_time_sec": 2284.49,
+          "tokens_in": 656057,
+          "tokens_out": 59749,
+          "peak_context_tokens": 64157,
+          "context_used_pct": 12.24,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "chess_movegen",
+              "sample_index": 0,
+              "earned_score": 6,
+              "max_score": 10,
+              "run_time_sec": 2284.49,
+              "tokens_in": 656057,
+              "tokens_out": 59749,
+              "peak_context_tokens": 64157,
+              "context_used_pct": 12.24
+            }
+          ]
+        },
+        "AoC": {
+          "name": "AoC",
+          "earned_score": 20.0,
+          "max_score": 21.0,
+          "run_time_sec": 2893.92,
+          "tokens_in": 1514496,
+          "tokens_out": 79943,
+          "peak_context_tokens": 36306,
+          "context_used_pct": 6.92,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "AoC",
+              "sample_index": 0,
+              "earned_score": 20,
+              "max_score": 21,
+              "run_time_sec": 2893.92,
+              "tokens_in": 1514496,
+              "tokens_out": 79943,
+              "peak_context_tokens": 36306,
+              "context_used_pct": 6.92
+            }
+          ]
+        },
+        "AoC-Alt": {
+          "name": "AoC-Alt",
+          "earned_score": 19.0,
+          "max_score": 21.0,
+          "run_time_sec": 1998.61,
+          "tokens_in": 495254,
+          "tokens_out": 47798,
+          "peak_context_tokens": 17665,
+          "context_used_pct": 3.37,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "AoC-Alt",
+              "sample_index": 0,
+              "earned_score": 19,
+              "max_score": 21,
+              "run_time_sec": 1998.61,
+              "tokens_in": 495254,
+              "tokens_out": 47798,
+              "peak_context_tokens": 17665,
+              "context_used_pct": 3.37
+            }
+          ]
+        },
+        "trivia": {
+          "name": "trivia",
+          "earned_score": 17.4,
+          "max_score": 20.0,
+          "run_time_sec": 188.47,
+          "tokens_in": 87082,
+          "tokens_out": 39487,
+          "peak_context_tokens": 2602,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "trivia",
+              "sample_index": 0,
+              "earned_score": 17.4,
+              "max_score": 20.0,
+              "run_time_sec": 188.47,
+              "tokens_in": 87082,
+              "tokens_out": 39487,
+              "peak_context_tokens": 2602,
+              "context_used_pct": 0.0
+            }
+          ]
+        },
+        "tool-eval-bench": {
+          "name": "tool-eval-bench",
+          "earned_score": 37.0,
+          "max_score": 40.0,
+          "run_time_sec": 270.98,
+          "tokens_in": 499900,
+          "tokens_out": 45848,
+          "peak_context_tokens": 0,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "tool-eval-bench",
+              "sample_index": 0,
+              "earned_score": 37,
+              "max_score": 40,
+              "run_time_sec": 270.98,
+              "tokens_in": 499900,
+              "tokens_out": 45848,
+              "peak_context_tokens": 0,
+              "context_used_pct": 0.0
+            }
+          ]
+        },
+        "simplebench": {
+          "name": "simplebench",
+          "earned_score": 8.0,
+          "max_score": 20.0,
+          "run_time_sec": 67.48,
+          "tokens_in": 2418,
+          "tokens_out": 10801,
+          "peak_context_tokens": 336,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "simplebench",
+              "sample_index": 0,
+              "earned_score": 8.0,
+              "max_score": 20.0,
+              "run_time_sec": 67.48,
+              "tokens_in": 2418,
+              "tokens_out": 10801,
+              "peak_context_tokens": 336,
+              "context_used_pct": 0.0
+            }
+          ]
+        },
+        "blender": {
+          "name": "blender",
+          "earned_score": 34.0,
+          "max_score": 34.0,
+          "run_time_sec": 54.05,
+          "tokens_in": 11760,
+          "tokens_out": 1513,
+          "peak_context_tokens": 0,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "blender",
+              "sample_index": 0,
+              "earned_score": 34,
+              "max_score": 34,
+              "run_time_sec": 54.05,
+              "tokens_in": 11760,
+              "tokens_out": 1513,
+              "peak_context_tokens": 0,
+              "context_used_pct": 0.0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "eval_id": "7dfc2ce5-df1d-47a6-a45f-73b82eb5fb9f",
+      "name": "Qwen3.8-Flash-Next-FP4-Local-medium",
+      "company": "nvidia",
+      "base_model": "Qwen3.8-Flash-Next-FP4-Local",
+      "kv_quant": "FP8",
+      "context_length": 262144,
+      "memory_gb": 96.8,
+      "benchmark_date": "2026-12-16",
+      "llm_server": "vLLM",
+      "speculative_decoding": "mtp",
+      "harness": "freehand",
+      "harness_version": "0.1.5",
+      "reasoning": "medium",
+      "launch_config": "vllm serve nvidia/Qwen3.8-Flash-Next-FP4-Local --enable-prefix-caching --enable-chunked-prefill --max-num-batched-tokens 8192 --trust-remote-code --reasoning-parser qwen3 --tool-call-parser qwen3_xml --enable-auto-tool-choice --mamba-cache-mode align --dtype bfloat16 --quantization modelopt_mixed --block-size 16 --linear-backend b12x --moe-backend b12x --no-enable-flashinfer-autotune --mm-encoder-tp-mode data --compilation-config '{\"pass_config\":{\"fuse_act_quant\":true}}' --gdn-decode-kernel b12x --max-num-seqs 16",
+      "intelligence": 81.9,
+      "task_speed": 6.4,
+      "intelligence_density": 0.846,
+      "wall_time_sec": 5070.78,
+      "test_results": {
+        "multilingual_presentation": {
+          "name": "multilingual_presentation",
+          "earned_score": 8.0,
+          "max_score": 8.0,
+          "run_time_sec": 4167.92,
+          "tokens_in": 2152973,
+          "tokens_out": 91289,
+          "peak_context_tokens": 106315,
+          "context_used_pct": 40.56,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "multilingual_presentation",
+              "sample_index": 0,
+              "earned_score": 8,
+              "max_score": 8,
+              "run_time_sec": 4167.92,
+              "tokens_in": 2152973,
+              "tokens_out": 91289,
+              "peak_context_tokens": 106315,
+              "context_used_pct": 40.56
+            }
+          ]
+        },
+        "data_analytics": {
+          "name": "data_analytics",
+          "earned_score": 10.0,
+          "max_score": 10.0,
+          "run_time_sec": 912.96,
+          "tokens_in": 291340,
+          "tokens_out": 14452,
+          "peak_context_tokens": 24423,
+          "context_used_pct": 9.32,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "data_analytics",
+              "sample_index": 0,
+              "earned_score": 10,
+              "max_score": 10,
+              "run_time_sec": 912.96,
+              "tokens_in": 291340,
+              "tokens_out": 14452,
+              "peak_context_tokens": 24423,
+              "context_used_pct": 9.32
+            }
+          ]
+        },
+        "android_kotlin": {
+          "name": "android_kotlin",
+          "earned_score": 10.0,
+          "max_score": 10.0,
+          "run_time_sec": 3671.46,
+          "tokens_in": 2708086,
+          "tokens_out": 57015,
+          "peak_context_tokens": 95493,
+          "context_used_pct": 36.43,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "android_kotlin",
+              "sample_index": 0,
+              "earned_score": 10,
+              "max_score": 10,
+              "run_time_sec": 3671.46,
+              "tokens_in": 2708086,
+              "tokens_out": 57015,
+              "peak_context_tokens": 95493,
+              "context_used_pct": 36.43
+            }
+          ]
+        },
+        "game_dev": {
+          "name": "game_dev",
+          "earned_score": 0.0,
+          "max_score": 10.0,
+          "run_time_sec": 3603.99,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "peak_context_tokens": 0,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "game_dev",
+              "sample_index": 0,
+              "earned_score": 0,
+              "max_score": 10,
+              "run_time_sec": 3603.99,
+              "tokens_in": 0,
+              "tokens_out": 0,
+              "peak_context_tokens": 0,
+              "context_used_pct": 0.0
+            }
+          ]
+        },
+        "chess_movegen": {
+          "name": "chess_movegen",
+          "earned_score": 6.0,
+          "max_score": 10.0,
+          "run_time_sec": 1555.09,
+          "tokens_in": 182394,
+          "tokens_out": 25506,
+          "peak_context_tokens": 29205,
+          "context_used_pct": 11.14,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "chess_movegen",
+              "sample_index": 0,
+              "earned_score": 6,
+              "max_score": 10,
+              "run_time_sec": 1555.09,
+              "tokens_in": 182394,
+              "tokens_out": 25506,
+              "peak_context_tokens": 29205,
+              "context_used_pct": 11.14
+            }
+          ]
+        },
+        "AoC": {
+          "name": "AoC",
+          "earned_score": 21.0,
+          "max_score": 21.0,
+          "run_time_sec": 3769.43,
+          "tokens_in": 786389,
+          "tokens_out": 54909,
+          "peak_context_tokens": 40167,
+          "context_used_pct": 15.32,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "AoC",
+              "sample_index": 0,
+              "earned_score": 21,
+              "max_score": 21,
+              "run_time_sec": 3769.43,
+              "tokens_in": 786389,
+              "tokens_out": 54909,
+              "peak_context_tokens": 40167,
+              "context_used_pct": 15.32
+            }
+          ]
+        },
+        "AoC-Alt": {
+          "name": "AoC-Alt",
+          "earned_score": 19.0,
+          "max_score": 21.0,
+          "run_time_sec": 2685.89,
+          "tokens_in": 475629,
+          "tokens_out": 45867,
+          "peak_context_tokens": 13259,
+          "context_used_pct": 5.06,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "AoC-Alt",
+              "sample_index": 0,
+              "earned_score": 19,
+              "max_score": 21,
+              "run_time_sec": 2685.89,
+              "tokens_in": 475629,
+              "tokens_out": 45867,
+              "peak_context_tokens": 13259,
+              "context_used_pct": 5.06
+            }
+          ]
+        },
+        "trivia": {
+          "name": "trivia",
+          "earned_score": 18.0,
+          "max_score": 20.0,
+          "run_time_sec": 287.47,
+          "tokens_in": 88670,
+          "tokens_out": 34359,
+          "peak_context_tokens": 1639,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "trivia",
+              "sample_index": 0,
+              "earned_score": 18.0,
+              "max_score": 20.0,
+              "run_time_sec": 287.47,
+              "tokens_in": 88670,
+              "tokens_out": 34359,
+              "peak_context_tokens": 1639,
+              "context_used_pct": 0.0
+            }
+          ]
+        },
+        "tool-eval-bench": {
+          "name": "tool-eval-bench",
+          "earned_score": 36.0,
+          "max_score": 40.0,
+          "run_time_sec": 420.28,
+          "tokens_in": 558635,
+          "tokens_out": 51014,
+          "peak_context_tokens": 0,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "tool-eval-bench",
+              "sample_index": 0,
+              "earned_score": 36,
+              "max_score": 40,
+              "run_time_sec": 420.28,
+              "tokens_in": 558635,
+              "tokens_out": 51014,
+              "peak_context_tokens": 0,
+              "context_used_pct": 0.0
+            }
+          ]
+        },
+        "simplebench": {
+          "name": "simplebench",
+          "earned_score": 14.0,
+          "max_score": 20.0,
+          "run_time_sec": 94.31,
+          "tokens_in": 2288,
+          "tokens_out": 11753,
+          "peak_context_tokens": 323,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "simplebench",
+              "sample_index": 0,
+              "earned_score": 14.0,
+              "max_score": 20.0,
+              "run_time_sec": 94.31,
+              "tokens_in": 2288,
+              "tokens_out": 11753,
+              "peak_context_tokens": 323,
+              "context_used_pct": 0.0
+            }
+          ]
+        },
+        "blender": {
+          "name": "blender",
+          "earned_score": 34.0,
+          "max_score": 34.0,
+          "run_time_sec": 74.45,
+          "tokens_in": 18275,
+          "tokens_out": 2618,
+          "peak_context_tokens": 0,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "blender",
+              "sample_index": 0,
+              "earned_score": 34,
+              "max_score": 34,
+              "run_time_sec": 74.45,
+              "tokens_in": 18275,
+              "tokens_out": 2618,
+              "peak_context_tokens": 0,
+              "context_used_pct": 0.0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "eval_id": "23c9c84a-f1be-4b79-9055-acf5de0d66c7",
+      "name": "Qwen3.8-Flash-Next-FP4-Local-low",
+      "company": "nvidia",
+      "base_model": "Qwen3.8-Flash-Next-FP4-Local",
+      "kv_quant": "FP8",
+      "context_length": 262144,
+      "memory_gb": 96.8,
+      "benchmark_date": "2026-12-16",
+      "llm_server": "vLLM",
+      "speculative_decoding": "mtp",
+      "harness": "freehand",
+      "harness_version": "0.1.5",
+      "reasoning": "low",
+      "launch_config": "vllm serve nvidia/Qwen3.8-Flash-Next-FP4-Local --enable-prefix-caching --enable-chunked-prefill --max-num-batched-tokens 8192 --trust-remote-code --reasoning-parser qwen3 --tool-call-parser qwen3_xml --enable-auto-tool-choice --mamba-cache-mode align --dtype bfloat16 --quantization modelopt_mixed --block-size 16 --linear-backend b12x --moe-backend b12x --no-enable-flashinfer-autotune --mm-encoder-tp-mode data --compilation-config '{\"pass_config\":{\"fuse_act_quant\":true}}' --gdn-decode-kernel b12x --max-num-seqs 16",
+      "intelligence": 91.0,
+      "task_speed": 8.1,
+      "intelligence_density": 0.94,
+      "wall_time_sec": 4435.3,
+      "test_results": {
+        "multilingual_presentation": {
+          "name": "multilingual_presentation",
+          "earned_score": 8.0,
+          "max_score": 8.0,
+          "run_time_sec": 3406.86,
+          "tokens_in": 1169120,
+          "tokens_out": 69709,
+          "peak_context_tokens": 77163,
+          "context_used_pct": 29.44,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "multilingual_presentation",
+              "sample_index": 0,
+              "earned_score": 8,
+              "max_score": 8,
+              "run_time_sec": 3406.86,
+              "tokens_in": 1169120,
+              "tokens_out": 69709,
+              "peak_context_tokens": 77163,
+              "context_used_pct": 29.44
+            }
+          ]
+        },
+        "data_analytics": {
+          "name": "data_analytics",
+          "earned_score": 10.0,
+          "max_score": 10.0,
+          "run_time_sec": 1005.01,
+          "tokens_in": 531860,
+          "tokens_out": 17054,
+          "peak_context_tokens": 37059,
+          "context_used_pct": 14.14,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "data_analytics",
+              "sample_index": 0,
+              "earned_score": 10,
+              "max_score": 10,
+              "run_time_sec": 1005.01,
+              "tokens_in": 531860,
+              "tokens_out": 17054,
+              "peak_context_tokens": 37059,
+              "context_used_pct": 14.14
+            }
+          ]
+        },
+        "android_kotlin": {
+          "name": "android_kotlin",
+          "earned_score": 10.0,
+          "max_score": 10.0,
+          "run_time_sec": 2775.93,
+          "tokens_in": 2517463,
+          "tokens_out": 49121,
+          "peak_context_tokens": 82916,
+          "context_used_pct": 31.63,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "android_kotlin",
+              "sample_index": 0,
+              "earned_score": 10,
+              "max_score": 10,
+              "run_time_sec": 2775.93,
+              "tokens_in": 2517463,
+              "tokens_out": 49121,
+              "peak_context_tokens": 82916,
+              "context_used_pct": 31.63
+            }
+          ]
+        },
+        "game_dev": {
+          "name": "game_dev",
+          "earned_score": 10.0,
+          "max_score": 10.0,
+          "run_time_sec": 850.42,
+          "tokens_in": 88727,
+          "tokens_out": 11255,
+          "peak_context_tokens": 18503,
+          "context_used_pct": 7.06,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "game_dev",
+              "sample_index": 0,
+              "earned_score": 10,
+              "max_score": 10,
+              "run_time_sec": 850.42,
+              "tokens_in": 88727,
+              "tokens_out": 11255,
+              "peak_context_tokens": 18503,
+              "context_used_pct": 7.06
+            }
+          ]
+        },
+        "chess_movegen": {
+          "name": "chess_movegen",
+          "earned_score": 4.0,
+          "max_score": 10.0,
+          "run_time_sec": 1835.35,
+          "tokens_in": 432690,
+          "tokens_out": 29403,
+          "peak_context_tokens": 34172,
+          "context_used_pct": 13.04,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "chess_movegen",
+              "sample_index": 0,
+              "earned_score": 4,
+              "max_score": 10,
+              "run_time_sec": 1835.35,
+              "tokens_in": 432690,
+              "tokens_out": 29403,
+              "peak_context_tokens": 34172,
+              "context_used_pct": 13.04
+            }
+          ]
+        },
+        "AoC": {
+          "name": "AoC",
+          "earned_score": 21.0,
+          "max_score": 21.0,
+          "run_time_sec": 3327.86,
+          "tokens_in": 883796,
+          "tokens_out": 61114,
+          "peak_context_tokens": 46169,
+          "context_used_pct": 17.61,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "AoC",
+              "sample_index": 0,
+              "earned_score": 21,
+              "max_score": 21,
+              "run_time_sec": 3327.86,
+              "tokens_in": 883796,
+              "tokens_out": 61114,
+              "peak_context_tokens": 46169,
+              "context_used_pct": 17.61
+            }
+          ]
+        },
+        "AoC-Alt": {
+          "name": "AoC-Alt",
+          "earned_score": 21.0,
+          "max_score": 21.0,
+          "run_time_sec": 3521.98,
+          "tokens_in": 925609,
+          "tokens_out": 63396,
+          "peak_context_tokens": 43661,
+          "context_used_pct": 16.66,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "AoC-Alt",
+              "sample_index": 0,
+              "earned_score": 21,
+              "max_score": 21,
+              "run_time_sec": 3521.98,
+              "tokens_in": 925609,
+              "tokens_out": 63396,
+              "peak_context_tokens": 43661,
+              "context_used_pct": 16.66
+            }
+          ]
+        },
+        "trivia": {
+          "name": "trivia",
+          "earned_score": 18.3,
+          "max_score": 20.0,
+          "run_time_sec": 240.47,
+          "tokens_in": 75833,
+          "tokens_out": 25967,
+          "peak_context_tokens": 719,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "trivia",
+              "sample_index": 0,
+              "earned_score": 18.3,
+              "max_score": 20.0,
+              "run_time_sec": 240.47,
+              "tokens_in": 75833,
+              "tokens_out": 25967,
+              "peak_context_tokens": 719,
+              "context_used_pct": 0.0
+            }
+          ]
+        },
+        "tool-eval-bench": {
+          "name": "tool-eval-bench",
+          "earned_score": 36.0,
+          "max_score": 40.0,
+          "run_time_sec": 463.19,
+          "tokens_in": 531679,
+          "tokens_out": 51405,
+          "peak_context_tokens": 0,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "tool-eval-bench",
+              "sample_index": 0,
+              "earned_score": 36,
+              "max_score": 40,
+              "run_time_sec": 463.19,
+              "tokens_in": 531679,
+              "tokens_out": 51405,
+              "peak_context_tokens": 0,
+              "context_used_pct": 0.0
+            }
+          ]
+        },
+        "simplebench": {
+          "name": "simplebench",
+          "earned_score": 16.0,
+          "max_score": 20.0,
+          "run_time_sec": 95.62,
+          "tokens_in": 2588,
+          "tokens_out": 11578,
+          "peak_context_tokens": 353,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "simplebench",
+              "sample_index": 0,
+              "earned_score": 16.0,
+              "max_score": 20.0,
+              "run_time_sec": 95.62,
+              "tokens_in": 2588,
+              "tokens_out": 11578,
+              "peak_context_tokens": 353,
+              "context_used_pct": 0.0
+            }
+          ]
+        },
+        "blender": {
+          "name": "blender",
+          "earned_score": 34.0,
+          "max_score": 34.0,
+          "run_time_sec": 88.74,
+          "tokens_in": 19050,
+          "tokens_out": 3364,
+          "peak_context_tokens": 0,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "blender",
+              "sample_index": 0,
+              "earned_score": 34,
+              "max_score": 34,
+              "run_time_sec": 88.74,
+              "tokens_in": 19050,
+              "tokens_out": 3364,
+              "peak_context_tokens": 0,
+              "context_used_pct": 0.0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "eval_id": "37051626-929c-4214-bab9-bbb9fbe9a4d3",
+      "name": "Qwen3.8-27B-NVFP4-medium",
+      "company": "nvidia",
+      "base_model": "Qwen3.8-27B-NVFP4",
+      "kv_quant": "FP8",
+      "context_length": 262144,
+      "memory_gb": 77.3,
+      "benchmark_date": "2026-12-16",
+      "llm_server": "vLLM",
+      "speculative_decoding": "dflash",
+      "harness": "freehand",
+      "harness_version": "0.1.5",
+      "reasoning": "medium",
+      "launch_config": "vllm serve nvidia/Qwen3.8-27B-NVFP4 --enable-prefix-caching --enable-chunked-prefill --max-num-batched-tokens 8192 --trust-remote-code --reasoning-parser qwen3 --tool-call-parser qwen3_xml --enable-auto-tool-choice --max-num-seqs 16",
+      "intelligence": 80.2,
+      "task_speed": 6.9,
+      "intelligence_density": 1.038,
+      "wall_time_sec": 4596.27,
+      "test_results": {
+        "multilingual_presentation": {
+          "name": "multilingual_presentation",
+          "earned_score": 8.0,
+          "max_score": 8.0,
+          "run_time_sec": 1727.39,
+          "tokens_in": 598224,
+          "tokens_out": 27141,
+          "peak_context_tokens": 36381,
+          "context_used_pct": 13.88,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "multilingual_presentation",
+              "sample_index": 0,
+              "earned_score": 8,
+              "max_score": 8,
+              "run_time_sec": 1727.39,
+              "tokens_in": 598224,
+              "tokens_out": 27141,
+              "peak_context_tokens": 36381,
+              "context_used_pct": 13.88
+            }
+          ]
+        },
+        "data_analytics": {
+          "name": "data_analytics",
+          "earned_score": 10.0,
+          "max_score": 10.0,
+          "run_time_sec": 270.23,
+          "tokens_in": 124041,
+          "tokens_out": 5294,
+          "peak_context_tokens": 16324,
+          "context_used_pct": 6.23,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "data_analytics",
+              "sample_index": 0,
+              "earned_score": 10,
+              "max_score": 10,
+              "run_time_sec": 270.23,
+              "tokens_in": 124041,
+              "tokens_out": 5294,
+              "peak_context_tokens": 16324,
+              "context_used_pct": 6.23
+            }
+          ]
+        },
+        "android_kotlin": {
+          "name": "android_kotlin",
+          "earned_score": 10.0,
+          "max_score": 10.0,
+          "run_time_sec": 1436.35,
+          "tokens_in": 812690,
+          "tokens_out": 20030,
+          "peak_context_tokens": 42328,
+          "context_used_pct": 16.15,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "android_kotlin",
+              "sample_index": 0,
+              "earned_score": 10,
+              "max_score": 10,
+              "run_time_sec": 1436.35,
+              "tokens_in": 812690,
+              "tokens_out": 20030,
+              "peak_context_tokens": 42328,
+              "context_used_pct": 16.15
+            }
+          ]
+        },
+        "game_dev": {
+          "name": "game_dev",
+          "earned_score": 0.0,
+          "max_score": 10.0,
+          "run_time_sec": 3602.44,
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "peak_context_tokens": 0,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "game_dev",
+              "sample_index": 0,
+              "earned_score": 0,
+              "max_score": 10,
+              "run_time_sec": 3602.44,
+              "tokens_in": 0,
+              "tokens_out": 0,
+              "peak_context_tokens": 0,
+              "context_used_pct": 0.0
+            }
+          ]
+        },
+        "chess_movegen": {
+          "name": "chess_movegen",
+          "earned_score": 6.0,
+          "max_score": 10.0,
+          "run_time_sec": 3287.25,
+          "tokens_in": 1985763,
+          "tokens_out": 53642,
+          "peak_context_tokens": 69943,
+          "context_used_pct": 26.68,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "chess_movegen",
+              "sample_index": 0,
+              "earned_score": 6,
+              "max_score": 10,
+              "run_time_sec": 3287.25,
+              "tokens_in": 1985763,
+              "tokens_out": 53642,
+              "peak_context_tokens": 69943,
+              "context_used_pct": 26.68
+            }
+          ]
+        },
+        "AoC": {
+          "name": "AoC",
+          "earned_score": 19.0,
+          "max_score": 21.0,
+          "run_time_sec": 3138.69,
+          "tokens_in": 494316,
+          "tokens_out": 43702,
+          "peak_context_tokens": 15619,
+          "context_used_pct": 5.96,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "AoC",
+              "sample_index": 0,
+              "earned_score": 19,
+              "max_score": 21,
+              "run_time_sec": 3138.69,
+              "tokens_in": 494316,
+              "tokens_out": 43702,
+              "peak_context_tokens": 15619,
+              "context_used_pct": 5.96
+            }
+          ]
+        },
+        "AoC-Alt": {
+          "name": "AoC-Alt",
+          "earned_score": 19.0,
+          "max_score": 21.0,
+          "run_time_sec": 3757.7,
+          "tokens_in": 913977,
+          "tokens_out": 64436,
+          "peak_context_tokens": 31707,
+          "context_used_pct": 12.1,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "AoC-Alt",
+              "sample_index": 0,
+              "earned_score": 19,
+              "max_score": 21,
+              "run_time_sec": 3757.7,
+              "tokens_in": 913977,
+              "tokens_out": 64436,
+              "peak_context_tokens": 31707,
+              "context_used_pct": 12.1
+            }
+          ]
+        },
+        "trivia": {
+          "name": "trivia",
+          "earned_score": 15.7,
+          "max_score": 20.0,
+          "run_time_sec": 236.02,
+          "tokens_in": 71289,
+          "tokens_out": 47790,
+          "peak_context_tokens": 1713,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "trivia",
+              "sample_index": 0,
+              "earned_score": 15.7,
+              "max_score": 20.0,
+              "run_time_sec": 236.02,
+              "tokens_in": 71289,
+              "tokens_out": 47790,
+              "peak_context_tokens": 1713,
+              "context_used_pct": 0.0
+            }
+          ]
+        },
+        "tool-eval-bench": {
+          "name": "tool-eval-bench",
+          "earned_score": 37.0,
+          "max_score": 40.0,
+          "run_time_sec": 321.82,
+          "tokens_in": 543731,
+          "tokens_out": 51013,
+          "peak_context_tokens": 0,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "tool-eval-bench",
+              "sample_index": 0,
+              "earned_score": 37,
+              "max_score": 40,
+              "run_time_sec": 321.82,
+              "tokens_in": 543731,
+              "tokens_out": 51013,
+              "peak_context_tokens": 0,
+              "context_used_pct": 0.0
+            }
+          ]
+        },
+        "simplebench": {
+          "name": "simplebench",
+          "earned_score": 14.0,
+          "max_score": 20.0,
+          "run_time_sec": 162.04,
+          "tokens_in": 2288,
+          "tokens_out": 19063,
+          "peak_context_tokens": 323,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "simplebench",
+              "sample_index": 0,
+              "earned_score": 14.0,
+              "max_score": 20.0,
+              "run_time_sec": 162.04,
+              "tokens_in": 2288,
+              "tokens_out": 19063,
+              "peak_context_tokens": 323,
+              "context_used_pct": 0.0
+            }
+          ]
+        },
+        "blender": {
+          "name": "blender",
+          "earned_score": 34.0,
+          "max_score": 34.0,
+          "run_time_sec": 92.36,
+          "tokens_in": 18411,
+          "tokens_out": 2922,
+          "peak_context_tokens": 0,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "blender",
+              "sample_index": 0,
+              "earned_score": 34,
+              "max_score": 34,
+              "run_time_sec": 92.36,
+              "tokens_in": 18411,
+              "tokens_out": 2922,
+              "peak_context_tokens": 0,
+              "context_used_pct": 0.0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "eval_id": "82fd4c28-637a-4b08-8888-3da38bbb379c",
+      "name": "Qwen3.8-27B-NVFP4-low",
+      "company": "nvidia",
+      "base_model": "Qwen3.8-27B-NVFP4",
+      "kv_quant": "FP8",
+      "context_length": 262144,
+      "memory_gb": 77.3,
+      "benchmark_date": "2026-12-16",
+      "llm_server": "vLLM",
+      "speculative_decoding": "dflash",
+      "harness": "freehand",
+      "harness_version": "0.1.5",
+      "reasoning": "low",
+      "launch_config": "vllm serve nvidia/Qwen3.8-27B-NVFP4 --enable-prefix-caching --enable-chunked-prefill --max-num-batched-tokens 8192 --trust-remote-code --reasoning-parser qwen3 --tool-call-parser qwen3_xml --enable-auto-tool-choice --max-num-seqs 16",
+      "intelligence": 89.5,
+      "task_speed": 8.5,
+      "intelligence_density": 1.158,
+      "wall_time_sec": 4147.82,
+      "test_results": {
+        "multilingual_presentation": {
+          "name": "multilingual_presentation",
+          "earned_score": 8.0,
+          "max_score": 8.0,
+          "run_time_sec": 1203.7,
+          "tokens_in": 281719,
+          "tokens_out": 19585,
+          "peak_context_tokens": 23873,
+          "context_used_pct": 9.11,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "multilingual_presentation",
+              "sample_index": 0,
+              "earned_score": 8,
+              "max_score": 8,
+              "run_time_sec": 1203.7,
+              "tokens_in": 281719,
+              "tokens_out": 19585,
+              "peak_context_tokens": 23873,
+              "context_used_pct": 9.11
+            }
+          ]
+        },
+        "data_analytics": {
+          "name": "data_analytics",
+          "earned_score": 10.0,
+          "max_score": 10.0,
+          "run_time_sec": 469.15,
+          "tokens_in": 268856,
+          "tokens_out": 9419,
+          "peak_context_tokens": 22365,
+          "context_used_pct": 8.53,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "data_analytics",
+              "sample_index": 0,
+              "earned_score": 10,
+              "max_score": 10,
+              "run_time_sec": 469.15,
+              "tokens_in": 268856,
+              "tokens_out": 9419,
+              "peak_context_tokens": 22365,
+              "context_used_pct": 8.53
+            }
+          ]
+        },
+        "android_kotlin": {
+          "name": "android_kotlin",
+          "earned_score": 10.0,
+          "max_score": 10.0,
+          "run_time_sec": 1439.55,
+          "tokens_in": 624489,
+          "tokens_out": 21228,
+          "peak_context_tokens": 37665,
+          "context_used_pct": 14.37,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "android_kotlin",
+              "sample_index": 0,
+              "earned_score": 10,
+              "max_score": 10,
+              "run_time_sec": 1439.55,
+              "tokens_in": 624489,
+              "tokens_out": 21228,
+              "peak_context_tokens": 37665,
+              "context_used_pct": 14.37
+            }
+          ]
+        },
+        "game_dev": {
+          "name": "game_dev",
+          "earned_score": 10.0,
+          "max_score": 10.0,
+          "run_time_sec": 1844.68,
+          "tokens_in": 315593,
+          "tokens_out": 27581,
+          "peak_context_tokens": 36413,
+          "context_used_pct": 13.89,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "game_dev",
+              "sample_index": 0,
+              "earned_score": 10,
+              "max_score": 10,
+              "run_time_sec": 1844.68,
+              "tokens_in": 315593,
+              "tokens_out": 27581,
+              "peak_context_tokens": 36413,
+              "context_used_pct": 13.89
+            }
+          ]
+        },
+        "chess_movegen": {
+          "name": "chess_movegen",
+          "earned_score": 8.0,
+          "max_score": 10.0,
+          "run_time_sec": 2129.82,
+          "tokens_in": 453293,
+          "tokens_out": 40430,
+          "peak_context_tokens": 47036,
+          "context_used_pct": 17.94,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "chess_movegen",
+              "sample_index": 0,
+              "earned_score": 8,
+              "max_score": 10,
+              "run_time_sec": 2129.82,
+              "tokens_in": 453293,
+              "tokens_out": 40430,
+              "peak_context_tokens": 47036,
+              "context_used_pct": 17.94
+            }
+          ]
+        },
+        "AoC": {
+          "name": "AoC",
+          "earned_score": 21.0,
+          "max_score": 21.0,
+          "run_time_sec": 3436.87,
+          "tokens_in": 732470,
+          "tokens_out": 76902,
+          "peak_context_tokens": 22570,
+          "context_used_pct": 8.61,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "AoC",
+              "sample_index": 0,
+              "earned_score": 21,
+              "max_score": 21,
+              "run_time_sec": 3436.87,
+              "tokens_in": 732470,
+              "tokens_out": 76902,
+              "peak_context_tokens": 22570,
+              "context_used_pct": 8.61
+            }
+          ]
+        },
+        "AoC-Alt": {
+          "name": "AoC-Alt",
+          "earned_score": 21.0,
+          "max_score": 21.0,
+          "run_time_sec": 3345.85,
+          "tokens_in": 929858,
+          "tokens_out": 67973,
+          "peak_context_tokens": 42499,
+          "context_used_pct": 16.21,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "AoC-Alt",
+              "sample_index": 0,
+              "earned_score": 21,
+              "max_score": 21,
+              "run_time_sec": 3345.85,
+              "tokens_in": 929858,
+              "tokens_out": 67973,
+              "peak_context_tokens": 42499,
+              "context_used_pct": 16.21
+            }
+          ]
+        },
+        "trivia": {
+          "name": "trivia",
+          "earned_score": 16.0,
+          "max_score": 20.0,
+          "run_time_sec": 188.56,
+          "tokens_in": 79113,
+          "tokens_out": 31754,
+          "peak_context_tokens": 1618,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "trivia",
+              "sample_index": 0,
+              "earned_score": 16.0,
+              "max_score": 20.0,
+              "run_time_sec": 188.56,
+              "tokens_in": 79113,
+              "tokens_out": 31754,
+              "peak_context_tokens": 1618,
+              "context_used_pct": 0.0
+            }
+          ]
+        },
+        "tool-eval-bench": {
+          "name": "tool-eval-bench",
+          "earned_score": 37.0,
+          "max_score": 40.0,
+          "run_time_sec": 288.93,
+          "tokens_in": 528978,
+          "tokens_out": 46445,
+          "peak_context_tokens": 0,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "tool-eval-bench",
+              "sample_index": 0,
+              "earned_score": 37,
+              "max_score": 40,
+              "run_time_sec": 288.93,
+              "tokens_in": 528978,
+              "tokens_out": 46445,
+              "peak_context_tokens": 0,
+              "context_used_pct": 0.0
+            }
+          ]
+        },
+        "simplebench": {
+          "name": "simplebench",
+          "earned_score": 10.0,
+          "max_score": 20.0,
+          "run_time_sec": 101.14,
+          "tokens_in": 2588,
+          "tokens_out": 13687,
+          "peak_context_tokens": 353,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "simplebench",
+              "sample_index": 0,
+              "earned_score": 10.0,
+              "max_score": 20.0,
+              "run_time_sec": 101.14,
+              "tokens_in": 2588,
+              "tokens_out": 13687,
+              "peak_context_tokens": 353,
+              "context_used_pct": 0.0
+            }
+          ]
+        },
+        "blender": {
+          "name": "blender",
+          "earned_score": 28.0,
+          "max_score": 34.0,
+          "run_time_sec": 106.82,
+          "tokens_in": 26257,
+          "tokens_out": 3677,
+          "peak_context_tokens": 0,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "blender",
+              "sample_index": 0,
+              "earned_score": 28,
+              "max_score": 34,
+              "run_time_sec": 106.82,
+              "tokens_in": 26257,
+              "tokens_out": 3677,
+              "peak_context_tokens": 0,
+              "context_used_pct": 0.0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "eval_id": "9b53fe77-40d6-494f-a04a-12da9e53b715",
+      "name": "Qwen3.6-27B-NVFP4",
+      "company": "nvidia",
+      "base_model": "Qwen3.6-27B-NVFP4",
+      "kv_quant": "FP8",
+      "context_length": 262144,
+      "memory_gb": 64.3,
+      "benchmark_date": "2026-12-16",
+      "llm_server": "vLLM",
+      "speculative_decoding": "mtp",
+      "harness": "freehand",
+      "harness_version": "0.1.5",
+      "reasoning": "on",
+      "launch_config": "vllm serve nvidia/Qwen3.6-27B-NVFP4 --enable-prefix-caching --max-num-batched-tokens 8192 --trust-remote-code --reasoning-parser qwen3 --enable-auto-tool-choice --tool-call-parser qwen3_coder --max-num-seqs 16",
+      "intelligence": 82.3,
+      "task_speed": 5.4,
+      "intelligence_density": 1.28,
+      "wall_time_sec": 6009.9,
+      "test_results": {
+        "multilingual_presentation": {
+          "name": "multilingual_presentation",
+          "earned_score": 8.0,
+          "max_score": 8.0,
+          "run_time_sec": 1096.48,
+          "tokens_in": 424905,
+          "tokens_out": 18164,
+          "peak_context_tokens": 24004,
+          "context_used_pct": 9.16,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "multilingual_presentation",
+              "sample_index": 0,
+              "earned_score": 8,
+              "max_score": 8,
+              "run_time_sec": 1096.48,
+              "tokens_in": 424905,
+              "tokens_out": 18164,
+              "peak_context_tokens": 24004,
+              "context_used_pct": 9.16
+            }
+          ]
+        },
+        "data_analytics": {
+          "name": "data_analytics",
+          "earned_score": 10.0,
+          "max_score": 10.0,
+          "run_time_sec": 430.3,
+          "tokens_in": 281930,
+          "tokens_out": 6244,
+          "peak_context_tokens": 18814,
+          "context_used_pct": 7.18,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "data_analytics",
+              "sample_index": 0,
+              "earned_score": 10,
+              "max_score": 10,
+              "run_time_sec": 430.3,
+              "tokens_in": 281930,
+              "tokens_out": 6244,
+              "peak_context_tokens": 18814,
+              "context_used_pct": 7.18
+            }
+          ]
+        },
+        "android_kotlin": {
+          "name": "android_kotlin",
+          "earned_score": 10.0,
+          "max_score": 10.0,
+          "run_time_sec": 838.62,
+          "tokens_in": 816556,
+          "tokens_out": 11229,
+          "peak_context_tokens": 37684,
+          "context_used_pct": 14.38,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "android_kotlin",
+              "sample_index": 0,
+              "earned_score": 10,
+              "max_score": 10,
+              "run_time_sec": 838.62,
+              "tokens_in": 816556,
+              "tokens_out": 11229,
+              "peak_context_tokens": 37684,
+              "context_used_pct": 14.38
+            }
+          ]
+        },
+        "game_dev": {
+          "name": "game_dev",
+          "earned_score": 10.0,
+          "max_score": 10.0,
+          "run_time_sec": 1208.61,
+          "tokens_in": 86374,
+          "tokens_out": 17024,
+          "peak_context_tokens": 14568,
+          "context_used_pct": 5.56,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "game_dev",
+              "sample_index": 0,
+              "earned_score": 10,
+              "max_score": 10,
+              "run_time_sec": 1208.61,
+              "tokens_in": 86374,
+              "tokens_out": 17024,
+              "peak_context_tokens": 14568,
+              "context_used_pct": 5.56
+            }
+          ]
+        },
+        "chess_movegen": {
+          "name": "chess_movegen",
+          "earned_score": 0.0,
+          "max_score": 10.0,
+          "run_time_sec": 3509.86,
+          "tokens_in": 2603744,
+          "tokens_out": 67027,
+          "peak_context_tokens": 48791,
+          "context_used_pct": 18.61,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "chess_movegen",
+              "sample_index": 0,
+              "earned_score": 0,
+              "max_score": 10,
+              "run_time_sec": 3509.86,
+              "tokens_in": 2603744,
+              "tokens_out": 67027,
+              "peak_context_tokens": 48791,
+              "context_used_pct": 18.61
+            }
+          ]
+        },
+        "AoC": {
+          "name": "AoC",
+          "earned_score": 20.0,
+          "max_score": 21.0,
+          "run_time_sec": 4226.58,
+          "tokens_in": 556030,
+          "tokens_out": 89323,
+          "peak_context_tokens": 22165,
+          "context_used_pct": 8.46,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "AoC",
+              "sample_index": 0,
+              "earned_score": 20,
+              "max_score": 21,
+              "run_time_sec": 4226.58,
+              "tokens_in": 556030,
+              "tokens_out": 89323,
+              "peak_context_tokens": 22165,
+              "context_used_pct": 8.46
+            }
+          ]
+        },
+        "AoC-Alt": {
+          "name": "AoC-Alt",
+          "earned_score": 20.0,
+          "max_score": 21.0,
+          "run_time_sec": 3066.26,
+          "tokens_in": 781289,
+          "tokens_out": 57488,
+          "peak_context_tokens": 26243,
+          "context_used_pct": 10.01,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "AoC-Alt",
+              "sample_index": 0,
+              "earned_score": 20,
+              "max_score": 21,
+              "run_time_sec": 3066.26,
+              "tokens_in": 781289,
+              "tokens_out": 57488,
+              "peak_context_tokens": 26243,
+              "context_used_pct": 10.01
+            }
+          ]
+        },
+        "trivia": {
+          "name": "trivia",
+          "earned_score": 17.1,
+          "max_score": 20.0,
+          "run_time_sec": 606.71,
+          "tokens_in": 134395,
+          "tokens_out": 107057,
+          "peak_context_tokens": 3644,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "trivia",
+              "sample_index": 0,
+              "earned_score": 17.1,
+              "max_score": 20.0,
+              "run_time_sec": 606.71,
+              "tokens_in": 134395,
+              "tokens_out": 107057,
+              "peak_context_tokens": 3644,
+              "context_used_pct": 0.0
+            }
+          ]
+        },
+        "tool-eval-bench": {
+          "name": "tool-eval-bench",
+          "earned_score": 35.0,
+          "max_score": 40.0,
+          "run_time_sec": 776.9,
+          "tokens_in": 563506,
+          "tokens_out": 69575,
+          "peak_context_tokens": 0,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "tool-eval-bench",
+              "sample_index": 0,
+              "earned_score": 35,
+              "max_score": 40,
+              "run_time_sec": 776.9,
+              "tokens_in": 563506,
+              "tokens_out": 69575,
+              "peak_context_tokens": 0,
+              "context_used_pct": 0.0
+            }
+          ]
+        },
+        "simplebench": {
+          "name": "simplebench",
+          "earned_score": 12.0,
+          "max_score": 20.0,
+          "run_time_sec": 226.08,
+          "tokens_in": 2288,
+          "tokens_out": 29213,
+          "peak_context_tokens": 323,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "simplebench",
+              "sample_index": 0,
+              "earned_score": 12.0,
+              "max_score": 20.0,
+              "run_time_sec": 226.08,
+              "tokens_in": 2288,
+              "tokens_out": 29213,
+              "peak_context_tokens": 323,
+              "context_used_pct": 0.0
+            }
+          ]
+        },
+        "blender": {
+          "name": "blender",
+          "earned_score": 28.0,
+          "max_score": 34.0,
+          "run_time_sec": 150.0,
+          "tokens_in": 20343,
+          "tokens_out": 3990,
+          "peak_context_tokens": 0,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "blender",
+              "sample_index": 0,
+              "earned_score": 28,
+              "max_score": 34,
+              "run_time_sec": 150.0,
+              "tokens_in": 20343,
+              "tokens_out": 3990,
+              "peak_context_tokens": 0,
+              "context_used_pct": 0.0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "eval_id": "43285958-3e75-4d38-98a0-a44da139a73d",
+      "name": "Qwen3.6-35B-A3B-NVFP4-off",
+      "company": "nvidia",
+      "base_model": "Qwen3.6-35B-A3B-NVFP4",
+      "kv_quant": "FP8",
+      "context_length": 262144,
+      "memory_gb": 37.9,
+      "benchmark_date": "2026-12-16",
+      "llm_server": "vLLM",
+      "speculative_decoding": "mtp",
+      "harness": "freehand",
+      "harness_version": "0.1.5",
+      "reasoning": "off",
+      "launch_config": "vllm serve nvidia/Qwen3.6-35B-A3B-NVFP4 --enable-prefix-caching --max-num-batched-tokens 8192 --trust-remote-code --moe-backend marlin --reasoning-parser qwen3 --enable-auto-tool-choice --tool-call-parser qwen3_coder --generation-config auto --max-num-seqs 16",
+      "intelligence": 75.5,
+      "task_speed": 14.7,
+      "intelligence_density": 1.992,
+      "wall_time_sec": 2030.75,
+      "test_results": {
+        "multilingual_presentation": {
+          "name": "multilingual_presentation",
+          "earned_score": 8.0,
+          "max_score": 8.0,
+          "run_time_sec": 526.25,
+          "tokens_in": 251447,
+          "tokens_out": 22073,
+          "peak_context_tokens": 25019,
+          "context_used_pct": 9.54,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "multilingual_presentation",
+              "sample_index": 0,
+              "earned_score": 8,
+              "max_score": 8,
+              "run_time_sec": 526.25,
+              "tokens_in": 251447,
+              "tokens_out": 22073,
+              "peak_context_tokens": 25019,
+              "context_used_pct": 9.54
+            }
+          ]
+        },
+        "data_analytics": {
+          "name": "data_analytics",
+          "earned_score": 8.0,
+          "max_score": 10.0,
+          "run_time_sec": 163.27,
+          "tokens_in": 278295,
+          "tokens_out": 5719,
+          "peak_context_tokens": 18908,
+          "context_used_pct": 7.21,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "data_analytics",
+              "sample_index": 0,
+              "earned_score": 8,
+              "max_score": 10,
+              "run_time_sec": 163.27,
+              "tokens_in": 278295,
+              "tokens_out": 5719,
+              "peak_context_tokens": 18908,
+              "context_used_pct": 7.21
+            }
+          ]
+        },
+        "android_kotlin": {
+          "name": "android_kotlin",
+          "earned_score": 2.0,
+          "max_score": 10.0,
+          "run_time_sec": 487.83,
+          "tokens_in": 2152806,
+          "tokens_out": 17610,
+          "peak_context_tokens": 65343,
+          "context_used_pct": 24.93,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "android_kotlin",
+              "sample_index": 0,
+              "earned_score": 2,
+              "max_score": 10,
+              "run_time_sec": 487.83,
+              "tokens_in": 2152806,
+              "tokens_out": 17610,
+              "peak_context_tokens": 65343,
+              "context_used_pct": 24.93
+            }
+          ]
+        },
+        "game_dev": {
+          "name": "game_dev",
+          "earned_score": 10.0,
+          "max_score": 10.0,
+          "run_time_sec": 1103.82,
+          "tokens_in": 953343,
+          "tokens_out": 26672,
+          "peak_context_tokens": 63508,
+          "context_used_pct": 24.23,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "game_dev",
+              "sample_index": 0,
+              "earned_score": 10,
+              "max_score": 10,
+              "run_time_sec": 1103.82,
+              "tokens_in": 953343,
+              "tokens_out": 26672,
+              "peak_context_tokens": 63508,
+              "context_used_pct": 24.23
+            }
+          ]
+        },
+        "chess_movegen": {
+          "name": "chess_movegen",
+          "earned_score": 6.0,
+          "max_score": 10.0,
+          "run_time_sec": 1043.15,
+          "tokens_in": 5013399,
+          "tokens_out": 45368,
+          "peak_context_tokens": 78654,
+          "context_used_pct": 30.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "chess_movegen",
+              "sample_index": 0,
+              "earned_score": 6,
+              "max_score": 10,
+              "run_time_sec": 1043.15,
+              "tokens_in": 5013399,
+              "tokens_out": 45368,
+              "peak_context_tokens": 78654,
+              "context_used_pct": 30.0
+            }
+          ]
+        },
+        "AoC": {
+          "name": "AoC",
+          "earned_score": 19.0,
+          "max_score": 21.0,
+          "run_time_sec": 1774.7,
+          "tokens_in": 2988663,
+          "tokens_out": 118709,
+          "peak_context_tokens": 67800,
+          "context_used_pct": 25.86,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "AoC",
+              "sample_index": 0,
+              "earned_score": 19,
+              "max_score": 21,
+              "run_time_sec": 1774.7,
+              "tokens_in": 2988663,
+              "tokens_out": 118709,
+              "peak_context_tokens": 67800,
+              "context_used_pct": 25.86
+            }
+          ]
+        },
+        "AoC-Alt": {
+          "name": "AoC-Alt",
+          "earned_score": 18.0,
+          "max_score": 21.0,
+          "run_time_sec": 1072.78,
+          "tokens_in": 1781050,
+          "tokens_out": 43469,
+          "peak_context_tokens": 41916,
+          "context_used_pct": 15.99,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "AoC-Alt",
+              "sample_index": 0,
+              "earned_score": 18,
+              "max_score": 21,
+              "run_time_sec": 1072.78,
+              "tokens_in": 1781050,
+              "tokens_out": 43469,
+              "peak_context_tokens": 41916,
+              "context_used_pct": 15.99
+            }
+          ]
+        },
+        "trivia": {
+          "name": "trivia",
+          "earned_score": 14.4,
+          "max_score": 20.0,
+          "run_time_sec": 12.23,
+          "tokens_in": 65273,
+          "tokens_out": 440,
+          "peak_context_tokens": 651,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "trivia",
+              "sample_index": 0,
+              "earned_score": 14.4,
+              "max_score": 20.0,
+              "run_time_sec": 12.23,
+              "tokens_in": 65273,
+              "tokens_out": 440,
+              "peak_context_tokens": 651,
+              "context_used_pct": 0.0
+            }
+          ]
+        },
+        "tool-eval-bench": {
+          "name": "tool-eval-bench",
+          "earned_score": 33.0,
+          "max_score": 40.0,
+          "run_time_sec": 97.85,
+          "tokens_in": 510116,
+          "tokens_out": 22710,
+          "peak_context_tokens": 0,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "tool-eval-bench",
+              "sample_index": 0,
+              "earned_score": 33,
+              "max_score": 40,
+              "run_time_sec": 97.85,
+              "tokens_in": 510116,
+              "tokens_out": 22710,
+              "peak_context_tokens": 0,
+              "context_used_pct": 0.0
+            }
+          ]
+        },
+        "simplebench": {
+          "name": "simplebench",
+          "earned_score": 8.0,
+          "max_score": 20.0,
+          "run_time_sec": 66.13,
+          "tokens_in": 2308,
+          "tokens_out": 16555,
+          "peak_context_tokens": 325,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "simplebench",
+              "sample_index": 0,
+              "earned_score": 8.0,
+              "max_score": 20.0,
+              "run_time_sec": 66.13,
+              "tokens_in": 2308,
+              "tokens_out": 16555,
+              "peak_context_tokens": 325,
+              "context_used_pct": 0.0
+            }
+          ]
+        },
+        "blender": {
+          "name": "blender",
+          "earned_score": 34.0,
+          "max_score": 34.0,
+          "run_time_sec": 55.34,
+          "tokens_in": 33168,
+          "tokens_out": 4397,
+          "peak_context_tokens": 0,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "blender",
+              "sample_index": 0,
+              "earned_score": 34,
+              "max_score": 34,
+              "run_time_sec": 55.34,
+              "tokens_in": 33168,
+              "tokens_out": 4397,
+              "peak_context_tokens": 0,
+              "context_used_pct": 0.0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "eval_id": "48c31a39-a4bf-4aa4-a781-d4efe4b93454",
+      "name": "Qwen3.6-35B-A3B-NVFP4",
+      "company": "nvidia",
+      "base_model": "Qwen3.6-35B-A3B-NVFP4",
+      "kv_quant": "FP8",
+      "context_length": 262144,
+      "memory_gb": 37.9,
+      "benchmark_date": "2026-12-16",
+      "llm_server": "vLLM",
+      "speculative_decoding": "mtp",
+      "harness": "freehand",
+      "harness_version": "0.1.5",
+      "reasoning": "on",
+      "launch_config": "vllm serve nvidia/Qwen3.6-35B-A3B-NVFP4 --enable-prefix-caching --max-num-batched-tokens 8192 --trust-remote-code --moe-backend marlin --reasoning-parser qwen3 --enable-auto-tool-choice --tool-call-parser qwen3_coder --generation-config auto --max-num-seqs 16",
+      "intelligence": 84.5,
+      "task_speed": 7.4,
+      "intelligence_density": 2.23,
+      "wall_time_sec": 4494.87,
+      "test_results": {
+        "multilingual_presentation": {
+          "name": "multilingual_presentation",
+          "earned_score": 8.0,
+          "max_score": 8.0,
+          "run_time_sec": 624.4,
+          "tokens_in": 626150,
+          "tokens_out": 27467,
+          "peak_context_tokens": 35214,
+          "context_used_pct": 13.43,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "multilingual_presentation",
+              "sample_index": 0,
+              "earned_score": 8,
+              "max_score": 8,
+              "run_time_sec": 624.4,
+              "tokens_in": 626150,
+              "tokens_out": 27467,
+              "peak_context_tokens": 35214,
+              "context_used_pct": 13.43
+            }
+          ]
+        },
+        "data_analytics": {
+          "name": "data_analytics",
+          "earned_score": 8.0,
+          "max_score": 10.0,
+          "run_time_sec": 155.95,
+          "tokens_in": 241244,
+          "tokens_out": 6209,
+          "peak_context_tokens": 17747,
+          "context_used_pct": 6.77,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "data_analytics",
+              "sample_index": 0,
+              "earned_score": 8,
+              "max_score": 10,
+              "run_time_sec": 155.95,
+              "tokens_in": 241244,
+              "tokens_out": 6209,
+              "peak_context_tokens": 17747,
+              "context_used_pct": 6.77
+            }
+          ]
+        },
+        "android_kotlin": {
+          "name": "android_kotlin",
+          "earned_score": 10.0,
+          "max_score": 10.0,
+          "run_time_sec": 1023.13,
+          "tokens_in": 3120718,
+          "tokens_out": 48033,
+          "peak_context_tokens": 87785,
+          "context_used_pct": 33.49,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "android_kotlin",
+              "sample_index": 0,
+              "earned_score": 10,
+              "max_score": 10,
+              "run_time_sec": 1023.13,
+              "tokens_in": 3120718,
+              "tokens_out": 48033,
+              "peak_context_tokens": 87785,
+              "context_used_pct": 33.49
+            }
+          ]
+        },
+        "game_dev": {
+          "name": "game_dev",
+          "earned_score": 10.0,
+          "max_score": 10.0,
+          "run_time_sec": 467.03,
+          "tokens_in": 146688,
+          "tokens_out": 14779,
+          "peak_context_tokens": 17718,
+          "context_used_pct": 6.76,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "game_dev",
+              "sample_index": 0,
+              "earned_score": 10,
+              "max_score": 10,
+              "run_time_sec": 467.03,
+              "tokens_in": 146688,
+              "tokens_out": 14779,
+              "peak_context_tokens": 17718,
+              "context_used_pct": 6.76
+            }
+          ]
+        },
+        "chess_movegen": {
+          "name": "chess_movegen",
+          "earned_score": 8.0,
+          "max_score": 10.0,
+          "run_time_sec": 2424.92,
+          "tokens_in": 4561849,
+          "tokens_out": 136596,
+          "peak_context_tokens": 79423,
+          "context_used_pct": 30.3,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "chess_movegen",
+              "sample_index": 0,
+              "earned_score": 8,
+              "max_score": 10,
+              "run_time_sec": 2424.92,
+              "tokens_in": 4561849,
+              "tokens_out": 136596,
+              "peak_context_tokens": 79423,
+              "context_used_pct": 30.3
+            }
+          ]
+        },
+        "AoC": {
+          "name": "AoC",
+          "earned_score": 19.0,
+          "max_score": 21.0,
+          "run_time_sec": 3772.22,
+          "tokens_in": 3457857,
+          "tokens_out": 221471,
+          "peak_context_tokens": 124675,
+          "context_used_pct": 47.56,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "AoC",
+              "sample_index": 0,
+              "earned_score": 19,
+              "max_score": 21,
+              "run_time_sec": 3772.22,
+              "tokens_in": 3457857,
+              "tokens_out": 221471,
+              "peak_context_tokens": 124675,
+              "context_used_pct": 47.56
+            }
+          ]
+        },
+        "AoC-Alt": {
+          "name": "AoC-Alt",
+          "earned_score": 19.0,
+          "max_score": 21.0,
+          "run_time_sec": 3433.09,
+          "tokens_in": 1736428,
+          "tokens_out": 202023,
+          "peak_context_tokens": 54184,
+          "context_used_pct": 20.67,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "AoC-Alt",
+              "sample_index": 0,
+              "earned_score": 19,
+              "max_score": 21,
+              "run_time_sec": 3433.09,
+              "tokens_in": 1736428,
+              "tokens_out": 202023,
+              "peak_context_tokens": 54184,
+              "context_used_pct": 20.67
+            }
+          ]
+        },
+        "trivia": {
+          "name": "trivia",
+          "earned_score": 15.7,
+          "max_score": 20.0,
+          "run_time_sec": 285.81,
+          "tokens_in": 171173,
+          "tokens_out": 115860,
+          "peak_context_tokens": 3507,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "trivia",
+              "sample_index": 0,
+              "earned_score": 15.7,
+              "max_score": 20.0,
+              "run_time_sec": 285.81,
+              "tokens_in": 171173,
+              "tokens_out": 115860,
+              "peak_context_tokens": 3507,
+              "context_used_pct": 0.0
+            }
+          ]
+        },
+        "tool-eval-bench": {
+          "name": "tool-eval-bench",
+          "earned_score": 35.0,
+          "max_score": 40.0,
+          "run_time_sec": 270.3,
+          "tokens_in": 612053,
+          "tokens_out": 74523,
+          "peak_context_tokens": 0,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "tool-eval-bench",
+              "sample_index": 0,
+              "earned_score": 35,
+              "max_score": 40,
+              "run_time_sec": 270.3,
+              "tokens_in": 612053,
+              "tokens_out": 74523,
+              "peak_context_tokens": 0,
+              "context_used_pct": 0.0
+            }
+          ]
+        },
+        "simplebench": {
+          "name": "simplebench",
+          "earned_score": 8.0,
+          "max_score": 20.0,
+          "run_time_sec": 88.07,
+          "tokens_in": 2288,
+          "tokens_out": 26476,
+          "peak_context_tokens": 323,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "simplebench",
+              "sample_index": 0,
+              "earned_score": 8.0,
+              "max_score": 20.0,
+              "run_time_sec": 88.07,
+              "tokens_in": 2288,
+              "tokens_out": 26476,
+              "peak_context_tokens": 323,
+              "context_used_pct": 0.0
+            }
+          ]
+        },
+        "blender": {
+          "name": "blender",
+          "earned_score": 28.0,
+          "max_score": 34.0,
+          "run_time_sec": 54.96,
+          "tokens_in": 20243,
+          "tokens_out": 4268,
+          "peak_context_tokens": 0,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "blender",
+              "sample_index": 0,
+              "earned_score": 28,
+              "max_score": 34,
+              "run_time_sec": 54.96,
+              "tokens_in": 20243,
+              "tokens_out": 4268,
+              "peak_context_tokens": 0,
+              "context_used_pct": 0.0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "eval_id": "5e32b133-1bc3-455a-8c65-2dc64c76aba7",
+      "name": "diffusiongemma-26B-A4B-IT-NVFP4-off",
+      "company": "nvidia",
+      "base_model": "diffusiongemma-26B-A4B-IT-NVFP4",
+      "kv_quant": "FP8",
+      "context_length": 262144,
+      "memory_gb": 38.9,
+      "benchmark_date": "2026-12-16",
+      "llm_server": "vLLM",
+      "speculative_decoding": "on",
+      "harness": "freehand",
+      "harness_version": "0.1.5",
+      "reasoning": "off",
+      "launch_config": "vllm serve nvidia/diffusiongemma-26B-A4B-IT-NVFP4 --enable-prefix-caching --max-num-batched-tokens 8192 --trust-remote-code --attention-backend TRITON_ATTN --enable-auto-tool-choice --tool-call-parser gemma4 --reasoning-parser gemma4 --override-generation-config '{\"max_new_tokens\": null}' --default-chat-template-kwargs '{\"enable_thinking\":true}' --max-num-seqs 16",
+      "intelligence": 54.0,
+      "task_speed": 13.7,
+      "intelligence_density": 1.388,
+      "wall_time_sec": 1558.83,
+      "test_results": {
+        "multilingual_presentation": {
+          "name": "multilingual_presentation",
+          "earned_score": 8.0,
+          "max_score": 8.0,
+          "run_time_sec": 159.62,
+          "tokens_in": 60053,
+          "tokens_out": 4583,
+          "peak_context_tokens": 6877,
+          "context_used_pct": 2.62,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "multilingual_presentation",
+              "sample_index": 0,
+              "earned_score": 8,
+              "max_score": 8,
+              "run_time_sec": 159.62,
+              "tokens_in": 60053,
+              "tokens_out": 4583,
+              "peak_context_tokens": 6877,
+              "context_used_pct": 2.62
+            }
+          ]
+        },
+        "data_analytics": {
+          "name": "data_analytics",
+          "earned_score": 8.0,
+          "max_score": 10.0,
+          "run_time_sec": 127.07,
+          "tokens_in": 115183,
+          "tokens_out": 4304,
+          "peak_context_tokens": 10097,
+          "context_used_pct": 3.85,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "data_analytics",
+              "sample_index": 0,
+              "earned_score": 8,
+              "max_score": 10,
+              "run_time_sec": 127.07,
+              "tokens_in": 115183,
+              "tokens_out": 4304,
+              "peak_context_tokens": 10097,
+              "context_used_pct": 3.85
+            }
+          ]
+        },
+        "android_kotlin": {
+          "name": "android_kotlin",
+          "earned_score": 2.0,
+          "max_score": 10.0,
+          "run_time_sec": 286.34,
+          "tokens_in": 462244,
+          "tokens_out": 11461,
+          "peak_context_tokens": 36523,
+          "context_used_pct": 13.93,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "android_kotlin",
+              "sample_index": 0,
+              "earned_score": 2,
+              "max_score": 10,
+              "run_time_sec": 286.34,
+              "tokens_in": 462244,
+              "tokens_out": 11461,
+              "peak_context_tokens": 36523,
+              "context_used_pct": 13.93
+            }
+          ]
+        },
+        "game_dev": {
+          "name": "game_dev",
+          "earned_score": 0.0,
+          "max_score": 10.0,
+          "run_time_sec": 221.32,
+          "tokens_in": 142304,
+          "tokens_out": 5790,
+          "peak_context_tokens": 17052,
+          "context_used_pct": 6.5,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "game_dev",
+              "sample_index": 0,
+              "earned_score": 0,
+              "max_score": 10,
+              "run_time_sec": 221.32,
+              "tokens_in": 142304,
+              "tokens_out": 5790,
+              "peak_context_tokens": 17052,
+              "context_used_pct": 6.5
+            }
+          ]
+        },
+        "chess_movegen": {
+          "name": "chess_movegen",
+          "earned_score": 0.0,
+          "max_score": 10.0,
+          "run_time_sec": 659.72,
+          "tokens_in": 1244466,
+          "tokens_out": 29577,
+          "peak_context_tokens": 55174,
+          "context_used_pct": 21.05,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "chess_movegen",
+              "sample_index": 0,
+              "earned_score": 0,
+              "max_score": 10,
+              "run_time_sec": 659.72,
+              "tokens_in": 1244466,
+              "tokens_out": 29577,
+              "peak_context_tokens": 55174,
+              "context_used_pct": 21.05
+            }
+          ]
+        },
+        "AoC": {
+          "name": "AoC",
+          "earned_score": 11.0,
+          "max_score": 21.0,
+          "run_time_sec": 855.1,
+          "tokens_in": 1416998,
+          "tokens_out": 36278,
+          "peak_context_tokens": 43336,
+          "context_used_pct": 16.53,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "AoC",
+              "sample_index": 0,
+              "earned_score": 11,
+              "max_score": 21,
+              "run_time_sec": 855.1,
+              "tokens_in": 1416998,
+              "tokens_out": 36278,
+              "peak_context_tokens": 43336,
+              "context_used_pct": 16.53
+            }
+          ]
+        },
+        "AoC-Alt": {
+          "name": "AoC-Alt",
+          "earned_score": 15.0,
+          "max_score": 21.0,
+          "run_time_sec": 1334.55,
+          "tokens_in": 627835,
+          "tokens_out": 18393,
+          "peak_context_tokens": 26968,
+          "context_used_pct": 10.29,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "AoC-Alt",
+              "sample_index": 0,
+              "earned_score": 15,
+              "max_score": 21,
+              "run_time_sec": 1334.55,
+              "tokens_in": 627835,
+              "tokens_out": 18393,
+              "peak_context_tokens": 26968,
+              "context_used_pct": 10.29
+            }
+          ]
+        },
+        "trivia": {
+          "name": "trivia",
+          "earned_score": 14.4,
+          "max_score": 20.0,
+          "run_time_sec": 50.29,
+          "tokens_in": 64294,
+          "tokens_out": 1356,
+          "peak_context_tokens": 639,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "trivia",
+              "sample_index": 0,
+              "earned_score": 14.4,
+              "max_score": 20.0,
+              "run_time_sec": 50.29,
+              "tokens_in": 64294,
+              "tokens_out": 1356,
+              "peak_context_tokens": 639,
+              "context_used_pct": 0.0
+            }
+          ]
+        },
+        "tool-eval-bench": {
+          "name": "tool-eval-bench",
+          "earned_score": 32.0,
+          "max_score": 40.0,
+          "run_time_sec": 94.82,
+          "tokens_in": 355086,
+          "tokens_out": 13084,
+          "peak_context_tokens": 0,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "tool-eval-bench",
+              "sample_index": 0,
+              "earned_score": 32,
+              "max_score": 40,
+              "run_time_sec": 94.82,
+              "tokens_in": 355086,
+              "tokens_out": 13084,
+              "peak_context_tokens": 0,
+              "context_used_pct": 0.0
+            }
+          ]
+        },
+        "simplebench": {
+          "name": "simplebench",
+          "earned_score": 10.0,
+          "max_score": 20.0,
+          "run_time_sec": 16.22,
+          "tokens_in": 2278,
+          "tokens_out": 3855,
+          "peak_context_tokens": 321,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "simplebench",
+              "sample_index": 0,
+              "earned_score": 10.0,
+              "max_score": 20.0,
+              "run_time_sec": 16.22,
+              "tokens_in": 2278,
+              "tokens_out": 3855,
+              "peak_context_tokens": 321,
+              "context_used_pct": 0.0
+            }
+          ]
+        },
+        "blender": {
+          "name": "blender",
+          "earned_score": 19.0,
+          "max_score": 28.0,
+          "run_time_sec": 37.92,
+          "tokens_in": 26089,
+          "tokens_out": 4760,
+          "peak_context_tokens": 0,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "blender",
+              "sample_index": 0,
+              "earned_score": 19,
+              "max_score": 28,
+              "run_time_sec": 37.92,
+              "tokens_in": 26089,
+              "tokens_out": 4760,
+              "peak_context_tokens": 0,
+              "context_used_pct": 0.0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "eval_id": "0ac41519-3f7a-48dc-a8c0-f6aac61936de",
+      "name": "diffusiongemma-26B-A4B-IT-NVFP4",
+      "company": "nvidia",
+      "base_model": "diffusiongemma-26B-A4B-IT-NVFP4",
+      "kv_quant": "FP8",
+      "context_length": 262144,
+      "memory_gb": 38.9,
+      "benchmark_date": "2026-12-16",
+      "llm_server": "vLLM",
+      "speculative_decoding": "on",
+      "harness": "freehand",
+      "harness_version": "0.1.5",
+      "reasoning": "on",
+      "launch_config": "vllm serve nvidia/diffusiongemma-26B-A4B-IT-NVFP4 --enable-prefix-caching --max-num-batched-tokens 8192 --trust-remote-code --attention-backend TRITON_ATTN --enable-auto-tool-choice --tool-call-parser gemma4 --reasoning-parser gemma4 --override-generation-config '{\"max_new_tokens\": null}' --default-chat-template-kwargs '{\"enable_thinking\":true}' --max-num-seqs 16",
+      "intelligence": 64.7,
+      "task_speed": 3.2,
+      "intelligence_density": 1.663,
+      "wall_time_sec": 8041.78,
+      "test_results": {
+        "multilingual_presentation": {
+          "name": "multilingual_presentation",
+          "earned_score": 8.0,
+          "max_score": 8.0,
+          "run_time_sec": 368.58,
+          "tokens_in": 115739,
+          "tokens_out": 14717,
+          "peak_context_tokens": 15275,
+          "context_used_pct": 5.83,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "multilingual_presentation",
+              "sample_index": 0,
+              "earned_score": 8,
+              "max_score": 8,
+              "run_time_sec": 368.58,
+              "tokens_in": 115739,
+              "tokens_out": 14717,
+              "peak_context_tokens": 15275,
+              "context_used_pct": 5.83
+            }
+          ]
+        },
+        "data_analytics": {
+          "name": "data_analytics",
+          "earned_score": 10.0,
+          "max_score": 10.0,
+          "run_time_sec": 253.98,
+          "tokens_in": 275117,
+          "tokens_out": 8120,
+          "peak_context_tokens": 21374,
+          "context_used_pct": 8.15,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "data_analytics",
+              "sample_index": 0,
+              "earned_score": 10,
+              "max_score": 10,
+              "run_time_sec": 253.98,
+              "tokens_in": 275117,
+              "tokens_out": 8120,
+              "peak_context_tokens": 21374,
+              "context_used_pct": 8.15
+            }
+          ]
+        },
+        "android_kotlin": {
+          "name": "android_kotlin",
+          "earned_score": 8.0,
+          "max_score": 10.0,
+          "run_time_sec": 2173.29,
+          "tokens_in": 5445109,
+          "tokens_out": 26706,
+          "peak_context_tokens": 194875,
+          "context_used_pct": 74.34,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "android_kotlin",
+              "sample_index": 0,
+              "earned_score": 8,
+              "max_score": 10,
+              "run_time_sec": 2173.29,
+              "tokens_in": 5445109,
+              "tokens_out": 26706,
+              "peak_context_tokens": 194875,
+              "context_used_pct": 74.34
+            }
+          ]
+        },
+        "game_dev": {
+          "name": "game_dev",
+          "earned_score": 0.0,
+          "max_score": 10.0,
+          "run_time_sec": 2488.87,
+          "tokens_in": 871620,
+          "tokens_out": 48812,
+          "peak_context_tokens": 44444,
+          "context_used_pct": 16.95,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "game_dev",
+              "sample_index": 0,
+              "earned_score": 0,
+              "max_score": 10,
+              "run_time_sec": 2488.87,
+              "tokens_in": 871620,
+              "tokens_out": 48812,
+              "peak_context_tokens": 44444,
+              "context_used_pct": 16.95
+            }
+          ]
+        },
+        "chess_movegen": {
+          "name": "chess_movegen",
+          "earned_score": 0.0,
+          "max_score": 10.0,
+          "run_time_sec": 5670.0,
+          "tokens_in": 300429,
+          "tokens_out": 39316,
+          "peak_context_tokens": 33711,
+          "context_used_pct": 12.86,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "chess_movegen",
+              "sample_index": 0,
+              "earned_score": 0,
+              "max_score": 10,
+              "run_time_sec": 5670.0,
+              "tokens_in": 300429,
+              "tokens_out": 39316,
+              "peak_context_tokens": 33711,
+              "context_used_pct": 12.86
+            }
+          ]
+        },
+        "AoC": {
+          "name": "AoC",
+          "earned_score": 16.0,
+          "max_score": 21.0,
+          "run_time_sec": 7416.83,
+          "tokens_in": 1767596,
+          "tokens_out": 157779,
+          "peak_context_tokens": 82705,
+          "context_used_pct": 31.55,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "AoC",
+              "sample_index": 0,
+              "earned_score": 16,
+              "max_score": 21,
+              "run_time_sec": 7416.83,
+              "tokens_in": 1767596,
+              "tokens_out": 157779,
+              "peak_context_tokens": 82705,
+              "context_used_pct": 31.55
+            }
+          ]
+        },
+        "AoC-Alt": {
+          "name": "AoC-Alt",
+          "earned_score": 16.0,
+          "max_score": 21.0,
+          "run_time_sec": 3265.39,
+          "tokens_in": 1065883,
+          "tokens_out": 110589,
+          "peak_context_tokens": 41764,
+          "context_used_pct": 15.93,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "AoC-Alt",
+              "sample_index": 0,
+              "earned_score": 16,
+              "max_score": 21,
+              "run_time_sec": 3265.39,
+              "tokens_in": 1065883,
+              "tokens_out": 110589,
+              "peak_context_tokens": 41764,
+              "context_used_pct": 15.93
+            }
+          ]
+        },
+        "trivia": {
+          "name": "trivia",
+          "earned_score": 15.9,
+          "max_score": 20.0,
+          "run_time_sec": 172.93,
+          "tokens_in": 85368,
+          "tokens_out": 33524,
+          "peak_context_tokens": 1666,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "trivia",
+              "sample_index": 0,
+              "earned_score": 15.9,
+              "max_score": 20.0,
+              "run_time_sec": 172.93,
+              "tokens_in": 85368,
+              "tokens_out": 33524,
+              "peak_context_tokens": 1666,
+              "context_used_pct": 0.0
+            }
+          ]
+        },
+        "tool-eval-bench": {
+          "name": "tool-eval-bench",
+          "earned_score": 33.0,
+          "max_score": 40.0,
+          "run_time_sec": 181.23,
+          "tokens_in": 454069,
+          "tokens_out": 37386,
+          "peak_context_tokens": 0,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "tool-eval-bench",
+              "sample_index": 0,
+              "earned_score": 33,
+              "max_score": 40,
+              "run_time_sec": 181.23,
+              "tokens_in": 454069,
+              "tokens_out": 37386,
+              "peak_context_tokens": 0,
+              "context_used_pct": 0.0
+            }
+          ]
+        },
+        "simplebench": {
+          "name": "simplebench",
+          "earned_score": 10.0,
+          "max_score": 20.0,
+          "run_time_sec": 156.24,
+          "tokens_in": 2348,
+          "tokens_out": 32140,
+          "peak_context_tokens": 328,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "simplebench",
+              "sample_index": 0,
+              "earned_score": 10.0,
+              "max_score": 20.0,
+              "run_time_sec": 156.24,
+              "tokens_in": 2348,
+              "tokens_out": 32140,
+              "peak_context_tokens": 328,
+              "context_used_pct": 0.0
+            }
+          ]
+        },
+        "blender": {
+          "name": "blender",
+          "earned_score": 19.0,
+          "max_score": 28.0,
+          "run_time_sec": 82.2,
+          "tokens_in": 27924,
+          "tokens_out": 11400,
+          "peak_context_tokens": 0,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "blender",
+              "sample_index": 0,
+              "earned_score": 19,
+              "max_score": 28,
+              "run_time_sec": 82.2,
+              "tokens_in": 27924,
+              "tokens_out": 11400,
+              "peak_context_tokens": 0,
+              "context_used_pct": 0.0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "eval_id": "59377aac-6580-4cfc-ae16-37c6d26f78b3",
+      "name": "Inkling-2-Mini-medium",
+      "company": "thinkingmachines",
+      "base_model": "Inkling-2-Mini",
+      "kv_quant": "FP8",
+      "context_length": 262144,
+      "memory_gb": 73.7,
+      "benchmark_date": "2026-12-16",
+      "llm_server": "vLLM",
+      "speculative_decoding": "dspark",
+      "harness": "freehand",
+      "harness_version": "0.1.5",
+      "reasoning": "medium",
+      "launch_config": "vllm serve thinkingmachines/Inkling-2-Mini --max-model-len 262144 --enable-prefix-caching --reasoning-parser inkling --enable-auto-tool-choice --tool-call-parser inkling --max-num-seqs 16",
+      "intelligence": 89.0,
+      "task_speed": 7.9,
+      "intelligence_density": 1.208,
+      "wall_time_sec": 4468.28,
+      "test_results": {
+        "multilingual_presentation": {
+          "name": "multilingual_presentation",
+          "earned_score": 8.0,
+          "max_score": 8.0,
+          "run_time_sec": 1019.64,
+          "tokens_in": 962489,
+          "tokens_out": 25790,
+          "peak_context_tokens": 39203,
+          "context_used_pct": 14.95,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "multilingual_presentation",
+              "sample_index": 0,
+              "earned_score": 8,
+              "max_score": 8,
+              "run_time_sec": 1019.64,
+              "tokens_in": 962489,
+              "tokens_out": 25790,
+              "peak_context_tokens": 39203,
+              "context_used_pct": 14.95
+            }
+          ]
+        },
+        "data_analytics": {
+          "name": "data_analytics",
+          "earned_score": 10.0,
+          "max_score": 10.0,
+          "run_time_sec": 209.18,
+          "tokens_in": 132366,
+          "tokens_out": 6308,
+          "peak_context_tokens": 11683,
+          "context_used_pct": 4.46,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "data_analytics",
+              "sample_index": 0,
+              "earned_score": 10,
+              "max_score": 10,
+              "run_time_sec": 209.18,
+              "tokens_in": 132366,
+              "tokens_out": 6308,
+              "peak_context_tokens": 11683,
+              "context_used_pct": 4.46
+            }
+          ]
+        },
+        "android_kotlin": {
+          "name": "android_kotlin",
+          "earned_score": 10.0,
+          "max_score": 10.0,
+          "run_time_sec": 1501.05,
+          "tokens_in": 2437339,
+          "tokens_out": 39314,
+          "peak_context_tokens": 74044,
+          "context_used_pct": 28.25,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "android_kotlin",
+              "sample_index": 0,
+              "earned_score": 10,
+              "max_score": 10,
+              "run_time_sec": 1501.05,
+              "tokens_in": 2437339,
+              "tokens_out": 39314,
+              "peak_context_tokens": 74044,
+              "context_used_pct": 28.25
+            }
+          ]
+        },
+        "game_dev": {
+          "name": "game_dev",
+          "earned_score": 10.0,
+          "max_score": 10.0,
+          "run_time_sec": 2115.9,
+          "tokens_in": 838281,
+          "tokens_out": 43411,
+          "peak_context_tokens": 64232,
+          "context_used_pct": 24.5,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "game_dev",
+              "sample_index": 0,
+              "earned_score": 10,
+              "max_score": 10,
+              "run_time_sec": 2115.9,
+              "tokens_in": 838281,
+              "tokens_out": 43411,
+              "peak_context_tokens": 64232,
+              "context_used_pct": 24.5
+            }
+          ]
+        },
+        "chess_movegen": {
+          "name": "chess_movegen",
+          "earned_score": 8.0,
+          "max_score": 10.0,
+          "run_time_sec": 1122.58,
+          "tokens_in": 164833,
+          "tokens_out": 30517,
+          "peak_context_tokens": 20956,
+          "context_used_pct": 7.99,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "chess_movegen",
+              "sample_index": 0,
+              "earned_score": 8,
+              "max_score": 10,
+              "run_time_sec": 1122.58,
+              "tokens_in": 164833,
+              "tokens_out": 30517,
+              "peak_context_tokens": 20956,
+              "context_used_pct": 7.99
+            }
+          ]
+        },
+        "AoC": {
+          "name": "AoC",
+          "earned_score": 19.0,
+          "max_score": 21.0,
+          "run_time_sec": 3137.77,
+          "tokens_in": 1422237,
+          "tokens_out": 102925,
+          "peak_context_tokens": 32763,
+          "context_used_pct": 12.5,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "AoC",
+              "sample_index": 0,
+              "earned_score": 19,
+              "max_score": 21,
+              "run_time_sec": 3137.77,
+              "tokens_in": 1422237,
+              "tokens_out": 102925,
+              "peak_context_tokens": 32763,
+              "context_used_pct": 12.5
+            }
+          ]
+        },
+        "AoC-Alt": {
+          "name": "AoC-Alt",
+          "earned_score": 20.0,
+          "max_score": 21.0,
+          "run_time_sec": 3466.23,
+          "tokens_in": 1132842,
+          "tokens_out": 106658,
+          "peak_context_tokens": 29499,
+          "context_used_pct": 11.25,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "AoC-Alt",
+              "sample_index": 0,
+              "earned_score": 20,
+              "max_score": 21,
+              "run_time_sec": 3466.23,
+              "tokens_in": 1132842,
+              "tokens_out": 106658,
+              "peak_context_tokens": 29499,
+              "context_used_pct": 11.25
+            }
+          ]
+        },
+        "trivia": {
+          "name": "trivia",
+          "earned_score": 14.6,
+          "max_score": 20.0,
+          "run_time_sec": 333.7,
+          "tokens_in": 91997,
+          "tokens_out": 68568,
+          "peak_context_tokens": 2620,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "trivia",
+              "sample_index": 0,
+              "earned_score": 14.6,
+              "max_score": 20.0,
+              "run_time_sec": 333.7,
+              "tokens_in": 91997,
+              "tokens_out": 68568,
+              "peak_context_tokens": 2620,
+              "context_used_pct": 0.0
+            }
+          ]
+        },
+        "tool-eval-bench": {
+          "name": "tool-eval-bench",
+          "earned_score": 36.0,
+          "max_score": 40.0,
+          "run_time_sec": 283.73,
+          "tokens_in": 715625,
+          "tokens_out": 55279,
+          "peak_context_tokens": 0,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "tool-eval-bench",
+              "sample_index": 0,
+              "earned_score": 36,
+              "max_score": 40,
+              "run_time_sec": 283.73,
+              "tokens_in": 715625,
+              "tokens_out": 55279,
+              "peak_context_tokens": 0,
+              "context_used_pct": 0.0
+            }
+          ]
+        },
+        "simplebench": {
+          "name": "simplebench",
+          "earned_score": 10.0,
+          "max_score": 20.0,
+          "run_time_sec": 266.55,
+          "tokens_in": 2457,
+          "tokens_out": 30510,
+          "peak_context_tokens": 347,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "simplebench",
+              "sample_index": 0,
+              "earned_score": 10.0,
+              "max_score": 20.0,
+              "run_time_sec": 266.55,
+              "tokens_in": 2457,
+              "tokens_out": 30510,
+              "peak_context_tokens": 347,
+              "context_used_pct": 0.0
+            }
+          ]
+        },
+        "blender": {
+          "name": "blender",
+          "earned_score": 34.0,
+          "max_score": 34.0,
+          "run_time_sec": 94.22,
+          "tokens_in": 37608,
+          "tokens_out": 5811,
+          "peak_context_tokens": 0,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "blender",
+              "sample_index": 0,
+              "earned_score": 34,
+              "max_score": 34,
+              "run_time_sec": 94.22,
+              "tokens_in": 37608,
+              "tokens_out": 5811,
+              "peak_context_tokens": 0,
+              "context_used_pct": 0.0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "eval_id": "ee6accc1-39be-454a-8a7c-1b8cbd9916b8",
+      "name": "Inkling-2-Mini-low",
+      "company": "thinkingmachines",
+      "base_model": "Inkling-2-Mini",
+      "kv_quant": "FP8",
+      "context_length": 262144,
+      "memory_gb": 73.7,
+      "benchmark_date": "2026-12-16",
+      "llm_server": "vLLM",
+      "speculative_decoding": "dspark",
+      "harness": "freehand",
+      "harness_version": "0.1.5",
+      "reasoning": "low",
+      "launch_config": "vllm serve thinkingmachines/Inkling-2-Mini --max-model-len 262144 --enable-prefix-caching --reasoning-parser inkling --enable-auto-tool-choice --tool-call-parser inkling --max-num-seqs 16",
+      "intelligence": 90.2,
+      "task_speed": 14.2,
+      "intelligence_density": 1.224,
+      "wall_time_sec": 2514.36,
+      "test_results": {
+        "multilingual_presentation": {
+          "name": "multilingual_presentation",
+          "earned_score": 8.0,
+          "max_score": 8.0,
+          "run_time_sec": 512.29,
+          "tokens_in": 170692,
+          "tokens_out": 11042,
+          "peak_context_tokens": 16485,
+          "context_used_pct": 6.29,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "multilingual_presentation",
+              "sample_index": 0,
+              "earned_score": 8,
+              "max_score": 8,
+              "run_time_sec": 512.29,
+              "tokens_in": 170692,
+              "tokens_out": 11042,
+              "peak_context_tokens": 16485,
+              "context_used_pct": 6.29
+            }
+          ]
+        },
+        "data_analytics": {
+          "name": "data_analytics",
+          "earned_score": 10.0,
+          "max_score": 10.0,
+          "run_time_sec": 135.54,
+          "tokens_in": 72107,
+          "tokens_out": 3958,
+          "peak_context_tokens": 8760,
+          "context_used_pct": 3.34,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "data_analytics",
+              "sample_index": 0,
+              "earned_score": 10,
+              "max_score": 10,
+              "run_time_sec": 135.54,
+              "tokens_in": 72107,
+              "tokens_out": 3958,
+              "peak_context_tokens": 8760,
+              "context_used_pct": 3.34
+            }
+          ]
+        },
+        "android_kotlin": {
+          "name": "android_kotlin",
+          "earned_score": 10.0,
+          "max_score": 10.0,
+          "run_time_sec": 529.64,
+          "tokens_in": 1087084,
+          "tokens_out": 12932,
+          "peak_context_tokens": 40173,
+          "context_used_pct": 15.32,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "android_kotlin",
+              "sample_index": 0,
+              "earned_score": 10,
+              "max_score": 10,
+              "run_time_sec": 529.64,
+              "tokens_in": 1087084,
+              "tokens_out": 12932,
+              "peak_context_tokens": 40173,
+              "context_used_pct": 15.32
+            }
+          ]
+        },
+        "game_dev": {
+          "name": "game_dev",
+          "earned_score": 10.0,
+          "max_score": 10.0,
+          "run_time_sec": 953.79,
+          "tokens_in": 142646,
+          "tokens_out": 19578,
+          "peak_context_tokens": 16965,
+          "context_used_pct": 6.47,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "game_dev",
+              "sample_index": 0,
+              "earned_score": 10,
+              "max_score": 10,
+              "run_time_sec": 953.79,
+              "tokens_in": 142646,
+              "tokens_out": 19578,
+              "peak_context_tokens": 16965,
+              "context_used_pct": 6.47
+            }
+          ]
+        },
+        "chess_movegen": {
+          "name": "chess_movegen",
+          "earned_score": 8.0,
+          "max_score": 10.0,
+          "run_time_sec": 682.8,
+          "tokens_in": 190268,
+          "tokens_out": 19857,
+          "peak_context_tokens": 20226,
+          "context_used_pct": 7.72,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "chess_movegen",
+              "sample_index": 0,
+              "earned_score": 8,
+              "max_score": 10,
+              "run_time_sec": 682.8,
+              "tokens_in": 190268,
+              "tokens_out": 19857,
+              "peak_context_tokens": 20226,
+              "context_used_pct": 7.72
+            }
+          ]
+        },
+        "AoC": {
+          "name": "AoC",
+          "earned_score": 21.0,
+          "max_score": 21.0,
+          "run_time_sec": 1625.63,
+          "tokens_in": 1255573,
+          "tokens_out": 44920,
+          "peak_context_tokens": 42744,
+          "context_used_pct": 16.31,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "AoC",
+              "sample_index": 0,
+              "earned_score": 21,
+              "max_score": 21,
+              "run_time_sec": 1625.63,
+              "tokens_in": 1255573,
+              "tokens_out": 44920,
+              "peak_context_tokens": 42744,
+              "context_used_pct": 16.31
+            }
+          ]
+        },
+        "AoC-Alt": {
+          "name": "AoC-Alt",
+          "earned_score": 21.0,
+          "max_score": 21.0,
+          "run_time_sec": 1828.2,
+          "tokens_in": 994493,
+          "tokens_out": 63263,
+          "peak_context_tokens": 26812,
+          "context_used_pct": 10.23,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "AoC-Alt",
+              "sample_index": 0,
+              "earned_score": 21,
+              "max_score": 21,
+              "run_time_sec": 1828.2,
+              "tokens_in": 994493,
+              "tokens_out": 63263,
+              "peak_context_tokens": 26812,
+              "context_used_pct": 10.23
+            }
+          ]
+        },
+        "trivia": {
+          "name": "trivia",
+          "earned_score": 15.0,
+          "max_score": 20.0,
+          "run_time_sec": 263.91,
+          "tokens_in": 85853,
+          "tokens_out": 52257,
+          "peak_context_tokens": 1552,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "trivia",
+              "sample_index": 0,
+              "earned_score": 15.0,
+              "max_score": 20.0,
+              "run_time_sec": 263.91,
+              "tokens_in": 85853,
+              "tokens_out": 52257,
+              "peak_context_tokens": 1552,
+              "context_used_pct": 0.0
+            }
+          ]
+        },
+        "tool-eval-bench": {
+          "name": "tool-eval-bench",
+          "earned_score": 35.0,
+          "max_score": 40.0,
+          "run_time_sec": 249.04,
+          "tokens_in": 630471,
+          "tokens_out": 38867,
+          "peak_context_tokens": 0,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "tool-eval-bench",
+              "sample_index": 0,
+              "earned_score": 35,
+              "max_score": 40,
+              "run_time_sec": 249.04,
+              "tokens_in": 630471,
+              "tokens_out": 38867,
+              "peak_context_tokens": 0,
+              "context_used_pct": 0.0
+            }
+          ]
+        },
+        "simplebench": {
+          "name": "simplebench",
+          "earned_score": 10.0,
+          "max_score": 20.0,
+          "run_time_sec": 96.32,
+          "tokens_in": 2457,
+          "tokens_out": 11094,
+          "peak_context_tokens": 347,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "simplebench",
+              "sample_index": 0,
+              "earned_score": 10.0,
+              "max_score": 20.0,
+              "run_time_sec": 96.32,
+              "tokens_in": 2457,
+              "tokens_out": 11094,
+              "peak_context_tokens": 347,
+              "context_used_pct": 0.0
+            }
+          ]
+        },
+        "blender": {
+          "name": "blender",
+          "earned_score": 34.0,
+          "max_score": 34.0,
+          "run_time_sec": 48.14,
+          "tokens_in": 19626,
+          "tokens_out": 2148,
+          "peak_context_tokens": 0,
+          "context_used_pct": 0.0,
+          "sample_count": 1,
+          "samples": [
+            {
+              "name": "blender",
+              "sample_index": 0,
+              "earned_score": 34,
+              "max_score": 34,
+              "run_time_sec": 48.14,
+              "tokens_in": 19626,
+              "tokens_out": 2148,
+              "peak_context_tokens": 0,
+              "context_used_pct": 0.0
+            }
+          ]
+        }
+      }
+    },
+    {
       "eval_id": "47d710fe-1a47-4607-bda3-28486dd642bf",
       "name": "Muse-Glimmer-30B-NVFP4-W4A4-medium",
       "company": "Inferact",

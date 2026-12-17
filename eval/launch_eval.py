@@ -101,6 +101,7 @@ def run_model_pipeline(
     replace: bool = False,
     eval_id: str | None = None,
     exclude_tests: list[str] | None = None,
+    reuse_direct_results: bool = False,
 ) -> list[str]:
     """Run one model launch across all of its effort aliases, returning failed aliases."""
     primary = model_names[0]
@@ -146,6 +147,8 @@ def run_model_pipeline(
                 cmd.extend(["--eval-id", eval_id])
             for excluded in exclude_tests or []:
                 cmd.extend(["--exclude-test", excluded])
+            if reuse_direct_results:
+                cmd.append("--reuse-direct-results")
             if memory_gb > 0:
                 cmd.extend(["--memory-gb", str(memory_gb)])
             if verbose:
@@ -174,6 +177,7 @@ def main():
     parser.add_argument("--harness", default="all", help="Harness to run (e.g. 'pi', 'opencode', 'freehand', or 'all', default: all)")
     parser.add_argument("--test", default="all", help="Test to run (e.g. 'test0' or 'all', default: all)")
     parser.add_argument("--exclude-test", action="append", default=[], metavar="TEST", help="Test name to skip (repeatable)")
+    parser.add_argument("--reuse-direct-results", action="store_true", help="Reuse direct benchmark results from the newest previous evaluation instead of running them")
     update_group = parser.add_mutually_exclusive_group()
     update_group.add_argument("--append", action="store_true", help="Merge new test results into the newest matching evaluation")
     update_group.add_argument("--replace", action="store_true", help="Rerun existing tests and overwrite their results in the target evaluation")
@@ -218,6 +222,7 @@ def main():
                 replace=args.replace,
                 eval_id=args.eval_id,
                 exclude_tests=args.exclude_test,
+                reuse_direct_results=args.reuse_direct_results,
             )
         )
 

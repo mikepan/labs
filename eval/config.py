@@ -31,20 +31,20 @@ DEFAULT_PI_PORT = 4097
 DEFAULT_FREEHAND_PORT = 4099
 
 # Timeout Defaults
-DEFAULT_MAX_STEP_TIMEOUT_MINUTES = 60     # Safety maximum ceiling per step
-DEFAULT_IDLE_TIMEOUT_SECONDS = 200        # Max gap between model events before nudging or aborting
-DEFAULT_TOOL_TIMEOUT_SECONDS = 600        # Max runtime for a single tool execution
-DEFAULT_API_TIMEOUT_SECONDS = 30        # Standard internal API timeout for in-sandbox services
+DEFAULT_MAX_STEP_TIMEOUT_MINUTES = 60  # Safety maximum ceiling per step
+DEFAULT_IDLE_TIMEOUT_SECONDS = 200  # Max gap between model events before nudging or aborting
+DEFAULT_TOOL_TIMEOUT_SECONDS = 600  # Max runtime for a single tool execution
+DEFAULT_API_TIMEOUT_SECONDS = 30  # Standard internal API timeout for in-sandbox services
 
 # Evaluation & Scoring Defaults
-DEFAULT_STEP_POINT = 1                  # Default points allocated per test step
-DEFAULT_HINT_SCORE_FACTOR = 0.5         # Score multiplier when hint is utilized
-DEFAULT_NUDGE_REPEAT_THRESHOLD = 10      # Identical tool results before a user-style "you're looping" nudge
+DEFAULT_STEP_POINT = 1  # Default points allocated per test step
+DEFAULT_HINT_SCORE_FACTOR = 0.5  # Score multiplier when hint is utilized
+DEFAULT_NUDGE_REPEAT_THRESHOLD = 10  # Identical tool results before a user-style "you're looping" nudge
 
 # Agent & Model Generation Limits
-DEFAULT_MAX_OUTPUT_TOKENS = 65536      # Max output tokens per turn
-DEFAULT_THINKING_TOKEN_BUDGET = 32768   # Max reasoning tokens per turn
-DEFAULT_CONTEXT_WINDOW = 262144         # Fallback max context window limit
+DEFAULT_MAX_OUTPUT_TOKENS = 65536  # Max output tokens per turn
+DEFAULT_THINKING_TOKEN_BUDGET = 32768  # Max reasoning tokens per turn
+DEFAULT_CONTEXT_WINDOW = 262144  # Fallback max context window limit
 DEFAULT_COMPACTION_CONTEXT_FRACTION = 0.5  # Compact when this share of the context is used
 DEFAULT_COMPACTION_KEEP_RECENT_TOKENS = 20000  # Pi: recent tokens retained beside the summary
 
@@ -53,12 +53,16 @@ def compaction_reserve_tokens(context_window: int) -> int:
     """Tokens kept free so compaction triggers at the configured fraction of each model's window."""
     return int(context_window * DEFAULT_COMPACTION_CONTEXT_FRACTION)
 
+
 # Tool-Eval-Bench Quality Benchmark Defaults
-DEFAULT_TOOL_EVAL_TIMEOUT_SECONDS = 600   # Request timeout per scenario in seconds
-DEFAULT_TOOL_EVAL_MAX_POINTS = 40.0      # Normalized maximum score points
+DEFAULT_TOOL_EVAL_TIMEOUT_SECONDS = 600  # Request timeout per scenario in seconds
+DEFAULT_TOOL_EVAL_MAX_POINTS = 40.0  # Normalized maximum score points
+
+# Agent Benchmark Defaults
+DEFAULT_AGENT_BENCHMARK_PARALLEL = 4  # Concurrent agent test suites per harness; actual concurrency is multiplied by # of harnesses
 
 # Direct Benchmark Defaults
-DEFAULT_DIRECT_BENCHMARK_PARALLEL = 16    # Concurrent questions; direct tests themselves still run sequentially
+DEFAULT_DIRECT_BENCHMARK_PARALLEL = 16  # Concurrent questions; direct tests themselves still run sequentially
 
 # Data & Config Paths (Path objects)
 MODELS_CONFIG_FILE = REPO_ROOT / "eval" / "models.json"
@@ -67,4 +71,3 @@ BENCHMARK_DATA_FILE = REPO_ROOT / "site" / "results" / "benchmark-data.json"
 BENCHMARK_RESULT_FILE = REPO_ROOT / "eval" / "result.txt"
 RESULTS_DIR = REPO_ROOT / "site" / "results"
 TESTS_DIR = REPO_ROOT / "eval" / "tests"
-

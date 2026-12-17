@@ -371,7 +371,7 @@ python3 blog/scripts/workload_card.py --summary blog/results/mtp-scaling.json \
 Remote models use a host-side gateway: the API key stays on the host, while the
 sandbox only reaches the gateway over the LAN. OpenRouter models run with the
 same concurrency as local ones: `pi`, `opencode cli` and `freehand` run in
-parallel, each with two test workers in separate sandboxes (six test sandboxes
+parallel, each with four test workers in separate sandboxes (12 test sandboxes
 total); direct benchmarks run 16 concurrent questions unless `--sequential` is
 passed.
 

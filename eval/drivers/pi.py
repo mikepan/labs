@@ -1027,7 +1027,7 @@ if __name__ == "__main__":
             f"python3 -c \""
             f"import subprocess; "
             f"subprocess.Popen(['python3', '{self._server_script_path}'], "
-            f"stdout=open('{self._log_path}', 'a'), stderr=subprocess.STDOUT, "
+            f"stdout=open('{self._log_path}', 'w'), stderr=subprocess.STDOUT, "
             f"start_new_session=True, cwd='{workspace}')\""
         )
         sandbox.exec(agent_exec(daemon_cmd), user="root")

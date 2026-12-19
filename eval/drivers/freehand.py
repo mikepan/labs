@@ -206,11 +206,19 @@ class HandSession:
             model_active = False   # Freehand emits no events for tool-call argument deltas
             tools = []
             running = []
-            reasoning = []
+            timeline = []
+            reasoning_chunks = []
             recent = ""
             peak = 0
             failure = None
             degenerate = None
+
+            def flush_reasoning():
+                nonlocal reasoning_chunks
+                content = "".join(reasoning_chunks).strip()
+                if content:
+                    timeline.append({"type": "reasoning", "timestamp": utcnow(), "content": content})
+                reasoning_chunks = []
 
             while worker.is_alive():
                 try:
@@ -231,10 +239,11 @@ class HandSession:
                                 self.agent.cancel()
                                 break
                         elif event_name == "response.reasoning_summary_text.delta":
-                            reasoning.append(delta)
+                            reasoning_chunks.append(delta)
                     elif kind == "tool_start":
                         model_active = False
-                        running.append({
+                        flush_reasoning()
+                        entry = {
                             "tool": str(data.get("name") or "bash"),
                             "call_id": uuid.uuid4().hex[:12],
                             "status": "running",
@@ -243,7 +252,9 @@ class HandSession:
                             "exit_code": None,
                             "timestamp": utcnow(),
                             "started": time.time(),
-                        })
+                        }
+                        running.append(entry)
+                        timeline.append({"type": "tool", "timestamp": entry["timestamp"], "data": entry})
                     elif kind == "tool_end":
                         model_active = False
                         if running:
@@ -297,17 +308,13 @@ class HandSession:
                 )
 
             summary = str(outcome.get("summary") or "").strip()
-            full_reasoning = "".join(reasoning).strip()
+            flush_reasoning()
             peak = max(peak, int(self.agent.meta.get("last_context_tokens") or 0))
-            events = []
-            if full_reasoning:
-                events.append({"type": "reasoning", "timestamp": utcnow(), "content": full_reasoning})
-            for entry in tools:
-                events.append({"type": "tool", "timestamp": entry["timestamp"], "data": entry})
+            events = list(timeline)
             if summary:
                 events.append({"type": "response", "timestamp": utcnow(), "content": summary})
             return {
-                "reasoning": [full_reasoning] if full_reasoning else [],
+                "reasoning": [event["content"] for event in events if event["type"] == "reasoning"],
                 "text": [summary] if summary else [],
                 "tool_calls": tools,
                 "events": events,
@@ -444,6 +451,7 @@ class FreeHandDriver(HarnessDriver):
         llm_base_url: str,
         reasoning_effort: str | None = None,
         provider: str = "vllm",
+        mcp_servers: dict[str, Any] | None = None,
     ) -> str:
         """Configure Freehand and start its bridge server in the sandbox workspace."""
         self.workspace = workspace
@@ -467,7 +475,7 @@ class FreeHandDriver(HarnessDriver):
                 thinking_token_budget=thinking_budget,
             )
 
-        self._write_config(sandbox, active_model, target_llm_url, max_context)
+        self._write_config(sandbox, active_model, target_llm_url, max_context, mcp_servers=mcp_servers)
         self._start_server(sandbox, max_context)
         return active_model
 
@@ -565,9 +573,10 @@ except Exception as e:
 
     # ----- Internal helpers -----
 
-    def _config(self, active_model: str, llm_base_url: str, max_context: int) -> dict[str, Any]:
+    def _config(self, active_model: str, llm_base_url: str, max_context: int,
+                mcp_servers: dict[str, Any] | None = None) -> dict[str, Any]:
         """The global Freehand settings shared by every session in the sandbox."""
-        return {
+        config = {
             "provider": "openai-chat",
             "model": active_model,
             "api_base": llm_base_url,
@@ -579,6 +588,9 @@ except Exception as e:
             "stream": True,
             "projects": {self.workspace: "trusted"},
         }
+        if mcp_servers:
+            config["mcp_servers"] = mcp_servers
+        return config
 
     def _write_config(
         self,
@@ -586,13 +598,14 @@ except Exception as e:
         active_model: str,
         llm_base_url: str,
         max_context: int = DEFAULT_CONTEXT_WINDOW,
+        mcp_servers: dict[str, Any] | None = None,
     ) -> None:
         """Write ~/.freehand/config.json and make its directory writable for sessions."""
         sandbox.exec(f"install -d -o agent -g agent -m 755 {FREIHAND_HOME}")
         config_path = f"{FREIHAND_HOME}/config.json"
         sandbox.write_file(
             config_path,
-            json.dumps(self._config(active_model, llm_base_url, max_context), indent=2),
+            json.dumps(self._config(active_model, llm_base_url, max_context, mcp_servers), indent=2),
             user="root",
         )
         sandbox.exec(f"chown root:root {config_path} && chmod 644 {config_path}", user="root")

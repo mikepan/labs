@@ -38,6 +38,10 @@ from eval.drivers.proxy import (
     DEFAULT_PROXY_PORT,
     start_reasoning_proxy,
 )
+
+# SSE event families that represent actual model/tool work. Server connection
+# and heartbeat events must not reset the idle timer.
+IDLE_ACTIVITY_EVENT_PREFIXES = ("message.", "session.", "permission.", "question.", "tool.")
 from eval.sandbox import SandboxClient, agent_exec
 from eval.trace import ToolCallEvent, TurnData
 
@@ -105,6 +109,7 @@ class OpenCodeDriver(HarnessDriver):
         llm_base_url: str,
         reasoning_effort: str | None = None,
         provider: str = "vllm",
+        mcp_servers: dict[str, Any] | None = None,
     ) -> str:
         """Configure OpenCode and start its server in the sandbox workspace."""
         self.provider_id = "openrouter" if provider == "openrouter" else "vllm-local"
@@ -140,7 +145,8 @@ class OpenCodeDriver(HarnessDriver):
             )
 
         # Build opencode.json config
-        self._write_config(sandbox, active_model, model_name, target_llm_url, max_context=max_context, reasoning_effort=reasoning_effort)
+        self._write_config(sandbox, active_model, model_name, target_llm_url, max_context=max_context,
+                           reasoning_effort=reasoning_effort, mcp_servers=mcp_servers)
 
         # Start server
         self._start_server(sandbox, workspace)
@@ -231,6 +237,8 @@ def abort_session():
 
 output_state = {{"tail": "", "sample": None, "aborted": False, "compactions": [], "pending_compaction": None}}
 output_lock = threading.Lock()
+model_state = {{"active": False}}
+model_lock = threading.Lock()
 
 def answer_pending_questions():
     try:
@@ -297,16 +305,25 @@ def sse_watcher():
                     stripped = line.strip()
                     if not stripped:
                         continue
-                    mark_activity()
                     if not stripped.startswith(b'data:'):
                         continue
                     try:
                         event = json.loads(stripped[5:].decode('utf-8', 'ignore'))
                     except Exception:
                         continue
-                    event_type = event.get('type', '')
+                    payload = event.get('payload') if isinstance(event.get('payload'), dict) else event
+                    event_type = payload.get('type', '')
+                    props = payload.get('properties') or {{}}
+                    if event_type.startswith({IDLE_ACTIVITY_EVENT_PREFIXES!r}):
+                        mark_activity()
+                    if event_type == 'session.status':
+                        status = props.get('status') or {{}}
+                        with model_lock:
+                            model_state['active'] = status.get('type') != 'idle'
+                    elif event_type == 'session.idle':
+                        with model_lock:
+                            model_state['active'] = False
                     if 'compact' in event_type.lower():
-                        props = event.get('properties') or dict()
                         result = props.get('result') or dict()
                         summary = props.get('summary') or props.get('text') or result.get('summary') or ''
                         if not isinstance(summary, str):
@@ -327,12 +344,17 @@ def sse_watcher():
                             ))
                             output_state['pending_compaction'] = None
                         continue
-                    if event_type != 'message.part.delta':
+                    if event_type == 'message.part.delta':
+                        if props.get('field') != 'text':
+                            continue
+                        delta = props.get('delta') or ''
+                    elif event_type == 'message.part.updated':
+                        part = props.get('part') or {{}}
+                        if part.get('type') != 'text':
+                            continue
+                        delta = props.get('delta') or ''
+                    else:
                         continue
-                    props = event.get('properties') or {{}}
-                    if props.get('field') != 'text':
-                        continue
-                    delta = props.get('delta') or ''
                     if not delta:
                         continue
                     with output_lock:
@@ -370,14 +392,9 @@ t_sse = threading.Thread(target=sse_watcher, daemon=True)
 t_sse.start()
 
 start_time = time.time()
-log_path = '{self._log_path}'
-last_log_size = 0
 last_msg_fingerprint = ""
 last_poll_time = 0
 last_question_poll = 0
-
-if os.path.exists(log_path):
-    last_log_size = os.path.getsize(log_path)
 
 while not done_event.wait(timeout=1.0):
     now = time.time()
@@ -387,14 +404,7 @@ while not done_event.wait(timeout=1.0):
         print("ERROR:Degenerate repetitive output detected: " + repr(sample), file=sys.stderr)
         sys.exit(1)
 
-    # 1. Check server log growth
-    if os.path.exists(log_path):
-        curr_size = os.path.getsize(log_path)
-        if curr_size > last_log_size:
-            mark_activity()
-            last_log_size = curr_size
-
-    # 2. Periodic poll of session messages to detect in-flight state / deltas
+    # Periodic poll of session messages to detect in-flight state / deltas
     if now - last_poll_time >= 2.0:
         last_poll_time = now
         try:
@@ -457,6 +467,8 @@ while not done_event.wait(timeout=1.0):
 
     with activity_lock:
         idle_elapsed = now - last_activity_time
+    with model_lock:
+        model_active = bool(model_state['active'])
     total_elapsed = now - start_time
 
     if total_elapsed > {timeout}:
@@ -468,7 +480,7 @@ while not done_event.wait(timeout=1.0):
         if now - oldest_tool > {tool_timeout}:
             print(f"TIMEOUT:Tool execution exceeded {tool_timeout}s without completing", file=sys.stderr)
             sys.exit(1)
-    elif idle_elapsed > {idle_timeout}:
+    elif not model_active and idle_elapsed > {idle_timeout}:
         print(f"TIMEOUT:Agent stalled: No activity received for {{idle_elapsed:.1f}}s (idle timeout of {{int({idle_timeout})}}s based on max prefill)", file=sys.stderr)
         sys.exit(1)
 
@@ -588,6 +600,7 @@ elif 'type' in err_result:
         llm_base_url: str,
         max_context: int = DEFAULT_CONTEXT_WINDOW,
         reasoning_effort: str | None = None,
+        mcp_servers: dict[str, Any] | None = None,
     ) -> None:
         """Write opencode.json configuration inside the sandbox."""
         models_config: dict[str, Any] = {
@@ -617,6 +630,16 @@ elif 'type' in err_result:
                 },
             },
         }
+        if mcp_servers:
+            config_data["mcp"] = {
+                name: {
+                    "type": "local",
+                    "command": [spec["command"], *spec.get("args", [])],
+                    "environment": spec.get("env", {}),
+                    "enabled": True,
+                }
+                for name, spec in mcp_servers.items()
+            }
         config_json = json.dumps(config_data, indent=2)
         setup_cmd = f"mkdir -p ~/.config/opencode && cat << 'EOF' > ~/.config/opencode/opencode.json\n{config_json}\nEOF"
         sandbox.exec(setup_cmd)

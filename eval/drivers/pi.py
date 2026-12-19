@@ -63,6 +63,7 @@ class PiDriver(HarnessDriver):
         llm_base_url: str,
         reasoning_effort: str | None = None,
         provider: str = "vllm",
+        mcp_servers: dict[str, Any] | None = None,
     ) -> str:
         """Configure Pi and start the Pi RPC bridge server inside the sandbox."""
         self.provider_id = "openrouter" if provider == "openrouter" else "vllm-local"
@@ -93,6 +94,7 @@ class PiDriver(HarnessDriver):
             target_llm_url,
             max_context=max_context,
             reasoning_effort=reasoning_effort,
+            mcp_servers=mcp_servers,
         )
 
         # Start bridge server
@@ -257,6 +259,7 @@ except Exception as e:
         llm_base_url: str,
         max_context: int = DEFAULT_CONTEXT_WINDOW,
         reasoning_effort: str | None = None,
+        mcp_servers: dict[str, Any] | None = None,
     ) -> None:
         """Write ~/.pi/agent/models.json, settings.json, and trust.json inside sandbox."""
         effort = (reasoning_effort or "").strip().lower()
@@ -341,6 +344,14 @@ cat << 'EOF' > ~/.pi/agent/trust.json
 {trust_json}
 EOF
 """
+        if mcp_servers:
+            mcp_json = json.dumps({"mcpServers": mcp_servers}, indent=2)
+            setup_cmd += f"""cat << 'EOF' > ~/.pi/agent/mcp.json
+{mcp_json}
+EOF
+"""
+        else:
+            setup_cmd += "rm -f ~/.pi/agent/mcp.json\n"
         sandbox.exec(setup_cmd)
 
     def _get_server_script(self, active_model: str, reasoning_effort: str | None = None) -> str:
@@ -504,6 +515,7 @@ class PiSession:
             nudge_deadline = None
             idle_nudged = False
             idle_nudge_deadline = None
+            model_active = False
             try:
                 while True:
                     if nudge_deadline is not None and time.time() > nudge_deadline:
@@ -533,6 +545,8 @@ class PiSession:
                             except Exception:
                                 pass
                             raise TimeoutError(f"Tool execution exceeded {{tool_timeout}}s without completing.")
+                    elif model_active:
+                        pass
                     elif idle_elapsed > idle_timeout:
                         if allow_idle_nudge:
                             idle_nudged = True
@@ -575,6 +589,9 @@ class PiSession:
                     e_type = event.get("type")
 
                     if e_type == "message_update":
+                        # Any assistant stream event is model activity. toolcall_start
+                        # and toolcall_end have no delta, so they must refresh the guard too.
+                        last_activity_time = time.time()
                         ame = event.get("assistantMessageEvent", {{}})
                         ame_type = ame.get("type")
                         delta = ame.get("delta", "")
@@ -596,8 +613,6 @@ class PiSession:
                             text_chunks.append(delta)
                         elif ame_type == "thinking_delta":
                             reasoning_chunks.append(delta)
-                        if delta.strip():
-                            last_activity_time = time.time()
                     else:
                         last_activity_time = time.time()
                         sys.stderr.write(f"[pi_rpc] {{line_str[:200]}}\\n")
@@ -630,6 +645,15 @@ class PiSession:
 
                     elif e_type == "agent_start":
                         agent_started = True
+                        model_active = True
+
+                    elif e_type == "turn_start":
+                        model_active = True
+
+                    elif e_type == "message_start":
+                        msg = event.get("message", {{}})
+                        if msg and msg.get("role") == "assistant":
+                            model_active = True
 
                     elif e_type == "tool_execution_start":
                         call_id = event.get("toolCallId") or str(uuid.uuid4())
@@ -754,11 +778,13 @@ class PiSession:
                             raise RuntimeError(f"NETWORK_ERROR: Pi agent backend connection failed: {{last_retry_error.strip()}}")
                         if agent_started and (intervention is not None or not event.get("willRetry")):
                             sys.stderr.write(f"[pi_server] Received agent_end (willRetry=False). Turn complete.\\n")
+                            model_active = False
                             break
 
                     elif e_type == "agent_settled":
                         if agent_started:
                             sys.stderr.write(f"[pi_server] Received agent_settled. Turn complete.\\n")
+                            model_active = False
                             break
                         else:
                             sys.stderr.write(f"[pi_server] Ignored trailing agent_settled before agent_start.\\n")

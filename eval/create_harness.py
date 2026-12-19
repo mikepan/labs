@@ -3,8 +3,8 @@
 create_harness.py - Build and configure the evaluation agent sandbox on macOS using Docker Sandboxes (sbx).
 
 Reads harnesses.json, provisions an isolated sandbox, installs all specified agent harnesses
-(such as Pi and OpenCode CLI), validates installations, records detected versions into harnesses.json,
-and saves a reusable template snapshot.
+(such as Pi and OpenCode CLI) and Blender, validates installations, records detected versions
+into harnesses.json, and saves a reusable template snapshot.
 
 Usage:
     python3 eval/create_harness.py
@@ -15,6 +15,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
 from typing import Any
 
 from eval.common import setup_logger, run_cmd, load_harnesses_config
@@ -184,6 +185,20 @@ def install_evaluation_dependencies(sandbox: SandboxClient) -> None:
         logger.debug("Validation: %s", line)
 
 
+def install_blender(sandbox: SandboxClient) -> None:
+    """Install Blender 5.3 and the Blender MCP bridge into the base image."""
+    logger.info("Installing Blender 5.3 and the Blender MCP bridge...")
+    script = Path(__file__).resolve().parent / "blender" / "install.sh"
+    if not sandbox.write_file("/tmp/install_blender.sh", script.read_text(encoding="utf-8")):
+        raise RuntimeError("Could not upload the Blender install script")
+    code, stdout, stderr = sandbox.exec("bash /tmp/install_blender.sh")
+    if code != 0:
+        raise RuntimeError(f"Blender install failed (code {code}):\n{stderr}\n{stdout}")
+    version = stdout.splitlines()[-1].strip() if stdout else "unknown"
+    logger.info("✓ Blender 5.3 and Blender MCP installed: %s", version)
+    sandbox.exec("rm -f /tmp/install_blender.sh")
+
+
 def main():
     ensure_sbx_policy()
 
@@ -214,7 +229,10 @@ def main():
         # 1. Install base evaluation dependencies
         install_evaluation_dependencies(sandbox)
 
-        # 2. Install each agent harness
+        # 2. Install Blender and its MCP bridge
+        install_blender(sandbox)
+
+        # 3. Install each agent harness
         updated = False
         for h_name, h_info in harnesses.items():
             v = install_harness(sandbox, h_name, h_info)
@@ -222,7 +240,7 @@ def main():
                 h_info["version"] = v
                 updated = True
 
-        # Save template snapshot
+        # 4. Save template snapshot
         save_as_template(sandbox, DEFAULT_TEMPLATE_TAG)
 
         # Save updated versions to JSON

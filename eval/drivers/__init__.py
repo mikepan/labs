@@ -30,6 +30,7 @@ class HarnessDriver(ABC):
         llm_base_url: str,
         reasoning_effort: str | None = None,
         provider: str = "vllm",
+        mcp_servers: dict[str, Any] | None = None,
     ) -> str:
         """Configure and start the agent server in the sandbox.
 

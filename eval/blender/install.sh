@@ -1,29 +1,3 @@
-#!/usr/bin/env bash
-set -euo pipefail
-
-SANDBOX="${SANDBOX:-blender-arm64}"
-WORKSPACE="${WORKSPACE:-/tmp/blender-sbx-workspace}"
-BASE_TEMPLATE="${BASE_TEMPLATE:-eval-base-harness:latest}"
-TEMPLATE="${TEMPLATE:-eval-base-blender:5.3-preview}"
-
-if ! sbx ls | awk 'NR > 1 {print $1}' | grep -qx "$SANDBOX"; then
-  mkdir -p "$WORKSPACE"
-  sbx create --name "$SANDBOX" --template "$BASE_TEMPLATE" shell "$WORKSPACE"
-fi
-
-# Setup needs package mirrors, the Blender download, PyPI, and the MCP source.
-# These rules are sandbox-scoped and removed again when the script exits.
-ALLOW_OUTPUT="$(sbx policy allow network --sandbox "$SANDBOX" \
-  "deb.debian.org,security.debian.org,dhi.io,download.blender.org,pypi.org,files.pythonhosted.org,projects.blender.org")"
-RULE_IDS="$(printf '%s\n' "$ALLOW_OUTPUT" | sed -n 's/^Added rule \([^ ]*\) .*/\1/p')"
-cleanup_policy() {
-  for rule_id in $RULE_IDS; do
-    sbx policy rm network --sandbox "$SANDBOX" --id "$rule_id" --force >/dev/null 2>&1 || true
-  done
-}
-trap cleanup_policy EXIT
-
-sbx exec "$SANDBOX" bash -s <<'REMOTE'
 set -euo pipefail
 
 sudo -n apt-get update
@@ -71,9 +45,3 @@ sudo -n ln -sf /home/agent/mcp-venv/bin/blender-mcp /usr/local/bin/blender-mcp
 
 rm -rf /tmp/blender_mcp /tmp/blender_mcp_addon.zip
 /opt/blender/blender --version | head -1
-REMOTE
-
-sbx stop "$SANDBOX"
-sbx template save "$SANDBOX" "$TEMPLATE"
-
-echo "Template saved: $TEMPLATE"

@@ -132,10 +132,10 @@ def main() -> None:
     parser.add_argument("--dry-run", action="store_true", help="Report without changing files")
     args = parser.parse_args()
 
-    fixtures = {
-        load_test_spec(str(TESTS_DIR / name / "run.py")).name: TESTS_DIR / name
-        for name in get_available_tests()
-    }
+    fixtures = {}
+    for name in get_available_tests():
+        spec = load_test_spec(str(TESTS_DIR / name / "run.py"))
+        fixtures[spec.name] = Path(spec.assets_path) if spec.assets_path else TESTS_DIR / name
     total_linked = 0
     total_kept = 0
     for artifact_root in sorted(Path(args.results_dir).glob("*/artifacts/*")):

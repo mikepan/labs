@@ -47,7 +47,7 @@ Instead of vanity tokens-per-second, we measure **verified work delivered**:
 2. **Trivia QA (`trivia`)**: 200 questions from three private quiz sets, measuring breadth of knowledge, instruction-following, and consistency.
 3. **SimpleBench (`simplebench`)**: The official 10-question public set, using SimpleBench's own system prompt and strict `Final Answer: X` scoring.
 4. **Structured Tool Calling (`tool-eval-bench`)**: Tests tool-calling decisions and schema accuracy across diverse scenarios.
-5. **Blender MCP (`blender`)**: Builds a blockout scene through the Blender MCP tools in an ARM64 Blender sandbox; validates geometry, camera, light, EEVEE render, and per-object visibility.
+5. **Blender MCP (`blender`)**: Builds a blockout scene through the Blender MCP tools in the shared sandbox; validates geometry, camera, light, EEVEE render, and per-object visibility.
 6. **Blender Shader (`blender_shader`)**: Converts the linked classroom scene from legacy Blender 2.79 shaders to Principled BSDF across the main file and all 11 asset libraries, preserving geometry, links, textures, and the original look.
 7. **Advent of Code (`AoC`)**: 21 verbatim part-one puzzles from the 2025 and 2026 events. Each day runs in a fresh workspace and fresh agent session with only its own input. Inputs are generated locally (AoC inputs are personal), answers are compared by digest, and the suite is rebuilt with `uv run python eval/tools/build_advent.py`.
 8. **AoC-Alt (`test5-alt`)**: 21 original rewordings with altered mechanics for comparison against `test5`. Built with `uv run python eval/tools/build_advent_alt.py`; answers are compared by digest the same way.
@@ -63,8 +63,9 @@ uv sync
 ```
 
 ### Sandbox harnesses
-The base template installs Pi, OpenCode and FreeHand. After changing
-`eval/harnesses.json`, rebuild it once:
+The base template installs Pi, OpenCode, FreeHand, Blender 5.3, and the Blender
+MCP bridge. After changing `eval/harnesses.json` or `eval/blender/install.sh`,
+rebuild it once:
 
 ```bash
 uv run create-harness
@@ -212,14 +213,11 @@ That also migrates and removes any `_manifest.json` written by the earlier manif
 version. Future runs link automatically after artifact extraction.
 
 ### Blender MCP (`blender`)
-Blender 5.3 ARM64 runs natively in a local `sbx` sandbox with the Blender Lab MCP add-on.
-The sandbox is built once and saved as `eval-base-blender:5.3-preview`:
-
-```bash
-./eval/blender/setup_sbx.sh
-```
-
-This downloads Blender only during setup. Per-eval sandboxes are created from the saved template, so there is no re-download. Run the benchmark through the normal pipeline:
+Blender 5.3 ARM64 and the Blender Lab MCP add-on are part of the shared
+`eval-base-harness:latest` sandbox. Rebuild it with `uv run create-harness` when
+the Blender install changes. Per-eval sandboxes are created from that template,
+so Blender is never downloaded during an eval. Run the benchmark through the
+normal pipeline:
 
 ```bash
 uv run eval --model Qwen3.8-27B-NVFP4 --test blender --harness opencode
@@ -234,10 +232,20 @@ The classroom project is staged from `eval/data/classroom/` (local, git-ignored)
 rsync -a --exclude='.DS_Store' ~/Downloads/classroom/ eval/data/classroom/
 ```
 
-The benchmark opens `classroom.blend`, which links 11 asset `.blend` files. The model must convert every material in the main file and in the linked assets to Principled BSDF without appending, localizing, or replacing the linked data, then save every edited file:
+This is an **agentic** test: it runs through the same Pi / OpenCode / FreeHand harnesses as the other agent tests, in the shared `eval-base-harness:latest` sandbox. The agent receives the classroom project at `classroom/classroom.blend` inside its workspace. Blender 5.3, the shell tools, and the Blender MCP tools are available; the MCP bridge is started by the test setup and the harness is configured with the `blender` MCP server. The hidden verifier and reference image are uploaded only after the agent turn.
+
+The agent must convert every material in the main file and in all 11 linked assets to Principled BSDF without appending, localizing, or replacing linked data, then save every edited file:
 
 ```bash
 uv run eval --model Qwen3.8-27B-NVFP4 --test blender_shader --harness pi
+```
+
+The same test also runs through OpenCode and FreeHand. It uses the shared
+template; rebuild it after changing `eval/harnesses.json` or
+`eval/blender/install.sh`:
+
+```bash
+uv run create-harness
 ```
 
 Verification checks the evaluated polygon count (`308,289`), object and collection-instance counts, the 11 library paths, linked datablock counts, texture resolution, and every material in every file (one Principled BSDF, no legacy Diffuse/Glossy/Glass/Emission/Transparent/Translucent/Mix Shader nodes). It then forces a CPU Cycles render at 1280×720 (the original 16:9 aspect ratio), 32 samples, with denoising on and compositing off, and compares the result against `eval/blender/shader_reference.png`. The reference is rendered from the **original** scene, so the comparison is the true visual delta of the conversion.
@@ -249,13 +257,12 @@ Scoring is 10 points, split evenly:
 
 An untouched scene therefore scores only the integrity points — currently `1.6/10` — not the conversion or visual half.
 
-The final render, the reference render, the verifier report, and every saved `.blend` file are copied to `site/results/<eval_id>/artifacts/blender_shader/sample-1/`.
+The final render, the reference render, the verifier report, and every saved `.blend` file are copied to `site/results/<eval_id>/artifacts/blender_shader/sample-1/`, along with the rest of the agent workspace. Fixture-identical classroom assets are symlinked back to `eval/data/classroom` by the artifact deduper.
 
 Rebuild the reference from the unmodified classroom scene with:
 
 ```bash
-blender --background --factory-startup eval/data/classroom/classroom.blend \
-  --python eval/blender/build_shader_reference.py -- eval/blender/shader_reference.png
+blender --background --factory-startup eval/data/classroom/classroom.blend   --python eval/blender/build_shader_reference.py -- eval/blender/shader_reference.png
 ```
 
 ### 4. Concurrency Scaling (`concurrency-sweep`)

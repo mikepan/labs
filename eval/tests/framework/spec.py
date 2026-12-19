@@ -19,6 +19,8 @@ class Step:
     point: int | float = DEFAULT_STEP_POINT
     hint: str | None = None
     assets_dir: str | None = None
+    timeout_seconds: int | None = None
+    verification_assets: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass
@@ -28,5 +30,8 @@ class Test:
     steps: list[Step] = field(default_factory=list)
     setup: list[str] = field(default_factory=list)
     isolate_steps: bool = False
+    template: str | None = None
+    assets_path: str | None = None
+    mcp_servers: dict[str, Any] | None = None
 
 

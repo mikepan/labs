@@ -1,13 +1,10 @@
-"""Direct Blender MCP benchmarks: scene building and linked-material shader conversion."""
+"""Direct Blender MCP blockout benchmark."""
 
 from __future__ import annotations
 
 import json
-import os
 import shlex
-import shutil
 import sys
-import tempfile
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -19,14 +16,12 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from eval.common import get_harness_logger, reasoning_request_params, run_cmd
-from eval.config import BLENDER_TEMPLATE_TAG
 from eval.results import resolve_model_info
 from eval.sandbox import SandboxClient, ensure_sandbox_policy_isolated
 
 logger = get_harness_logger("blender")
 
 BLENDER_TEST_KEY = "blender"
-SHADER_TEST_KEY = "blender_shader"
 BLENDER_WORK_DIR = "/home/agent/blender_work"
 BLENDER_SANDBOX_NAME = "blender-eval"
 BLENDER_MCP_PORT = 9876
@@ -35,11 +30,6 @@ BLENDER_TIMEOUT_SECONDS = 1800
 RUNNER_SCRIPT = REPO_ROOT / "eval" / "blender" / "runner.py"
 VERIFIER_SCRIPT = REPO_ROOT / "eval" / "blender" / "verify_scene.py"
 PROMPT_FILE = REPO_ROOT / "eval" / "blender" / "prompt.md"
-SHADER_PROMPT_FILE = REPO_ROOT / "eval" / "blender" / "shader_prompt.md"
-SHADER_VERIFIER_SCRIPT = REPO_ROOT / "eval" / "blender" / "shader_verify.py"
-SHADER_REFERENCE_IMAGE = REPO_ROOT / "eval" / "blender" / "shader_reference.png"
-CLASSROOM_DIR = REPO_ROOT / "eval" / "data" / "classroom"
-SHADER_SCENE = f"{BLENDER_WORK_DIR}/classroom/classroom.blend"
 
 
 def _sandbox_exec(sandbox: SandboxClient, command: str, timeout: int = BLENDER_TIMEOUT_SECONDS) -> tuple[int, str, str]:
@@ -66,7 +56,7 @@ def _start_bridge(sandbox: SandboxClient) -> None:
 def _run_model(sandbox: SandboxClient, model: str, model_id: str, base_url: str,
                reasoning_effort: str | None, prompt: str,
                initial_file: str = "", save_scene: bool = True, render_after: bool = True,
-               max_turns: int = 8) -> tuple[dict[str, Any], str, str]:
+               max_turns: int = 8, timeout_seconds: int = BLENDER_TIMEOUT_SECONDS) -> tuple[dict[str, Any], str, str]:
     runner = RUNNER_SCRIPT.read_text(encoding="utf-8")
     if not sandbox.write_file("/tmp/blender_runner.py", runner):
         raise RuntimeError("Could not write the Blender model runner into the sandbox")
@@ -88,7 +78,7 @@ def _run_model(sandbox: SandboxClient, model: str, model_id: str, base_url: str,
         f"MODEL_EXTRA_BODY={shlex.quote(json.dumps(extra_body))}",
         "/home/agent/mcp-venv/bin/python /tmp/blender_runner.py",
     ])
-    result = _sandbox_exec(sandbox, command)
+    result = _sandbox_exec(sandbox, command, timeout=timeout_seconds)
     logger.info("Blender model runner exited with code %d", result[0])
     if result[1].strip():
         logger.info("Blender model runner stdout: %s", result[1][-3000:])
@@ -103,17 +93,12 @@ def _stop_bridge(sandbox: SandboxClient) -> None:
     sandbox.exec("kill $(cat /tmp/blender_mcp_bridge.pid) 2>/dev/null || true")
 
 
-def _run_verifier(sandbox: SandboxClient, verifier_path: Path, scene_path: str,
-                  reference_image: Path | None = None) -> dict[str, Any]:
+def _run_verifier(sandbox: SandboxClient, verifier_path: Path, scene_path: str) -> dict[str, Any]:
     verifier = verifier_path.read_text(encoding="utf-8")
     sandbox.write_file("/tmp/blender_verify_scene.py", verifier)
-    reference_env = ""
-    if reference_image:
-        sandbox.write_file(f"{BLENDER_WORK_DIR}/shader_reference.png", reference_image.read_bytes())
-        reference_env = f"BLENDER_REFERENCE={shlex.quote(BLENDER_WORK_DIR + '/shader_reference.png')} "
     command = (
         f"LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe "
-        f"BLENDER_WORK={shlex.quote(BLENDER_WORK_DIR)} {reference_env}"
+        f"BLENDER_WORK={shlex.quote(BLENDER_WORK_DIR)} "
         f"blender --background -noaudio --disable-autoexec --gpu-backend opengl "
         f"{shlex.quote(scene_path)} --python /tmp/blender_verify_scene.py"
     )
@@ -122,43 +107,6 @@ def _run_verifier(sandbox: SandboxClient, verifier_path: Path, scene_path: str,
         logger.warning("Blender verifier exited with code %d: %s", result[0], result[2][-2000:])
     verify_text = sandbox.read_file(f"{BLENDER_WORK_DIR}/verify.json")
     return json.loads(verify_text) if verify_text.strip() else {}
-
-
-def _extract_shader_artifacts(sandbox: SandboxClient) -> str | None:
-    """Copy the saved .blend files and final render out of the sandbox."""
-    remote_root = f"{BLENDER_WORK_DIR}/artifacts/blender_shader/sample-1"
-    script = f"""
-from pathlib import Path
-import shutil
-
-source = Path({f"{BLENDER_WORK_DIR}/classroom"!r})
-target = Path({remote_root!r})
-shutil.rmtree(target.parent, ignore_errors=True)
-target.mkdir(parents=True)
-
-for path in sorted(source.rglob("*.blend")):
-    destination = target / path.relative_to(source)
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(path, destination)
-
-for name in ("shader_test.png", "shader_reference.png", "verify.json"):
-    path = Path({BLENDER_WORK_DIR!r}) / name
-    if path.is_file():
-        shutil.copy2(path, target / name)
-"""
-    result = sandbox.exec_python(script)
-    if result.returncode != 0:
-        logger.warning("Could not stage Blender shader artifacts: %s", result.stderr[-1000:])
-        return None
-
-    stage_dir = tempfile.mkdtemp(prefix="eval_artifacts_")
-    local_dir = os.path.join(stage_dir, "blender_shader", "sample-1")
-    sandbox.extract_artifacts(remote_root, local_dir)
-    if not os.path.isdir(local_dir) or not os.listdir(local_dir):
-        logger.warning("Blender shader artifact extraction produced no files")
-        shutil.rmtree(stage_dir, ignore_errors=True)
-        return None
-    return stage_dir
 
 
 def _tool_events(transcript: list[dict]) -> list[dict]:
@@ -174,8 +122,15 @@ def _tool_events(transcript: list[dict]) -> list[dict]:
                 })
         elif entry.get("role") == "tool":
             events.append({"type": "tool_result", "tool": entry.get("name", ""), "output": entry.get("content", "")})
-        elif entry.get("role") == "assistant" and entry.get("content"):
-            events.append({"type": "response", "content": entry["content"]})
+        elif entry.get("role") == "assistant" and (entry.get("content") or not entry.get("tool_calls")):
+            events.append({
+                "type": "response",
+                "content": entry.get("content") or "",
+                "finish_reason": entry.get("finish_reason"),
+                "reasoning_chars": entry.get("reasoning_chars"),
+            })
+        elif entry.get("role") == "user":
+            events.append({"type": "nudge", "content": entry.get("content", "")})
     return events
 
 
@@ -185,36 +140,22 @@ def run_blender_benchmark(
     sandbox_base_url: str | None = None,
     reasoning_effort: str | None = None,
     verbose: bool = False,
-    test_key: str = BLENDER_TEST_KEY,
 ) -> dict[str, Any]:
-    """Run one Blender MCP benchmark against a model.
+    """Run the direct Blender MCP blockout benchmark against a model.
 
     The model loop runs inside a dedicated Blender sandbox. The verifier is only
     copied into the sandbox after the model loop has finished, so it is never
     visible while the model is controlling Blender.
     """
-    if test_key == SHADER_TEST_KEY:
-        prompt_file = SHADER_PROMPT_FILE
-        verifier_script = SHADER_VERIFIER_SCRIPT
-        reference_image = SHADER_REFERENCE_IMAGE
-        initial_file = SHADER_SCENE
-        scene_path = SHADER_SCENE
-        step_name = "Classroom Principled shader conversion"
-        save_scene = False
-        render_after = False
-        max_turns = 24
-    elif test_key == BLENDER_TEST_KEY:
-        prompt_file = PROMPT_FILE
-        verifier_script = VERIFIER_SCRIPT
-        reference_image = None
-        initial_file = ""
-        scene_path = f"{BLENDER_WORK_DIR}/scene.blend"
-        step_name = "Blender blockout scene"
-        save_scene = True
-        render_after = True
-        max_turns = 8
-    else:
-        raise ValueError(f"Unknown Blender test '{test_key}'")
+    prompt_file = PROMPT_FILE
+    verifier_script = VERIFIER_SCRIPT
+    initial_file = ""
+    scene_path = f"{BLENDER_WORK_DIR}/scene.blend"
+    step_name = "Blender blockout scene"
+    save_scene = True
+    render_after = True
+    max_turns = 8
+    model_timeout = BLENDER_TIMEOUT_SECONDS
 
     if verbose:
         logger.setLevel("DEBUG")
@@ -231,17 +172,11 @@ def run_blender_benchmark(
     report: dict[str, Any] = {}
     runner_error = ""
     verify: dict[str, Any] = {}
-    artifact_stage: str | None = None
 
-    logger.info("Running Blender MCP benchmark (%s): model=%s server_id=%s url=%s",
-                test_key, model, model_id, sandbox_base_url)
+    logger.info("Running Blender MCP blockout benchmark: model=%s server_id=%s url=%s",
+                model, model_id, sandbox_base_url)
     try:
-        sandbox.ensure(template=BLENDER_TEMPLATE_TAG)
-        if test_key == SHADER_TEST_KEY:
-            if not CLASSROOM_DIR.is_dir():
-                raise FileNotFoundError(f"Classroom assets not found at {CLASSROOM_DIR}")
-            if not sandbox.upload_tree(CLASSROOM_DIR, f"{BLENDER_WORK_DIR}/classroom"):
-                raise RuntimeError("Could not upload the classroom project into the sandbox")
+        sandbox.ensure()
         _start_bridge(sandbox)
         report, runner_stdout, runner_stderr = _run_model(
             sandbox, model, model_id, sandbox_base_url, reasoning_effort,
@@ -250,24 +185,18 @@ def run_blender_benchmark(
             save_scene=save_scene,
             render_after=render_after,
             max_turns=max_turns,
+            timeout_seconds=model_timeout,
         )
         if runner_stderr:
             logger.debug("Blender runner stderr: %s", runner_stderr[-2000:])
         if runner_stdout:
             logger.debug("Blender runner stdout: %s", runner_stdout[-2000:])
         _stop_bridge(sandbox)
-        verify = _run_verifier(sandbox, verifier_script, scene_path, reference_image)
-        if test_key == SHADER_TEST_KEY:
-            artifact_stage = _extract_shader_artifacts(sandbox)
+        verify = _run_verifier(sandbox, verifier_script, scene_path)
     except Exception as error:  # noqa: BLE001
         runner_error = str(error)
         logger.warning("Blender benchmark failed before verification: %s", error)
     finally:
-        if test_key == SHADER_TEST_KEY and artifact_stage is None:
-            try:
-                artifact_stage = _extract_shader_artifacts(sandbox)
-            except Exception as error:  # noqa: BLE001
-                logger.warning("Could not save Blender shader artifacts: %s", error)
         sandbox.remove()
 
     duration = round(time.perf_counter() - t0, 2)
@@ -307,7 +236,7 @@ def run_blender_benchmark(
     } for check in checks]
 
     summary = {
-        "name": test_key,
+        "name": BLENDER_TEST_KEY,
         "earned_score": earned_score,
         "max_score": max_score,
         "run_time_sec": duration,
@@ -318,7 +247,7 @@ def run_blender_benchmark(
     }
 
     trace = {
-        "name": test_key,
+        "name": BLENDER_TEST_KEY,
         "completion_rate": completion_rate,
         "earned_score": earned_score,
         "max_score": max_score,
@@ -353,6 +282,6 @@ def run_blender_benchmark(
         }],
     }
 
-    logger.info("Blender MCP result (%s): %.2f/%.2f points (%.1f%%), %d checks passed, %d tool calls",
-                test_key, earned_score, max_score, completion_rate, passed_count, tool_calls)
-    return {"summary": summary, "trace": trace, "stage_dir": artifact_stage}
+    logger.info("Blender MCP blockout result: %.2f/%.2f points (%.1f%%), %d checks passed, %d tool calls",
+                earned_score, max_score, completion_rate, passed_count, tool_calls)
+    return {"summary": summary, "trace": trace}

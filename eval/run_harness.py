@@ -70,7 +70,7 @@ from eval.results import (
 )
 from eval.sandbox import SandboxClient, ensure_sandbox_policy_isolated
 from eval.simplebench_eval import run_simplebench_benchmark, SIMPLEBENCH_TEST_KEY
-from eval.blender_eval import run_blender_benchmark, BLENDER_TEST_KEY, SHADER_TEST_KEY
+from eval.blender_eval import run_blender_benchmark, BLENDER_TEST_KEY
 from eval.tool_eval import run_tool_eval_benchmark, TOOL_EVAL_TEST_KEY
 from eval.trivia_eval import run_trivia_benchmark, TRIVIA_TEST_KEY
 from eval.trace import StepTrace, TurnData
@@ -79,7 +79,7 @@ from eval.trace import StepTrace, TurnData
 logger = setup_logger("run_harness")
 
 # Benchmarks that run outside the agent harness. Most call the endpoint directly; Blender provisions its own sandbox.
-DIRECT_BENCHMARKS = (TRIVIA_TEST_KEY, TOOL_EVAL_TEST_KEY, SIMPLEBENCH_TEST_KEY, BLENDER_TEST_KEY, SHADER_TEST_KEY)
+DIRECT_BENCHMARKS = (TRIVIA_TEST_KEY, TOOL_EVAL_TEST_KEY, SIMPLEBENCH_TEST_KEY, BLENDER_TEST_KEY)
 
 
 # =====================================================================
@@ -159,8 +159,19 @@ def evaluate_step_in_sandbox(
     step_idx: int,
     workspace_dir: str,
     response: str | None = None,
+    verification_assets: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     """Execute step assertions in sandbox RAM via stdin with zero disk footprint."""
+    for remote_path, local_path in (verification_assets or {}).items():
+        if not sandbox.write_file(remote_path, Path(local_path).read_bytes()):
+            return {
+                "step_name": f"Step {step_idx}",
+                "passed": False,
+                "point": 0,
+                "score": 0,
+                "duration_seconds": 0.0,
+                "check_results": [{"passed": False, "message": f"Could not upload verification asset {local_path}"}],
+            }
     runner_bundle = _get_runner_bundle()
     test_code = Path(test_run_file).read_text(encoding="utf-8")
 
@@ -284,6 +295,9 @@ def run_test_suite_on_agent(
         # Non-isolated tests stage the whole asset tree once. Isolated steps get
         # a clean workspace and only their own assets immediately before running.
         sandbox.setup_test_workspace(test_ws, test_obj.setup)
+        if test_obj.assets_path:
+            if not sandbox.upload_tree(test_obj.assets_path, test_ws):
+                raise RuntimeError(f"Could not upload test assets from {test_obj.assets_path}")
         if not isolate_steps:
             sandbox.upload_tree(
                 test_dir,
@@ -295,6 +309,7 @@ def run_test_suite_on_agent(
         active_model = driver.start(
             sandbox, test_ws, model_name, llm_base_url,
             reasoning_effort=reasoning_effort, provider=provider,
+            mcp_servers=test_obj.mcp_servers,
         )
         session_id = None if isolate_steps else driver.create_session(sandbox)
 
@@ -314,7 +329,7 @@ def run_test_suite_on_agent(
         for idx, step in enumerate(test_obj.steps):
             step_name = step.name or f"Step {idx + 1}"
             step_point = step.point
-            step_timeout_seconds = int(DEFAULT_MAX_STEP_TIMEOUT_MINUTES * 60)
+            step_timeout_seconds = int(step.timeout_seconds or DEFAULT_MAX_STEP_TIMEOUT_MINUTES * 60)
             step_idle_seconds = DEFAULT_IDLE_TIMEOUT_SECONDS
 
             h_logger.info("--- [Step %d/%d] %s (point=%s, timeout=%ss, idle_timeout=%ss) ---",
@@ -328,6 +343,8 @@ def run_test_suite_on_agent(
                     if not assets_path.is_dir():
                         raise FileNotFoundError(f"Step assets directory not found: {assets_path}")
                     sandbox.upload_tree(assets_path, test_ws)
+                if test_obj.assets_path:
+                    sandbox.upload_tree(test_obj.assets_path, test_ws)
                 sandbox.exec(asset_commit)
                 session_id = driver.create_session(sandbox)
                 h_logger.info("  (fresh workspace + new session)")
@@ -458,7 +475,8 @@ def run_test_suite_on_agent(
                     # The step never settled, but its work may already be on disk: score the
                     # step's assertions against the workspace instead of discarding it.
                     partial_response = "\n".join(partial_turn.text).strip() if partial_turn and partial_turn.text else ""
-                    eval_res = evaluate_step_in_sandbox(sandbox, test_path, idx, test_ws, response=partial_response)
+                    eval_res = evaluate_step_in_sandbox(sandbox, test_path, idx, test_ws, response=partial_response,
+                                                      verification_assets=getattr(step, "verification_assets", None))
                     eval_res["aborted"] = f"{fail_reason}: {friendly_msg}"
                     if is_degenerate:
                         # A degenerate generation is an infrastructure-level failure, even if
@@ -527,7 +545,8 @@ def run_test_suite_on_agent(
             total_tokens_out += turn.tokens_out
 
             turn_response = "\n".join(turn.text).strip() if turn.text else ""
-            eval_res = evaluate_step_in_sandbox(sandbox, test_path, idx, test_ws, response=turn_response)
+            eval_res = evaluate_step_in_sandbox(sandbox, test_path, idx, test_ws, response=turn_response,
+                                                  verification_assets=getattr(step, "verification_assets", None))
 
             passed = eval_res.get("passed", False)
             used_hint = False
@@ -574,7 +593,8 @@ def run_test_suite_on_agent(
 
                     # Re-evaluate step assertions after hint
                     hint_response = "\n".join(hint_turn.text).strip() if hint_turn.text else ""
-                    eval_res = evaluate_step_in_sandbox(sandbox, test_path, idx, test_ws, response=hint_response)
+                    eval_res = evaluate_step_in_sandbox(sandbox, test_path, idx, test_ws, response=hint_response,
+                                                          verification_assets=getattr(step, "verification_assets", None))
                     passed = eval_res.get("passed", False)
                 except Exception as e_hint:
                     h_logger.warning("  ✗ Hint attempt encountered driver error: %s", e_hint)
@@ -634,7 +654,7 @@ def run_test_suite_on_agent(
         # Extract artifacts, replacing fixture-identical files with hash manifest entries
         local_artifacts = os.path.join(stage_dir, test_id, "sample-1")
         sandbox.extract_artifacts(test_ws, local_artifacts)
-        summary = dedupe_artifacts(local_artifacts, test_dir)
+        summary = dedupe_artifacts(local_artifacts, test_obj.assets_path or test_dir)
         if summary["linked_bytes"]:
             h_logger.info(
                 "  Artifacts: linked %.1f MB to fixtures, kept %.1f MB",
@@ -877,14 +897,6 @@ def main():
                 reasoning_effort=reasoning_effort,
                 verbose=args.verbose,
             ),
-            SHADER_TEST_KEY: lambda: run_blender_benchmark(
-                model=args.model,
-                host_base_url=host_base_url,
-                sandbox_base_url=sandbox_base_url,
-                reasoning_effort=reasoning_effort,
-                verbose=args.verbose,
-                test_key=SHADER_TEST_KEY,
-            ),
         }
         # One direct test at a time: each test fans out across its own questions.
         selected_direct = [
@@ -991,6 +1003,7 @@ def main():
             harness_version = harnesses_cfg.get(harness_name, {}).get("version", "unknown")
             test_workers = 1 if args.sequential else DEFAULT_AGENT_BENCHMARK_PARALLEL
             worker_count = min(test_workers, len(test_specs))
+            suite_template = next((spec.template for _, spec in test_specs if spec.template), None)
             work: queue.Queue[tuple[str, Any, int]] = queue.Queue()
             for spec in test_specs:
                 work.put(spec)
@@ -1007,7 +1020,7 @@ def main():
                 driver = get_driver(harness_name)
                 sandbox = SandboxClient(name=_sandbox_name(harness_name))
                 sandboxes.append(sandbox)
-                sandbox.ensure()
+                sandbox.ensure(template=suite_template) if suite_template else sandbox.ensure()
 
                 def next_test() -> Iterable[tuple[str, Any]]:
                     while True:

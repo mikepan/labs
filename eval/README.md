@@ -73,9 +73,30 @@ uv run create-harness
 
 FreeHand is installed from PyPI into `/opt/freehand/venv` and runs as the same
 unprivileged `agent` user. Its sessions use the resolved model context window,
-the shared 65,536-token output cap, the same reasoning proxy and the same tool
-timeout as the other harnesses. The benchmark workspace is marked trusted, so
-FreeHand loads project `AGENTS.md`/skills the way Pi and OpenCode do.
+the shared 65,536-token output cap, the same reasoning controls, compaction
+and tool timeout as the other harnesses. The benchmark workspace is marked
+trusted, so FreeHand loads project `AGENTS.md`/skills the way Pi and OpenCode
+do.
+
+#### Cross-harness parity
+
+The three agent drivers normalize benchmark-facing settings so harness defaults
+do not change the result:
+
+- **Model limits:** all three use the resolved model context window and a 65,536-token output cap. When the model supports it and the endpoint is not OpenRouter, they inject a 32,768-token thinking budget.
+- **Reasoning:** the model config's reasoning effort is passed to all three (`off` becomes `none`; `on` is omitted). Pi's native chat-template fields remain in addition to the shared top-level field.
+- **Compaction:** enabled for all three at 50% of the resolved context window, retaining 20,000 recent tokens.
+- **Timeouts:** 3,600 s per step, 200 s idle timeout when no model request or tool is active (abort; no idle nudge), and 600 s per tool execution.
+- **Tool output:** Pi and OpenCode use their built-in 50 KiB / 2,000-line cap. FreeHand is set to 51,200 characters; it has no line-count cap.
+- **Trace output:** all three emit the same normalized event types, the same tool-call keys, and compaction entries with `timestamp`, `reason`, `summary`, and `details`. Token totals are cumulative harness usage, with reasoning included in `tokens_out`.
+
+Overrides of provided defaults:
+
+- **Pi:** `maxTokens` 16,384 -> 65,536; context window -> resolved model window; compaction reserve 16,384 -> 50% of the window (keep 20,000 is the Pi default); `compat.supportsDeveloperRole`, `supportsReasoningEffort`, `thinkingFormat: chat-template`, and `chatTemplateKwargs` are set for vLLM; `compat.supportsStrictMode` is disabled for non-vLLM local backends; `samplingParams` adds the shared top-level reasoning field and thinking budget.
+- **FreeHand:** `max_output_tokens` unset -> 65,536; context window -> resolved model window; `bash_timeout_s` 120 -> 600; compaction disabled -> enabled with 50% reserve and 20,000 retained tokens; `tool_output_max_chars` 40,000 -> 51,200; `reasoning_effort` is forced empty and the shared reasoning fields are supplied through `request_extra`.
+- **OpenCode:** model limit context/output -> resolved context and 65,536; compaction buffer/keep set explicitly; `share` disabled, permissions allow-all, and agent `build`; the v2 provider config is explicit. `OPENCODE_DISABLE_MODELS_FETCH` and `OPENCODE_DISABLE_AUTOUPDATE` prevent network attempts in the isolated sandbox.
+
+Provider-level HTTP retry and stream timeout defaults are left at each harness's provided defaults.
 
 ---
 

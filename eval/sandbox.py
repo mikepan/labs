@@ -295,13 +295,17 @@ class SandboxClient:
         method: str = "GET",
         data: dict | list | None = None,
         timeout: int = DEFAULT_API_TIMEOUT_SECONDS,
+        headers: dict[str, str] | None = None,
     ) -> Any:
         """Perform an HTTP request against a service inside the sandbox and return parsed JSON."""
         endpoint = f"http://127.0.0.1:{port}{path if path.startswith('/') else '/' + path}"
         payload_str = json.dumps(data) if data is not None else None
+        request_headers = dict(headers or {})
+        if data is not None:
+            request_headers.setdefault("Content-Type", "application/json")
         script = f"""import urllib.request, json, sys
 data = sys.stdin.read().encode('utf-8') if {payload_str is not None} else None
-headers = {{'Content-Type': 'application/json'}} if data else {{}}
+headers = {request_headers!r}
 req = urllib.request.Request({endpoint!r}, data=data, headers=headers, method={method!r})
 try:
     with urllib.request.urlopen(req, timeout={timeout}) as resp:

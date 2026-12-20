@@ -19,6 +19,7 @@ from eval.common import (
     build_stuck_nudge,
     setup_logger,
     load_models,
+    reasoning_request_params,
 )
 from eval.results import resolve_model_info
 from eval.config import (
@@ -34,7 +35,6 @@ from eval.config import (
     compaction_reserve_tokens,
 )
 from eval.drivers import HarnessDriver, register_driver
-from eval.drivers.proxy import start_reasoning_proxy
 from eval.sandbox import SandboxClient, agent_exec
 from eval.trace import ToolCallEvent, TurnData
 
@@ -75,16 +75,12 @@ class PiDriver(HarnessDriver):
         )
 
         supports_budget = (load_models().get(model_name) or {}).get("supports-thinking-budget", True)
-        thinking_budget = DEFAULT_THINKING_TOKEN_BUDGET if supports_budget else None
-        if provider == "openrouter":
-            target_llm_url = f"{llm_base_url.rstrip('/')}/v1"
-        else:
-            target_llm_url = start_reasoning_proxy(
-                sandbox,
-                llm_base_url=llm_base_url,
-                reasoning_effort="",
-                thinking_token_budget=thinking_budget,
-            )
+        thinking_budget = (
+            DEFAULT_THINKING_TOKEN_BUDGET
+            if supports_budget and provider != "openrouter"
+            else None
+        )
+        target_llm_url = f"{llm_base_url.rstrip('/')}/v1"
 
         # Write ~/.pi/agent configs (models.json, settings.json, trust.json)
         self._write_config(
@@ -95,6 +91,7 @@ class PiDriver(HarnessDriver):
             max_context=max_context,
             reasoning_effort=reasoning_effort,
             mcp_servers=mcp_servers,
+            thinking_token_budget=thinking_budget,
         )
 
         # Start bridge server
@@ -127,7 +124,6 @@ class PiDriver(HarnessDriver):
         reasoning_effort: str | None = None,
         allow_nudge: bool = True,
         tool_timeout: int = DEFAULT_TOOL_TIMEOUT_SECONDS,
-        allow_idle_nudge: bool = True,
     ) -> TurnData:
         """Send prompt to Pi, wait for completion, return normalized TurnData."""
         step_start_iso = datetime.now(timezone.utc).isoformat()
@@ -136,7 +132,6 @@ class PiDriver(HarnessDriver):
             "timeout": timeout,
             "idle_timeout": idle_timeout,
             "tool_timeout": tool_timeout,
-            "allow_idle_nudge": allow_idle_nudge,
         })
         script = f"""import urllib.request, urllib.error, socket, json, sys
 payload = sys.stdin.read().encode('utf-8')
@@ -171,29 +166,6 @@ except Exception as e:
         response_data = sandbox.exec_python_json(script, stdin=payload_json, label="Pi message")
         turn_dict = response_data.get("turn", response_data)
         turn = self._turn_dict_to_turndata(turn_dict, step_start_iso)
-
-        idle_nudge = turn_dict.get("idle_nudge") if isinstance(turn_dict, dict) else None
-        if allow_idle_nudge and idle_nudge:
-            nudge = "hello?? continue the previous instruction"
-            logger.warning("Model idle for %ss; nudging agent: %s", idle_timeout, nudge)
-            turn.events.append({
-                "type": "user",
-                "timestamp": datetime.now(timezone.utc).isoformat(),
-                "content": nudge,
-            })
-            nudge_turn = self.send_prompt(
-                sandbox,
-                session_id,
-                nudge,
-                model_name,
-                timeout=timeout,
-                idle_timeout=idle_timeout,
-                reasoning_effort=reasoning_effort,
-                allow_nudge=allow_nudge,
-                tool_timeout=tool_timeout,
-                allow_idle_nudge=False,
-            )
-            turn.merge(nudge_turn)
 
         intervention = turn_dict.get("intervention") if isinstance(turn_dict, dict) else None
         if allow_nudge and intervention:
@@ -260,6 +232,7 @@ except Exception as e:
         max_context: int = DEFAULT_CONTEXT_WINDOW,
         reasoning_effort: str | None = None,
         mcp_servers: dict[str, Any] | None = None,
+        thinking_token_budget: int | None = None,
     ) -> None:
         """Write ~/.pi/agent/models.json, settings.json, and trust.json inside sandbox."""
         effort = (reasoning_effort or "").strip().lower()
@@ -275,6 +248,15 @@ except Exception as e:
         if not is_boolean_thinking:
             # Pi drops unlisted levels; xhigh must be mapped explicitly.
             model_entry["thinkingLevelMap"] = {"xhigh": "xhigh"}
+
+        sampling_params: dict[str, Any] = {}
+        reasoning_params = reasoning_request_params(reasoning_effort)
+        if reasoning_params.get("reasoning_effort") is not None:
+            sampling_params["reasoning_effort"] = reasoning_params["reasoning_effort"]
+        if thinking_token_budget is not None:
+            sampling_params["thinking_token_budget"] = thinking_token_budget
+        if sampling_params:
+            model_entry["samplingParams"] = sampling_params
 
         launch_cfg = (load_models().get(config_alias) or {}).get("model-arg", "")
         # vLLM supports strict tool schemas; llama.cpp/ninfer backends do not.
@@ -472,7 +454,7 @@ class PiSession:
             if line_str:
                 sys.stderr.write(f"[pi_rpc_drain] {{line_str[:200]}}\\n")
 
-    def send_prompt(self, prompt, timeout=7200, idle_timeout=200, tool_timeout=600, allow_idle_nudge=True):
+    def send_prompt(self, prompt, timeout=7200, idle_timeout=200, tool_timeout=600):
         with self.lock:
             if not self.proc or self.proc.poll() is not None:
                 sys.stderr.write(f"[pi_server] Respawning died pi process\\n")
@@ -513,8 +495,6 @@ class PiSession:
             repeated_tool_count = 0
             intervention = None
             nudge_deadline = None
-            idle_nudged = False
-            idle_nudge_deadline = None
             model_active = False
             try:
                 while True:
@@ -528,14 +508,8 @@ class PiSession:
                         self._start_process()
                         raise TimeoutError(f"Pi execution exceeded maximum ceiling of {{timeout // 60}} minutes ({{elapsed:.1f}}s elapsed).")
 
-                    if idle_nudge_deadline is not None and time.time() > idle_nudge_deadline:
-                        sys.stderr.write("[pi_server] Idle nudge did not settle; returning partial turn\\n")
-                        break
-
                     running_tools = [tc for tc in tool_calls_map.values() if tc.get("status") == "running"]
-                    if idle_nudged:
-                        pass
-                    elif running_tools:
+                    if running_tools:
                         oldest_tool = min(tc.get("start_time", start_time) for tc in running_tools)
                         if time.time() - oldest_tool > tool_timeout:
                             sys.stderr.write(f"[pi_server] Tool execution exceeded {{tool_timeout}}s without completing; aborting\\n")
@@ -548,19 +522,9 @@ class PiSession:
                     elif model_active:
                         pass
                     elif idle_elapsed > idle_timeout:
-                        if allow_idle_nudge:
-                            idle_nudged = True
-                            idle_nudge_deadline = time.time() + 15
-                            sys.stderr.write(f"[pi_server] Model idle for {{idle_elapsed:.1f}}s; nudging agent to continue\\n")
-                            try:
-                                self.proc.stdin.write(json.dumps({{"type": "abort"}}) + "\\n")
-                                self.proc.stdin.flush()
-                            except Exception:
-                                pass
-                        else:
-                            sys.stderr.write(f"[pi_server] Idle timeout reached ({{idle_elapsed:.1f}}s > {{idle_timeout}}s with no progress), resetting process\\n")
-                            self._start_process()
-                            raise TimeoutError(f"Agent stalled: No activity received for {{idle_elapsed:.1f}}s (idle timeout of {{idle_timeout}}s based on max prefill).")
+                        sys.stderr.write(f"[pi_server] Idle timeout reached ({{idle_elapsed:.1f}}s > {{idle_timeout}}s with no progress), resetting process\\n")
+                        self._start_process()
+                        raise TimeoutError(f"Agent stalled: No activity received for {{idle_elapsed:.1f}}s (idle timeout of {{idle_timeout}}s based on max prefill).")
 
                     # Timed read from the reader thread (avoids select-on-buffered-stdout races)
                     try:
@@ -874,7 +838,10 @@ class PiSession:
                             }})
                             norm_events.append({{"type": "tool", "timestamp": tc_info.get("timestamp", m_ts), "data": tc_info}})
 
-            tool_calls_list = list(tool_calls_map.values())
+            tool_calls_list = [
+                {{key: value for key, value in tc.items() if key != "start_time"}}
+                for tc in tool_calls_map.values()
+            ]
             if not norm_events:
                 full_text = "".join(text_chunks).strip()
                 full_reasoning = "".join(reasoning_chunks).strip()
@@ -886,6 +853,10 @@ class PiSession:
                 if full_text:
                     norm_events.append({{"type": "response", "timestamp": step_start_iso, "content": full_text}})
                     text_list.append(full_text)
+
+            for event in norm_events:
+                if event.get("type") == "tool" and isinstance(event.get("data"), dict):
+                    event["data"].pop("start_time", None)
 
             turn_data = {{
                 "reasoning": reasoning_list,
@@ -901,7 +872,6 @@ class PiSession:
                     "content": [{{"type": "text", "text": full_text}}] if full_text else [],
                 }}],
                 "intervention": intervention,
-                "idle_nudge": idle_nudged,
             }}
 
             self.turns.append(turn_data)
@@ -988,10 +958,9 @@ class RequestHandler(http.server.BaseHTTPRequestHandler):
             timeout = int(data.get("timeout", 7200))
             idle_timeout = int(data.get("idle_timeout", 200))
             tool_timeout = int(data.get("tool_timeout", 600))
-            allow_idle_nudge = bool(data.get("allow_idle_nudge", True))
 
             try:
-                turn = session.send_prompt(prompt, timeout=timeout, idle_timeout=idle_timeout, tool_timeout=tool_timeout, allow_idle_nudge=allow_idle_nudge)
+                turn = session.send_prompt(prompt, timeout=timeout, idle_timeout=idle_timeout, tool_timeout=tool_timeout)
                 self._send_json({{"status": "ok", "turn": turn}})
             except TimeoutError as te:
                 self.send_error(504, str(te))

@@ -25,6 +25,7 @@ from eval.common import build_stuck_nudge, http_json
 from eval.config import (
     DEFAULT_MAX_OUTPUT_TOKENS,
     DEFAULT_TEMPLATE_TAG,
+    DEFAULT_THINKING_TOKEN_BUDGET,
     DEFAULT_TOOL_TIMEOUT_SECONDS,
     TESTS_DIR,
 )
@@ -1202,6 +1203,8 @@ Rule IDs:
         self.assertIn('"$var": "thinking.effort"', setup_cmd)
         self.assertIn('"reasoning_strength"', setup_cmd)
         self.assertIn('"thinkingLevelMap"', setup_cmd)
+        self.assertIn('"samplingParams"', setup_cmd)
+        self.assertIn('"reasoning_effort": "medium"', setup_cmd)
         self.assertNotIn('"$thinking.effort"', setup_cmd)
 
         sandbox.reset_mock()
@@ -1210,6 +1213,7 @@ Rule IDs:
         )
         setup_cmd = sandbox.exec.call_args[0][0]
         self.assertIn('"$var": "thinking.enabled"', setup_cmd)
+        self.assertIn('"reasoning_effort": "none"', setup_cmd)
         self.assertNotIn('"$thinking.enabled"', setup_cmd)
 
     def test_compaction_threshold_tracks_model_context_window(self):
@@ -1223,13 +1227,17 @@ Rule IDs:
             PiDriver()._write_config(
                 pi_sandbox, "active-model", "alias", "http://localhost:8000/v1", max_context=window
             )
-            self.assertIn(f'"reserveTokens": {expected}', pi_sandbox.exec.call_args[0][0])
+            pi_config = pi_sandbox.exec.call_args[0][0]
+            self.assertIn(f'"reserveTokens": {expected}', pi_config)
+            self.assertIn('"keepRecentTokens": 20000', pi_config)
 
             opencode_sandbox = MagicMock()
             OpenCodeDriver()._write_config(
-                opencode_sandbox, "active-model", "alias", "http://localhost:8000/v1", max_context=window
+                opencode_sandbox, "active-model", "http://localhost:8000/v1", max_context=window
             )
-            self.assertIn(f'"reserved": {expected}', opencode_sandbox.exec.call_args[0][0])
+            opencode_config = opencode_sandbox.exec.call_args[0][0]
+            self.assertIn('"buffer": "50%"', opencode_config)
+            self.assertIn('"tokens": 20000', opencode_config)
 
     def test_freehand_registered_with_matching_limits(self):
         """Freehand uses the same output cap, context window and tool timeout as the other harnesses."""
@@ -1242,7 +1250,24 @@ Rule IDs:
         self.assertEqual(config["context_window"], 262144)
         self.assertEqual(config["max_output_tokens"], DEFAULT_MAX_OUTPUT_TOKENS)
         self.assertEqual(config["bash_timeout_s"], DEFAULT_TOOL_TIMEOUT_SECONDS)
+        self.assertEqual(config["tool_output_max_chars"], 51200)
+        self.assertEqual(config["compaction"]["enabled"], True)
+        self.assertEqual(config["compaction"]["reserve_tokens"], 131072)
+        self.assertEqual(config["compaction"]["keep_recent_tokens"], 20000)
         self.assertEqual(config["projects"], {"/home/agent/workspace": "trusted"})
+
+        config = driver._config(
+            "active-model",
+            "http://127.0.0.1:4098/v1",
+            262144,
+            reasoning_effort="low",
+            thinking_token_budget=DEFAULT_THINKING_TOKEN_BUDGET,
+        )
+        self.assertEqual(config["request_extra"], {
+            "reasoning_effort": "low",
+            "chat_template_kwargs": {"reasoning_strength": "low"},
+            "thinking_token_budget": DEFAULT_THINKING_TOKEN_BUDGET,
+        })
 
 
 class TestGitChangeAssert(unittest.TestCase):

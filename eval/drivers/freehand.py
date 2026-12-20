@@ -18,22 +18,24 @@ from typing import Any
 
 from eval.common import (
     REPETITION_GUARD_SOURCE,
-    normalize_reasoning_effort,
+    reasoning_request_params,
     setup_logger,
     load_models,
 )
 from eval.results import resolve_model_info
 from eval.config import (
+    DEFAULT_COMPACTION_KEEP_RECENT_TOKENS,
     DEFAULT_CONTEXT_WINDOW,
     DEFAULT_FREEHAND_PORT,
     DEFAULT_IDLE_TIMEOUT_SECONDS,
     DEFAULT_MAX_OUTPUT_TOKENS,
     DEFAULT_MAX_STEP_TIMEOUT_MINUTES,
     DEFAULT_THINKING_TOKEN_BUDGET,
+    DEFAULT_TOOL_OUTPUT_MAX_CHARS,
     DEFAULT_TOOL_TIMEOUT_SECONDS,
+    compaction_reserve_tokens,
 )
 from eval.drivers import HarnessDriver, register_driver
-from eval.drivers.proxy import start_reasoning_proxy
 from eval.sandbox import SandboxClient, agent_exec
 from eval.trace import ToolCallEvent, TurnData
 
@@ -65,6 +67,7 @@ from pathlib import Path
 
 from freehand import session
 from freehand.runtime.agent import Agent
+from freehand.runtime.compaction import PREFIX as COMPACTION_PREFIX, SUFFIX as COMPACTION_SUFFIX
 
 PORT = $PORT
 CONTEXT_WINDOW = $CONTEXT_WINDOW
@@ -94,6 +97,16 @@ def text_of(content):
             for part in content
             if isinstance(part, dict) and part.get("type") in ("text", "input_text", "output_text")
         )
+    return ""
+
+
+def compaction_summary(agent):
+    items = getattr(agent, "items", None) or []
+    if not items:
+        return ""
+    content = text_of(items[0].get("content"))
+    if content.startswith(COMPACTION_PREFIX) and content.endswith(COMPACTION_SUFFIX):
+        return content[len(COMPACTION_PREFIX):-len(COMPACTION_SUFFIX)].strip()
     return ""
 
 
@@ -203,11 +216,13 @@ class HandSession:
 
             start = time.time()
             last_activity = start
-            model_active = False   # Freehand emits no events for tool-call argument deltas
+            model_active = False
             tools = []
             running = []
             timeline = []
             reasoning_chunks = []
+            compactions = []
+            pending_compaction = None
             recent = ""
             peak = 0
             failure = None
@@ -269,6 +284,26 @@ class HandSession:
                             entry["output"] = result_text
                             entry["duration_ms"] = int((time.time() - entry.pop("started")) * 1000)
                             tools.append(entry)
+                    elif kind == "compaction_start":
+                        pending_compaction = {"timestamp": utcnow(), "reason": data.get("reason")}
+                    elif kind == "compaction":
+                        pending = pending_compaction or {}
+                        compactions.append({
+                            "timestamp": pending.get("timestamp") or utcnow(),
+                            "reason": data.get("reason") or pending.get("reason"),
+                            "summary": compaction_summary(self.agent),
+                            "details": data,
+                        })
+                        pending_compaction = None
+                    elif kind == "compaction_failed":
+                        pending = pending_compaction or {}
+                        compactions.append({
+                            "timestamp": pending.get("timestamp") or utcnow(),
+                            "reason": data.get("reason") or pending.get("reason"),
+                            "summary": "",
+                            "details": data,
+                        })
+                        pending_compaction = None
 
                 now = time.time()
                 peak = max(peak, int(self.agent.meta.get("last_context_tokens") or 0))
@@ -286,8 +321,8 @@ class HandSession:
                         break
                 elif not model_active and now - last_activity > idle_timeout:
                     failure = (
-                        f"Agent stalled: no activity for {now - last_activity:.1f}s "
-                        f"(idle timeout {idle_timeout}s)"
+                        f"Agent stalled: No activity received for {now - last_activity:.1f}s "
+                        f"(idle timeout of {idle_timeout}s based on max prefill)"
                     )
                     self.agent.cancel()
                     break
@@ -318,7 +353,7 @@ class HandSession:
                 "text": [summary] if summary else [],
                 "tool_calls": tools,
                 "events": events,
-                "compactions": [],
+                "compactions": compactions,
                 "tokens_in": max(0, int(self.agent.meta.get("input_tokens") or 0) - before_in),
                 "tokens_out": max(0, int(self.agent.meta.get("output_tokens") or 0) - before_out),
                 "peak_context_tokens": peak,
@@ -456,26 +491,28 @@ class FreeHandDriver(HarnessDriver):
         """Configure Freehand and start its bridge server in the sandbox workspace."""
         self.workspace = workspace
         active_model, max_context = resolve_model_info(llm_base_url, fallback_name=model_name)
-        effort = normalize_reasoning_effort(reasoning_effort)
         supports_budget = (load_models().get(model_name) or {}).get("supports-thinking-budget", True)
-        thinking_budget = DEFAULT_THINKING_TOKEN_BUDGET if supports_budget else None
+        thinking_budget = (
+            DEFAULT_THINKING_TOKEN_BUDGET
+            if supports_budget and provider != "openrouter"
+            else None
+        )
 
         logger.info(
             "Configured Freehand with API model ID: '%s' (config alias: '%s', context: %d, reasoning_effort: '%s')",
             active_model, model_name, max_context, reasoning_effort,
         )
 
-        if provider == "openrouter":
-            target_llm_url = f"{llm_base_url.rstrip('/')}/v1"
-        else:
-            target_llm_url = start_reasoning_proxy(
-                sandbox,
-                llm_base_url=llm_base_url,
-                reasoning_effort=effort or "",
-                thinking_token_budget=thinking_budget,
-            )
-
-        self._write_config(sandbox, active_model, target_llm_url, max_context, mcp_servers=mcp_servers)
+        target_llm_url = f"{llm_base_url.rstrip('/')}/v1"
+        self._write_config(
+            sandbox,
+            active_model,
+            target_llm_url,
+            max_context,
+            mcp_servers=mcp_servers,
+            reasoning_effort=reasoning_effort,
+            thinking_token_budget=thinking_budget,
+        )
         self._start_server(sandbox, max_context)
         return active_model
 
@@ -573,9 +610,19 @@ except Exception as e:
 
     # ----- Internal helpers -----
 
-    def _config(self, active_model: str, llm_base_url: str, max_context: int,
-                mcp_servers: dict[str, Any] | None = None) -> dict[str, Any]:
+    def _config(
+        self,
+        active_model: str,
+        llm_base_url: str,
+        max_context: int,
+        mcp_servers: dict[str, Any] | None = None,
+        reasoning_effort: str | None = None,
+        thinking_token_budget: int | None = None,
+    ) -> dict[str, Any]:
         """The global Freehand settings shared by every session in the sandbox."""
+        request_extra = dict(reasoning_request_params(reasoning_effort))
+        if thinking_token_budget is not None:
+            request_extra["thinking_token_budget"] = thinking_token_budget
         config = {
             "provider": "openai-chat",
             "model": active_model,
@@ -585,6 +632,13 @@ except Exception as e:
             "context_window": max_context,
             "max_output_tokens": DEFAULT_MAX_OUTPUT_TOKENS,
             "bash_timeout_s": DEFAULT_TOOL_TIMEOUT_SECONDS,
+            "tool_output_max_chars": DEFAULT_TOOL_OUTPUT_MAX_CHARS,
+            "compaction": {
+                "enabled": True,
+                "reserve_tokens": compaction_reserve_tokens(max_context),
+                "keep_recent_tokens": DEFAULT_COMPACTION_KEEP_RECENT_TOKENS,
+            },
+            "request_extra": request_extra or None,
             "stream": True,
             "projects": {self.workspace: "trusted"},
         }
@@ -599,13 +653,25 @@ except Exception as e:
         llm_base_url: str,
         max_context: int = DEFAULT_CONTEXT_WINDOW,
         mcp_servers: dict[str, Any] | None = None,
+        reasoning_effort: str | None = None,
+        thinking_token_budget: int | None = None,
     ) -> None:
         """Write ~/.freehand/config.json and make its directory writable for sessions."""
         sandbox.exec(f"install -d -o agent -g agent -m 755 {FREIHAND_HOME}")
         config_path = f"{FREIHAND_HOME}/config.json"
         sandbox.write_file(
             config_path,
-            json.dumps(self._config(active_model, llm_base_url, max_context, mcp_servers), indent=2),
+            json.dumps(
+                self._config(
+                    active_model,
+                    llm_base_url,
+                    max_context,
+                    mcp_servers=mcp_servers,
+                    reasoning_effort=reasoning_effort,
+                    thinking_token_budget=thinking_token_budget,
+                ),
+                indent=2,
+            ),
             user="root",
         )
         sandbox.exec(f"chown root:root {config_path} && chmod 644 {config_path}", user="root")

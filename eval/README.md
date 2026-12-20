@@ -273,7 +273,7 @@ Verification checks the evaluated polygon count (`308,289`), object and collecti
 
 Scoring is 10 points, split evenly:
 
-- **5 visual points.** Full credit at RMSE ≤ `0.07`; linear partial credit for larger deltas; zero at RMSE ≥ `0.20`. Visual credit is withheld until the structural conversion checks pass, so an untouched scene cannot collect the visual half.
+- **5 visual points.** The score is the lesser of an RMSE credit (full at ≤ `0.07`, zero at ≥ `0.20`) and an 8×8-block luminance SSIM credit (full at ≥ `0.95`, zero at ≤ `0.80`). The SSIM guard catches localized appearance changes such as lost metal reflections even when global RMSE is low. Visual credit is withheld until the structural conversion checks pass, so an untouched scene cannot collect the visual half.
 - **5 structural points.** 3.4 points for material/file conversion (main materials including their local shader node groups, and each of the 11 linked assets) and 1.6 points for link/scene/texture integrity. Redundant aggregate checks and grader-side render sanity are not scored separately.
 
 An untouched scene therefore scores only the integrity points — currently `1.6/10` — not the conversion or visual half.

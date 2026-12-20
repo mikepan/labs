@@ -52,6 +52,9 @@ SCORE_MAX = 10.0
 VISUAL_POINTS = 5.0
 FULL_CREDIT_RMSE = 0.07
 ZERO_CREDIT_RMSE = 0.20
+FULL_CREDIT_SSIM = 0.95
+ZERO_CREDIT_SSIM = 0.80
+SSIM_WINDOW = 8
 
 LEGACY_SHADERS = {
     "ShaderNodeBsdfDiffuse",
@@ -159,6 +162,37 @@ def load_pixels(path: Path) -> tuple[int, int, np.ndarray]:
     return width, height, pixels.reshape(height, width, 4)
 
 
+def mean_ssim(test_pixels: np.ndarray, reference_pixels: np.ndarray) -> float:
+    """Mean structural similarity over local luminance blocks."""
+    luma = np.array([0.2126, 0.7152, 0.0722], dtype=np.float32)
+    test = test_pixels[:, :, :3] @ luma
+    reference = reference_pixels[:, :, :3] @ luma
+    height = test.shape[0] - test.shape[0] % SSIM_WINDOW
+    width = test.shape[1] - test.shape[1] % SSIM_WINDOW
+    test = test[:height, :width].reshape(
+        height // SSIM_WINDOW, SSIM_WINDOW, width // SSIM_WINDOW, SSIM_WINDOW
+    )
+    reference = reference[:height, :width].reshape(
+        height // SSIM_WINDOW, SSIM_WINDOW, width // SSIM_WINDOW, SSIM_WINDOW
+    )
+    test_mean = test.mean(axis=(1, 3))
+    reference_mean = reference.mean(axis=(1, 3))
+    test_variance = test.var(axis=(1, 3))
+    reference_variance = reference.var(axis=(1, 3))
+    covariance = ((test - test_mean[:, None, :, None]) * (
+        reference - reference_mean[:, None, :, None]
+    )).mean(axis=(1, 3))
+    c1 = 0.01 ** 2
+    c2 = 0.03 ** 2
+    ssim = (
+        (2 * test_mean * reference_mean + c1) * (2 * covariance + c2)
+    ) / (
+        (test_mean ** 2 + reference_mean ** 2 + c1)
+        * (test_variance + reference_variance + c2)
+    )
+    return float(ssim.mean())
+
+
 def render_test_shot(scene) -> None:
     scene.render.engine = "CYCLES"
     scene.cycles.device = "CPU"
@@ -248,16 +282,28 @@ else:
     else:
         delta = test_pixels[:, :, :3] - ref_pixels[:, :, :3]
         rmse = float(np.sqrt(np.mean(delta * delta)))
+        ssim = mean_ssim(test_pixels, ref_pixels)
         if rmse <= FULL_CREDIT_RMSE:
-            similarity = 1.0
+            rmse_similarity = 1.0
         elif rmse >= ZERO_CREDIT_RMSE:
-            similarity = 0.0
+            rmse_similarity = 0.0
         else:
-            similarity = (ZERO_CREDIT_RMSE - rmse) / (ZERO_CREDIT_RMSE - FULL_CREDIT_RMSE)
-        raw_visual = VISUAL_POINTS * similarity
+            rmse_similarity = (
+                (ZERO_CREDIT_RMSE - rmse) / (ZERO_CREDIT_RMSE - FULL_CREDIT_RMSE)
+            )
+        if ssim >= FULL_CREDIT_SSIM:
+            ssim_similarity = 1.0
+        elif ssim <= ZERO_CREDIT_SSIM:
+            ssim_similarity = 0.0
+        else:
+            ssim_similarity = (
+                (ssim - ZERO_CREDIT_SSIM) / (FULL_CREDIT_SSIM - ZERO_CREDIT_SSIM)
+            )
+        raw_visual = VISUAL_POINTS * min(rmse_similarity, ssim_similarity)
         visual_detail = (
-            f"RMSE {rmse:.4f}; full credit <= {FULL_CREDIT_RMSE}, "
-            f"zero at >= {ZERO_CREDIT_RMSE}"
+            f"RMSE {rmse:.4f}, SSIM {ssim:.4f}; "
+            f"full credit RMSE <= {FULL_CREDIT_RMSE}, SSIM >= {FULL_CREDIT_SSIM}; "
+            f"zero at RMSE >= {ZERO_CREDIT_RMSE}, SSIM <= {ZERO_CREDIT_SSIM}"
         )
 
 conversion_ok = main_ok

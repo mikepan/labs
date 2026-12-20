@@ -1229,7 +1229,7 @@
             {
               "name": "blender_shader",
               "sample_index": 0,
-              "earned_score": 10,
+              "earned_score": 10.0,
               "max_score": 10,
               "run_time_sec": 2771.61,
               "tokens_in": 8637263,
@@ -1539,7 +1539,7 @@
             {
               "name": "blender_shader",
               "sample_index": 0,
-              "earned_score": 10,
+              "earned_score": 10.0,
               "max_score": 10,
               "run_time_sec": 2579.59,
               "tokens_in": 5466357,
@@ -2159,7 +2159,7 @@
             {
               "name": "blender_shader",
               "sample_index": 0,
-              "earned_score": 10,
+              "earned_score": 10.0,
               "max_score": 10,
               "run_time_sec": 2142.36,
               "tokens_in": 2409904,
@@ -2186,9 +2186,9 @@
       "harness_version": "0.1.5",
       "reasoning": "medium",
       "launch_config": "vllm serve nvidia/Qwen3.8-27B-NVFP4 --enable-prefix-caching --enable-chunked-prefill --max-num-batched-tokens 8192 --trust-remote-code --reasoning-parser qwen3 --tool-call-parser qwen3_xml --enable-auto-tool-choice --max-num-seqs 16",
-      "intelligence": 78.6,
+      "intelligence": 78.4,
       "task_speed": 3.2,
-      "intelligence_density": 1.017,
+      "intelligence_density": 1.014,
       "wall_time_sec": 10560.86,
       "test_results": {
         "multilingual_presentation": {
@@ -2457,7 +2457,7 @@
         },
         "blender_shader": {
           "name": "blender_shader",
-          "earned_score": 6.07,
+          "earned_score": 5.84,
           "max_score": 10.0,
           "run_time_sec": 5931.71,
           "tokens_in": 10010404,
@@ -2469,7 +2469,7 @@
             {
               "name": "blender_shader",
               "sample_index": 0,
-              "earned_score": 6.07,
+              "earned_score": 5.84,
               "max_score": 10,
               "run_time_sec": 5931.71,
               "tokens_in": 10010404,
@@ -2779,7 +2779,7 @@
             {
               "name": "blender_shader",
               "sample_index": 0,
-              "earned_score": 10,
+              "earned_score": 10.0,
               "max_score": 10,
               "run_time_sec": 6338.66,
               "tokens_in": 10682427,
@@ -4949,7 +4949,7 @@
             {
               "name": "blender_shader",
               "sample_index": 0,
-              "earned_score": 10,
+              "earned_score": 10.0,
               "max_score": 10,
               "run_time_sec": 3063.05,
               "tokens_in": 9109919,
@@ -6809,7 +6809,7 @@
             {
               "name": "blender_shader",
               "sample_index": 0,
-              "earned_score": 10,
+              "earned_score": 10.0,
               "max_score": 10,
               "run_time_sec": 3384.38,
               "tokens_in": 7332236,
@@ -7739,7 +7739,7 @@
             {
               "name": "blender_shader",
               "sample_index": 0,
-              "earned_score": 10,
+              "earned_score": 10.0,
               "max_score": 10,
               "run_time_sec": 4109.97,
               "tokens_in": 4984989,
@@ -8049,7 +8049,7 @@
             {
               "name": "blender_shader",
               "sample_index": 0,
-              "earned_score": 10,
+              "earned_score": 10.0,
               "max_score": 10,
               "run_time_sec": 2230.82,
               "tokens_in": 5477915,
@@ -8359,7 +8359,7 @@
             {
               "name": "blender_shader",
               "sample_index": 0,
-              "earned_score": 10,
+              "earned_score": 10.0,
               "max_score": 10,
               "run_time_sec": 1413.04,
               "tokens_in": 1020843,
@@ -8979,7 +8979,7 @@
             {
               "name": "blender_shader",
               "sample_index": 0,
-              "earned_score": 10,
+              "earned_score": 10.0,
               "max_score": 10,
               "run_time_sec": 5105.58,
               "tokens_in": 10122373,
@@ -9316,9 +9316,9 @@
       "harness_version": "1.6.0",
       "reasoning": "low",
       "launch_config": "vllm serve nvidia/Qwen3.8-27B-NVFP4 --enable-prefix-caching --enable-chunked-prefill --max-num-batched-tokens 8192 --trust-remote-code --reasoning-parser qwen3 --tool-call-parser qwen3_xml --enable-auto-tool-choice --max-num-seqs 16",
-      "intelligence": 87.5,
-      "task_speed": 2.5,
-      "intelligence_density": 1.132,
+      "intelligence": 86.8,
+      "task_speed": 2.4,
+      "intelligence_density": 1.123,
       "wall_time_sec": 15399.2,
       "test_results": {
         "multilingual_presentation": {
@@ -9587,7 +9587,7 @@
         },
         "blender_shader": {
           "name": "blender_shader",
-          "earned_score": 10.0,
+          "earned_score": 9.15,
           "max_score": 10.0,
           "run_time_sec": 7231.06,
           "tokens_in": 8220290,
@@ -9599,7 +9599,7 @@
             {
               "name": "blender_shader",
               "sample_index": 0,
-              "earned_score": 10,
+              "earned_score": 9.15,
               "max_score": 10,
               "run_time_sec": 7231.06,
               "tokens_in": 8220290,
@@ -9936,9 +9936,9 @@
       "harness_version": "1.6.0",
       "reasoning": "off",
       "launch_config": "vllm serve nvidia/Qwen3.6-27B-NVFP4 --enable-prefix-caching --max-num-batched-tokens 8192 --trust-remote-code --reasoning-parser qwen3 --enable-auto-tool-choice --tool-call-parser qwen3_coder --max-num-seqs 16",
-      "intelligence": 81.6,
-      "task_speed": 3.5,
-      "intelligence_density": 1.269,
+      "intelligence": 80.7,
+      "task_speed": 3.4,
+      "intelligence_density": 1.255,
       "wall_time_sec": 10105.11,
       "test_results": {
         "multilingual_presentation": {
@@ -10207,7 +10207,7 @@
         },
         "blender_shader": {
           "name": "blender_shader",
-          "earned_score": 9.95,
+          "earned_score": 8.82,
           "max_score": 10.0,
           "run_time_sec": 2392.81,
           "tokens_in": 8012265,
@@ -10219,7 +10219,7 @@
             {
               "name": "blender_shader",
               "sample_index": 0,
-              "earned_score": 9.95,
+              "earned_score": 8.82,
               "max_score": 10,
               "run_time_sec": 2392.81,
               "tokens_in": 8012265,
@@ -10246,9 +10246,9 @@
       "harness_version": "1.19.6",
       "reasoning": "off",
       "launch_config": "vllm serve nvidia/Qwen3.6-27B-NVFP4 --enable-prefix-caching --max-num-batched-tokens 8192 --trust-remote-code --reasoning-parser qwen3 --enable-auto-tool-choice --tool-call-parser qwen3_coder --max-num-seqs 16",
-      "intelligence": 68.1,
+      "intelligence": 67.3,
       "task_speed": 2.8,
-      "intelligence_density": 1.059,
+      "intelligence_density": 1.047,
       "wall_time_sec": 10365.0,
       "test_results": {
         "multilingual_presentation": {
@@ -10517,7 +10517,7 @@
         },
         "blender_shader": {
           "name": "blender_shader",
-          "earned_score": 6.41,
+          "earned_score": 5.39,
           "max_score": 10.0,
           "run_time_sec": 3412.22,
           "tokens_in": 4952775,
@@ -10529,7 +10529,7 @@
             {
               "name": "blender_shader",
               "sample_index": 0,
-              "earned_score": 6.41,
+              "earned_score": 5.39,
               "max_score": 10,
               "run_time_sec": 3412.22,
               "tokens_in": 4952775,
@@ -10556,9 +10556,9 @@
       "harness_version": "1.6.0",
       "reasoning": "on",
       "launch_config": "vllm serve nvidia/Qwen3.6-27B-NVFP4 --enable-prefix-caching --max-num-batched-tokens 8192 --trust-remote-code --reasoning-parser qwen3 --enable-auto-tool-choice --tool-call-parser qwen3_coder --max-num-seqs 16",
-      "intelligence": 77.3,
+      "intelligence": 77.2,
       "task_speed": 2.6,
-      "intelligence_density": 1.202,
+      "intelligence_density": 1.201,
       "wall_time_sec": 13008.19,
       "test_results": {
         "multilingual_presentation": {
@@ -10827,7 +10827,7 @@
         },
         "blender_shader": {
           "name": "blender_shader",
-          "earned_score": 5.07,
+          "earned_score": 5.0,
           "max_score": 10.0,
           "run_time_sec": 1492.61,
           "tokens_in": 3149588,
@@ -10839,7 +10839,7 @@
             {
               "name": "blender_shader",
               "sample_index": 0,
-              "earned_score": 5.07,
+              "earned_score": 5.0,
               "max_score": 10,
               "run_time_sec": 1492.61,
               "tokens_in": 3149588,
@@ -13939,7 +13939,7 @@
             {
               "name": "blender_shader",
               "sample_index": 0,
-              "earned_score": 10,
+              "earned_score": 10.0,
               "max_score": 10,
               "run_time_sec": 5674.16,
               "tokens_in": 8114129,
@@ -13966,9 +13966,9 @@
       "harness_version": "1.19.6",
       "reasoning": "medium",
       "launch_config": "vllm serve thinkingmachines/Inkling-2-Mini --max-model-len 262144 --enable-prefix-caching --reasoning-parser inkling --enable-auto-tool-choice --tool-call-parser inkling --max-num-seqs 16",
-      "intelligence": 86.9,
+      "intelligence": 86.1,
       "task_speed": 3.2,
-      "intelligence_density": 1.179,
+      "intelligence_density": 1.168,
       "wall_time_sec": 11663.74,
       "test_results": {
         "multilingual_presentation": {
@@ -14237,7 +14237,7 @@
         },
         "blender_shader": {
           "name": "blender_shader",
-          "earned_score": 10.0,
+          "earned_score": 9.02,
           "max_score": 10.0,
           "run_time_sec": 5935.05,
           "tokens_in": 25896036,
@@ -14249,7 +14249,7 @@
             {
               "name": "blender_shader",
               "sample_index": 0,
-              "earned_score": 10,
+              "earned_score": 9.02,
               "max_score": 10,
               "run_time_sec": 5935.05,
               "tokens_in": 25896036,
@@ -14586,9 +14586,9 @@
       "harness_version": "1.19.6",
       "reasoning": "low",
       "launch_config": "vllm serve thinkingmachines/Inkling-2-Mini --max-model-len 262144 --enable-prefix-caching --reasoning-parser inkling --enable-auto-tool-choice --tool-call-parser inkling --max-num-seqs 16",
-      "intelligence": 90.2,
-      "task_speed": 6.8,
-      "intelligence_density": 1.224,
+      "intelligence": 89.2,
+      "task_speed": 6.7,
+      "intelligence_density": 1.21,
       "wall_time_sec": 5767.14,
       "test_results": {
         "multilingual_presentation": {
@@ -14857,7 +14857,7 @@
         },
         "blender_shader": {
           "name": "blender_shader",
-          "earned_score": 9.93,
+          "earned_score": 8.78,
           "max_score": 10.0,
           "run_time_sec": 1779.44,
           "tokens_in": 4352622,
@@ -14869,7 +14869,7 @@
             {
               "name": "blender_shader",
               "sample_index": 0,
-              "earned_score": 9.93,
+              "earned_score": 8.78,
               "max_score": 10,
               "run_time_sec": 1779.44,
               "tokens_in": 4352622,

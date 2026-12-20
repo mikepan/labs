@@ -80,7 +80,7 @@ def install_harness(
                 "curl -fsSL https://opencode.ai/install | bash && "
                 "mkdir -p ~/.local/bin && ln -sf ~/.opencode/bin/opencode ~/.local/bin/opencode 2>/dev/null || true"
             )
-            version_cmd = "export PATH=$HOME/.opencode/bin:$HOME/.local/bin:$PATH; opencode --version"
+            version_cmd = "export PATH=$HOME/.opencode/bin:$HOME/.local/bin:$PATH; opencode --version | sed -E 's/^opencode v//'"
         elif "freehand" in norm_name:
             install_cmd = (
                 "sudo mkdir -p /opt/freehand && "

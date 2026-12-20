@@ -32,7 +32,7 @@ DEFAULT_FREEHAND_PORT = 4099
 
 # Timeout Defaults
 DEFAULT_MAX_STEP_TIMEOUT_MINUTES = 60  # Safety maximum ceiling per step
-DEFAULT_IDLE_TIMEOUT_SECONDS = 200  # Max gap between model events before nudging or aborting
+DEFAULT_IDLE_TIMEOUT_SECONDS = 200  # Max gap between model events before aborting
 DEFAULT_TOOL_TIMEOUT_SECONDS = 600  # Max runtime for a single tool execution
 DEFAULT_API_TIMEOUT_SECONDS = 30  # Standard internal API timeout for in-sandbox services
 
@@ -46,7 +46,8 @@ DEFAULT_MAX_OUTPUT_TOKENS = 65536  # Max output tokens per turn
 DEFAULT_THINKING_TOKEN_BUDGET = 32768  # Max reasoning tokens per turn
 DEFAULT_CONTEXT_WINDOW = 262144  # Fallback max context window limit
 DEFAULT_COMPACTION_CONTEXT_FRACTION = 0.5  # Compact when this share of the context is used
-DEFAULT_COMPACTION_KEEP_RECENT_TOKENS = 20000  # Pi: recent tokens retained beside the summary
+DEFAULT_COMPACTION_KEEP_RECENT_TOKENS = 20000  # Recent tokens retained beside the summary
+DEFAULT_TOOL_OUTPUT_MAX_CHARS = 51200  # Shared 50 KiB tool-output cap (Pi/OpenCode default)
 
 
 def compaction_reserve_tokens(context_window: int) -> int:
